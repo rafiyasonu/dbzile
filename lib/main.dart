@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-
+import 'package:google_fonts/google_fonts.dart';
 import 'features/splash/presentation/pages/splash_page.dart';
 
 void main() {
@@ -17,6 +17,8 @@ class MyApp extends StatelessWidget {
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
         useMaterial3: true,
+        textTheme: GoogleFonts.plusJakartaSansTextTheme(),
+        fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
       ),
       home: const SplashPage(),
     );

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:dbzile/features/auth/presentation/pages/signup_page.dart';
 import 'package:dbzile/main.dart';
 
 class OnboardingPage extends StatefulWidget {
@@ -280,7 +281,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
     Navigator.pushReplacement(
       context,
       PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) => const MyHomePage(title: 'Dbzile'),
+        pageBuilder: (context, animation, secondaryAnimation) => const SignupPage(),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(opacity: animation, child: child);
         },
@@ -347,13 +348,13 @@ class OnboardingContent extends StatelessWidget {
                 description,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  fontSize: 16,
+                  fontSize: 15,
                   color: Color(0xFF6B6E82),
                   height: 1.4,
-                  fontWeight: FontWeight.w500,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-              const SizedBox(height: 30),
+              const SizedBox(height: 35),
               
               // Features Row
               Row(
@@ -368,8 +369,7 @@ class OnboardingContent extends StatelessWidget {
   }
 
   Widget _buildFeatureItem(String label) {
-    return SizedBox(
-      width: 90,
+    return Expanded(
       child: Column(
         children: [
           Container(
@@ -388,9 +388,11 @@ class OnboardingContent extends StatelessWidget {
           Text(
             label,
             textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.visible,
             style: const TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w500,
+              fontWeight: FontWeight.w600,
               color: Color(0xFF1E202C),
               height: 1.2,
             ),
