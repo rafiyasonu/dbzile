@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'filter_page.dart';
+import 'car_details_page.dart';
 
 class CarListPage extends StatelessWidget {
   const CarListPage({super.key});
@@ -287,7 +288,24 @@ class CarListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          PageRouteBuilder(
+            pageBuilder: (context, animation, secondaryAnimation) => const CarDetailsPage(),
+            transitionsBuilder: (context, animation, secondaryAnimation, child) {
+              const begin = Offset(1.0, 0.0);
+              const end = Offset.zero;
+              const curve = Curves.easeOutCubic;
+              var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+              return SlideTransition(position: animation.drive(tween), child: child);
+            },
+            transitionDuration: const Duration(milliseconds: 400),
+          ),
+        );
+      },
+      child: Container(
       margin: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -441,8 +459,9 @@ class CarListCard extends StatelessWidget {
           ),
         ],
       ),
-    );
-  }
+    ),
+  );
+ }
 }
 
 class BrandSection extends StatelessWidget {
