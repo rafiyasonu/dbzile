@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:dbzile/features/auth/presentation/pages/signup_page.dart';
-import 'package:dbzile/main.dart';
 
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key});

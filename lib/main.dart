@@ -19,6 +19,7 @@ class MyApp extends StatelessWidget {
         useMaterial3: true,
         textTheme: GoogleFonts.plusJakartaSansTextTheme(),
         fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
+        scaffoldBackgroundColor: const Color(0xFFF8F9FB),
       ),
       home: const SplashPage(),
     );

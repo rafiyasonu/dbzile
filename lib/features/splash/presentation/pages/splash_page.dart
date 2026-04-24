@@ -23,7 +23,7 @@ class _SplashPageState extends State<SplashPage> {
     _navigateToHome();
   }
 
-  _navigateToHome() async {
+  Future<void> _navigateToHome() async {
     // Increased duration to 3500ms to allow the animation to play out nicely
     await Future.delayed(const Duration(milliseconds: 3500));
     if (!mounted) return;

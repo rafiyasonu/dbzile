@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:dbzile/features/auth/presentation/widgets/auth_widgets.dart';
 import 'package:dbzile/features/goal/presentation/pages/goal_selection_page.dart';
 
 class LocationSelectionPage extends StatelessWidget {
@@ -119,7 +118,7 @@ class LocationSelectionPage extends StatelessWidget {
                             ),
                             SizedBox(height: 8),
                             Text.rich(
-                              const TextSpan(
+                              TextSpan(
                                 children: [
                                   TextSpan(text: "For best experience, click "),
                                   TextSpan(
@@ -133,7 +132,7 @@ class LocationSelectionPage extends StatelessWidget {
                                 ],
                               ),
                               textAlign: TextAlign.center,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 12,
                                 color: Colors.grey,
                                 fontWeight: FontWeight.w500,
