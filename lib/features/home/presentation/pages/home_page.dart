@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:dbzile/features/home/presentation/widgets/home_widgets.dart';
+import 'package:dbzile/features/home/presentation/pages/post_ad_page.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -82,13 +83,21 @@ class HomePage extends StatelessWidget {
             ),
 
             const SizedBox(height: 28),
-            ServiceBanner(
-              title: 'Sell Your car in Just 2 Minutes!',
-              subtitle: 'Get More Views, get Better Offers',
-              buttonText: 'Post your ad',
-              bgColor: const Color(0xFF462615),
-              backgroundImage: 'assets/images/banner_background.png',
-              buttonTextColor: Colors.white,
+            GestureDetector(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const PostAdPage()),
+                );
+              },
+              child: const ServiceBanner(
+                title: 'Sell Your car in Just 2 Minutes!',
+                subtitle: 'Get More Views, get Better Offers',
+                buttonText: 'Post your ad',
+                bgColor: Color(0xFF462615),
+                backgroundImage: 'assets/images/banner_background.png',
+                buttonTextColor: Colors.white,
+              ),
             ),
 
             const SectionHeader(title: 'Recommended used cars'),
@@ -171,10 +180,11 @@ class HomePage extends StatelessWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 60),
+            const SizedBox(height: 50),
           ],
         ),
       ),
+      bottomNavigationBar: const CustomBottomNavBar(),
     );
   }
 }

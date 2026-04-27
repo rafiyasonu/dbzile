@@ -1,7 +1,18 @@
 import 'package:flutter/material.dart';
+import 'highlighted_features_page.dart';
+import 'book_test_drive_page.dart';
+import 'gallery_page.dart';
+import 'contact_seller_page.dart';
 
-class CarDetailsPage extends StatelessWidget {
+class CarDetailsPage extends StatefulWidget {
   const CarDetailsPage({super.key});
+
+  @override
+  State<CarDetailsPage> createState() => _CarDetailsPageState();
+}
+
+class _CarDetailsPageState extends State<CarDetailsPage> {
+  bool _isFeaturesSelected = true;
 
   @override
   Widget build(BuildContext context) {
@@ -12,16 +23,140 @@ class CarDetailsPage extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _buildImageHeader(context),
-            _buildCarInfo(),
-            _buildSellerSection(),
-            _buildMapSection(),
-            _buildAdInfo(),
-            _buildHighlightedFeatures(),
-            _buildDescription(),
-            _buildFeaturesAndSpecs(),
-            _buildRecommendedSection(),
-            const SizedBox(height: 30),
+            Transform.translate(
+              offset: const Offset(0, -20),
+              child: Container(
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 10),
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Color(0xFF322929),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    _buildCarInfo(),
+                    _buildSellerSection(),
+                    _buildMapSection(),
+                    _buildAdInfo(),
+                    _buildHighlightedFeatures(),
+                    _buildDescription(),
+                    _buildFeaturesAndSpecs(),
+                    _buildRecommendedSection(),
+                    const SizedBox(height: 20),
+                  ],
+                ),
+              ),
+            ),
           ],
+        ),
+      ),
+      bottomNavigationBar: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 10,
+              offset: const Offset(0, -5),
+            ),
+          ],
+        ),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsetsGeometry.fromSTEB(0, 10, 0, 0),
+            child: Row(
+              children: [
+                  
+                // Contact Now Button
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const ContactSellerPage(),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      height: 50,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(30),
+                        gradient: const LinearGradient(
+                          colors: [
+                            Color(0xFFFF3B3B),
+                            Color(0xFFFF6B00),
+                          ],
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                        ),
+                      ),
+                      child: const Center(
+                        child: Text(
+                          'Contact Now',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                // Free Test Drive Button
+                Expanded(
+                  child: GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const BookTestDrivePage(),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      height: 50,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(30),
+                        gradient: const LinearGradient(
+                          colors: [
+                      
+                            Color(0xFF991C22),
+                            Color(0xFFFF2E39),
+                          ],
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                        ),
+                      ),
+                      child: const Center(
+                        child: Text(
+                          'Free Test Drive',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );
@@ -30,60 +165,113 @@ class CarDetailsPage extends StatelessWidget {
   Widget _buildImageHeader(BuildContext context) {
     return Stack(
       children: [
+        // Dark background for the bottom section
         Container(
-          height: 350,
+          height: 450,
           width: double.infinity,
-          decoration: const BoxDecoration(
-            color: Color(0xFFE5E5E5),
-            borderRadius: BorderRadius.only(
-              bottomLeft: Radius.circular(30),
-              bottomRight: Radius.circular(30),
-            ),
-          ),
-          child: Column(
-            children: [
-              const SizedBox(height: 50),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    _buildCircleButton(Icons.arrow_back, onTap: () => Navigator.pop(context)),
-                    Row(
-                      children: [
-                        _buildCircleButton(Icons.favorite_border),
-                        const SizedBox(width: 15),
-                        _buildCircleButton(Icons.share_outlined),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Image.asset(
-                  'assets/images/recommended_car1.png',
-                  fit: BoxFit.contain,
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(vertical: 20),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF2D2F3A).withOpacity(0.9),
-                  borderRadius: const BorderRadius.only(
-                    bottomLeft: Radius.circular(30),
-                    bottomRight: Radius.circular(30),
+          color: const Color(0xFF322929),
+        ),
+        // Curved light grey section for the image
+        ClipPath(
+          clipper: HeaderClipper(),
+          child: Container(
+            height: 340,
+            width: double.infinity,
+            color: const Color(0xFFF2F2F2),
+            child: Column(
+              children: [
+                const SizedBox(height: 90),
+                Expanded(
+                  child: Image.asset(
+                    'assets/images/car_details1.png',
+                    fit: BoxFit.contain,
                   ),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                  children: [
-                    _buildThumbIcon('Exterior', 'assets/images/car_exterior.png'),
-                    _buildThumbIcon('Interior', 'assets/images/car_interior.png'),
-                    _buildThumbIcon('Features', 'assets/images/car_features.png'),
-                    _buildThumbIcon('Highlights', Icons.auto_awesome),
-                    _buildThumbIcon('Tyres', 'assets/images/car_tyres.png'),
-                  ],
-                ),
+                const SizedBox(height: 25), // Space for the curve
+              ],
+            ),
+          ),
+        ),
+        // Top Navigation Buttons
+        Positioned(
+          top: 42,
+          left: 15,
+          right: 15,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              _buildCircleButton(
+                Icons.arrow_back,
+                onTap: () => Navigator.pop(context),
+              ),
+              Row(
+                children: [
+                  _buildCircleButton(Icons.favorite_border),
+                  const SizedBox(width: 10),
+                  _buildCircleButton(Icons.share_outlined),
+                ],
+              ),
+            ],
+          ),
+        ),
+        // Category Icons Section
+        Positioned(
+          bottom: 38,
+          left: 0,
+          right: 0,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              _buildThumbIcon(
+                'Exterior',
+                'assets/images/exterior.png',
+                isSelected: true,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const GalleryPage()),
+                  );
+                },
+              ),
+              _buildThumbIcon(
+                'Interior',
+                'assets/images/interior.png',
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const GalleryPage()),
+                  );
+                },
+              ),
+              _buildThumbIcon(
+                'Features',
+                'assets/images/features.png',
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const GalleryPage()),
+                  );
+                },
+              ),
+              _buildThumbIcon(
+                'Highlights',
+                Icons.auto_awesome,
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const GalleryPage()),
+                  );
+                },
+              ),
+              _buildThumbIcon(
+                'Tyres',
+                'assets/images/tyers.png',
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const GalleryPage()),
+                  );
+                },
               ),
             ],
           ),
@@ -96,66 +284,118 @@ class CarDetailsPage extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.all(10),
-        decoration: const BoxDecoration(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(
           color: Colors.white,
           shape: BoxShape.circle,
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.1),
+              blurRadius: 10,
+              offset: const Offset(0, 5),
+            ),
+          ],
         ),
         child: Icon(icon, color: Colors.black, size: 20),
       ),
     );
   }
 
-  Widget _buildThumbIcon(String label, dynamic iconData) {
-    return Column(
-      children: [
-        Container(
-          width: 50,
-          height: 50,
+  Widget _buildThumbIcon(
+    String label,
+    dynamic iconData, {
+    bool isSelected = false,
+    VoidCallback? onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        children: [
+          Container(
+          width: 56,
+          height: 56,
+          padding: const EdgeInsets.all(2),
           decoration: BoxDecoration(
-            color: Colors.white24,
             shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 2),
+            border: Border.all(
+              color: Colors.white,
+              width: 2,
+            ),
           ),
-          child: ClipOval(
-            child: iconData is IconData
-                ? Icon(iconData, color: Colors.orange, size: 24)
-                : Image.asset(iconData, fit: BoxFit.cover, errorBuilder: (c, e, s) => const Icon(Icons.directions_car, color: Colors.white)),
+          child: Container(
+            decoration: const BoxDecoration(
+              color: Colors.white10,
+              shape: BoxShape.circle,
+            ),
+            child: ClipOval(
+              child: iconData is IconData
+                  ? Container(
+                      color: Colors.white,
+                      child: Icon(iconData, color: Colors.orange, size: 30),
+                    )
+                  : Image.asset(
+                      iconData,
+                      fit: BoxFit.cover,
+                      errorBuilder: (c, e, s) =>
+                          const Icon(Icons.directions_car, color: Colors.white),
+                    ),
+            ),
           ),
         ),
-        const SizedBox(height: 5),
+        const SizedBox(height: 8),
         Text(
           label,
-          style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w600),
+          style: TextStyle(
+            color: isSelected ? Colors.white : Colors.grey.shade400,
+            fontSize: 12,
+            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+          ),
         ),
-      ],
+        ],
+      ),
     );
   }
 
   Widget _buildCarInfo() {
     return Padding(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
             '2017 Tata Tiago 1.2 Revotron',
-            style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: Color(0xFF2D2F3A)),
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
+              color: Colors.black87,
+            ),
           ),
           const SizedBox(height: 5),
           const Text(
             '1.2 Revotron XT Option',
-            style: TextStyle(fontSize: 14, color: Colors.grey, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              fontSize: 14,
+              color: Colors.black54,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 15),
           const Text(
             '11,000 Kms  •  Manual  •  Petrol',
-            style: TextStyle(fontSize: 13, color: Colors.grey, fontWeight: FontWeight.w600),
+            style: TextStyle(
+              fontSize: 13,
+              color: Colors.grey,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 5),
           const Text(
             '₹3.55 Lakh',
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: Color(0xFF2D2F3A)),
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
+              color: Colors.black87,
+            ),
           ),
         ],
       ),
@@ -164,7 +404,7 @@ class CarDetailsPage extends StatelessWidget {
 
   Widget _buildSellerSection() {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20),
+      margin: const EdgeInsets.symmetric(horizontal: 15),
       padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: Colors.white,
@@ -174,22 +414,30 @@ class CarDetailsPage extends StatelessWidget {
       child: Row(
         children: [
           const CircleAvatar(
-            radius: 25,
-            backgroundImage: AssetImage('assets/images/user_avatar.png'),
+            radius: 22,
+            backgroundImage: AssetImage('assets/images/profile.png'),
           ),
-          const SizedBox(width: 15),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
                   'Posted By Asharam Pokhira',
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: Color(0xFF2D2F3A)),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.black38,
+                  ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
                 Text(
                   'Member since Mar 2016',
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade500, fontWeight: FontWeight.w600),
+                  style: TextStyle(
+                    fontSize: 14,
+                     color: Color(0xFF2D2F3A),
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
             ),
@@ -200,7 +448,11 @@ class CarDetailsPage extends StatelessWidget {
               color: Colors.orange.withOpacity(0.1),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.chat_bubble_outline, color: Colors.orange, size: 20),
+            child: const Icon(
+              Icons.chat_bubble_outline,
+              color: Colors.orange,
+              size: 20,
+            ),
           ),
         ],
       ),
@@ -209,13 +461,13 @@ class CarDetailsPage extends StatelessWidget {
 
   Widget _buildMapSection() {
     return Container(
-      margin: const EdgeInsets.all(20),
-      height: 150,
+      margin: const EdgeInsets.all(15),
+      height: 140,
       width: double.infinity,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(15),
         image: const DecorationImage(
-          image: AssetImage('assets/images/map_dummy.png'),
+          image: AssetImage('assets/images/map.png'),
           fit: BoxFit.cover,
         ),
       ),
@@ -227,19 +479,37 @@ class CarDetailsPage extends StatelessWidget {
 
   Widget _buildAdInfo() {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(
-            'AD ID 1837779651',
-            style: TextStyle(fontSize: 12, color: Colors.grey.shade600, fontWeight: FontWeight.w600),
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+      child: Container(
+        decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'AD ID 1837779651',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Colors.grey.shade600,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                'REPORT THIS AD',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Colors.red.shade700,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
           ),
-          Text(
-            'REPORT THIS AD',
-            style: TextStyle(fontSize: 12, color: Colors.red.shade700, fontWeight: FontWeight.w900),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -250,8 +520,20 @@ class CarDetailsPage extends StatelessWidget {
       child: Column(
         children: [
           _buildFeatureGrid(),
-          const SizedBox(height: 20),
-          _buildOutlineButton('See all Features'),
+          const SizedBox(height: 0),
+          _buildOutlineButton(
+            'See all Features',
+            textColor: Colors.red,
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const HighlightedFeaturesPage(),
+                ),
+              );
+            },
+          ),
+             const SizedBox(height: 2),
         ],
       ),
     );
@@ -262,7 +544,7 @@ class CarDetailsPage extends StatelessWidget {
       crossAxisCount: 2,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      childAspectRatio: 2.5,
+      childAspectRatio: 2.6,
       children: [
         _buildFeatureItem('Engine', '4969 Cc'),
         _buildFeatureItem('Registration Year', 'Sep 2022'),
@@ -279,9 +561,23 @@ class CarDetailsPage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Text(label, style: TextStyle(fontSize: 12, color: Colors.grey.shade500, fontWeight: FontWeight.w600)),
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            color: Colors.grey.shade500,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
         const SizedBox(height: 4),
-        Text(value, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF2D2F3A))),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF2D2F3A),
+          ),
+        ),
       ],
     );
   }
@@ -292,11 +588,17 @@ class CarDetailsPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+            const SizedBox(height: 5),
           const Text(
             'Standard Safety : Lexus Safety System+ Comes Standard On Most Recent Models, Including Features Like Forward Collision Warning, Automatic Emergency Braking, Lane Departure Warning, And Adaptive Cruise Control.',
-            style: TextStyle(fontSize: 13, color: Colors.grey, height: 1.5, fontWeight: FontWeight.w500),
+            style: TextStyle(
+              fontSize: 13,
+              color: Colors.grey,
+              height: 1.5,
+              fontWeight: FontWeight.w500,
+            ),
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 15),
           _buildOutlineButton('Read More', textColor: Colors.red),
         ],
       ),
@@ -305,37 +607,159 @@ class CarDetailsPage extends StatelessWidget {
 
   Widget _buildFeaturesAndSpecs() {
     return _buildSectionContainer(
-      title: 'Features and Specifications',
+      title: 'Features & Specifications',
       child: Column(
         children: [
+          const SizedBox(height: 15),
           Row(
             children: [
-              _buildTab('FEATURES', true),
-              _buildTab('SPECIFICATIONS', false),
+              _buildTab('FEATURES', _isFeaturesSelected, onTap: () {
+                setState(() => _isFeaturesSelected = true);
+              }),
+              _buildTab('SPECIFICATIONS', !_isFeaturesSelected, onTap: () {
+                setState(() => _isFeaturesSelected = false);
+              }),
             ],
           ),
+          const SizedBox(height: 25),
+          _isFeaturesSelected ? _buildFeaturesContent() : _buildSpecificationsContent(),
           const SizedBox(height: 20),
-          _buildFeatureSubSection('COMFORT', ['Hands-Free Tailgate', 'Voice Commands', 'KeyLess Entry']),
-          const SizedBox(height: 20),
-          _buildFeatureSubSection('INTERIOR', ['Electronic Multi-Tripmeter', 'Tachometer']),
-          const SizedBox(height: 20),
-          _buildOutlineButton('View all features', textColor: Colors.red),
+          _buildOutlineButton(
+            _isFeaturesSelected ? 'View all features' : 'View all features',
+            textColor: Colors.red,
+          ),
+          const SizedBox(height: 5),
         ],
       ),
     );
   }
 
-  Widget _buildTab(String label, bool isActive) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: isActive ? Colors.red : Colors.grey.shade200, width: 2)),
+  Widget _buildFeaturesContent() {
+    return Column(
+      children: [
+        _buildFeatureSubSection('COMFORT', [
+          'Hands-Free Tailgate',
+          'Voice Commands',
+          'KeyLess Entry',
+        ]),
+        const SizedBox(height: 20),
+        _buildFeatureSubSection('INTERIOR', [
+          'Electronic Multi-Tripmeter',
+          'Tachometer',
+        ]),
+      ],
+    );
+  }
+
+  Widget _buildSpecificationsContent() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildSpecSection('ENGINE & TRANSMISSION', [
+          {'Turbo Charger': 'Yes'},
+          {'Valve Configure': '--'},
+        ]),
+        _buildSpecSection('FUEL & PERFORMANCE', [
+          {'Emission Nor': '--'},
+          {'Fuel Tank Capacity': '--'},
+        ]),
+        _buildSpecSection('SUSPENSION, STEERING & BRAKES', [
+          {'Rear Brake Type': 'Executive/Director'},
+          {'Valve Configure': '--'},
+        ]),
+        _buildSpecSection('DIMENSIONS & CAPACITY', [
+          {'Emission Nor': '--'},
+          {'Fuel Tank Capacity': '--'},
+        ]),
+      ],
+    );
+  }
+
+  Widget _buildSpecSection(String title, List<Map<String, String>> items) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+            color: Colors.black87,
+            letterSpacing: 0.5,
+          ),
         ),
-        child: Center(
-          child: Text(
-            label,
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: isActive ? Colors.black : Colors.grey),
+        const SizedBox(height: 0),
+        GridView.builder(
+          padding: EdgeInsetsDirectional.fromSTEB(0, 10, 0, 0),
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            childAspectRatio: 3.0,
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 1,
+          ),
+          itemCount: items.length,
+          itemBuilder: (context, index) {
+            String label = items[index].keys.first;
+            String value = items[index].values.first;
+            return _buildSpecItem(label, value);
+          },
+        ),
+        const SizedBox(height: 0),
+      ],
+    );
+  }
+
+  Widget _buildSpecItem(String label, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            color: Colors.grey.shade500,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Text(
+          value,
+          style: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w800,
+            color: Colors.black54,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTab(String label, bool isActive, {VoidCallback? onTap}) {
+    return Expanded(
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: Colors.transparent,
+            border: Border(
+              bottom: BorderSide(
+                color: isActive ? Colors.red : Colors.grey.shade200,
+                width: 2,
+              ),
+            ),
+          ),
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                color: isActive ? Colors.black : Colors.grey,
+              ),
+            ),
           ),
         ),
       ),
@@ -346,40 +770,70 @@ class CarDetailsPage extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(title, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800, color: Colors.grey.shade500)),
-        const SizedBox(height: 10),
-        ...features.map((f) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 5),
-          child: Row(
-            children: [
-              const Icon(Icons.check_circle, color: Colors.green, size: 18),
-              const SizedBox(width: 10),
-              Text(f, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF2D2F3A))),
-            ],
+        Text(
+          title,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w800,
+            color: Colors.grey.shade500,
           ),
-        )),
+        ),
+        const SizedBox(height: 10),
+        ...features.map(
+          (f) => Padding(
+            padding: const EdgeInsets.symmetric(vertical: 5),
+            child: Row(
+              children: [
+                const Icon(Icons.check_circle, color: Colors.green, size: 18),
+                const SizedBox(width: 10),
+                Text(
+                  f,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF2D2F3A),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ],
     );
   }
 
   Widget _buildRecommendedSection() {
     return Padding(
-      padding: const EdgeInsets.all(20),
+      padding: const EdgeInsets.all(15),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
             'Recommended used cars',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900, color: Color(0xFF2D2F3A)),
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w900,
+              color: Color(0xFF2D2F3A),
+            ),
           ),
           const SizedBox(height: 15),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
               children: [
-                _buildSmallCarCard('2014 Renault Duster', 'RXL PETROL', '₹12.09', 'assets/images/recommended_car1.png'),
+                _buildSmallCarCard(
+                  '2014 Renault Duster',
+                  'RXL PETROL',
+                  '₹12.09',
+                  'assets/images/recommended_car1.png',
+                ),
                 const SizedBox(width: 15),
-                _buildSmallCarCard('2014 Renault Duster', 'RXL PETROL', '₹12.09', 'assets/images/list_car1.png'),
+                _buildSmallCarCard(
+                  '2014 Renault Duster',
+                  'RXL PETROL',
+                  '₹12.09',
+                  'assets/images/recommended_car2.png',
+                ),
               ],
             ),
           ),
@@ -388,9 +842,14 @@ class CarDetailsPage extends StatelessWidget {
     );
   }
 
-  Widget _buildSmallCarCard(String title, String subtitle, String price, String image) {
+  Widget _buildSmallCarCard(
+    String title,
+    String subtitle,
+    String price,
+    String image,
+  ) {
     return Container(
-      width: 180,
+      width: 190,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
@@ -402,8 +861,15 @@ class CarDetailsPage extends StatelessWidget {
           Stack(
             children: [
               ClipRRect(
-                borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
-                child: Image.asset(image, height: 100, width: 180, fit: BoxFit.cover),
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(12),
+                ),
+                child: Image.asset(
+                  image,
+                  height: 100,
+                  width: 180,
+                  fit: BoxFit.cover,
+                ),
               ),
               const Positioned(
                 top: 8,
@@ -417,9 +883,22 @@ class CarDetailsPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800)),
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
                 const SizedBox(height: 2),
-                Text(subtitle, style: TextStyle(fontSize: 10, color: Colors.grey.shade500, fontWeight: FontWeight.w600)),
+                Text(
+                  subtitle,
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: Colors.grey,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 const SizedBox(height: 8),
                 Row(
                   children: [
@@ -429,7 +908,13 @@ class CarDetailsPage extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 8),
-                Text(price, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900)),
+                Text(
+                  price,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
               ],
             ),
           ),
@@ -445,14 +930,24 @@ class CarDetailsPage extends StatelessWidget {
         color: Colors.grey.shade100,
         borderRadius: BorderRadius.circular(4),
       ),
-      child: Text(text, style: TextStyle(fontSize: 9, color: Colors.grey.shade600, fontWeight: FontWeight.w700)),
+      child: Text(
+        text,
+        style: TextStyle(
+          fontSize: 9,
+          color: Colors.grey.shade600,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
     );
   }
 
-  Widget _buildSectionContainer({required String title, required Widget child}) {
+  Widget _buildSectionContainer({
+    required String title,
+    required Widget child,
+  }) {
     return Container(
-      margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-      padding: const EdgeInsets.all(20),
+      margin: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+      padding: const EdgeInsets.all(15),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(15),
@@ -461,28 +956,67 @@ class CarDetailsPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: Color(0xFF2D2F3A))),
-          const SizedBox(height: 20),
+          Text(
+            title,
+            style: const TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w900,
+              color: Color(0xFF2D2F3A),
+            ),
+          ),
+          const SizedBox(height: 0),
           child,
         ],
       ),
     );
   }
 
-  Widget _buildOutlineButton(String text, {Color? textColor}) {
-    return Container(
-      width: double.infinity,
-      height: 45,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(25),
-        border: Border.all(color: Colors.grey.shade200, width: 1.5),
-      ),
-      child: Center(
-        child: Text(
-          text,
-          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: textColor ?? const Color(0xFF2D2F3A)),
+  Widget _buildOutlineButton(String text, {Color? textColor, VoidCallback? onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: double.infinity,
+        height: 45,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(25),
+          border: Border.all(color: Colors.grey.shade200, width: 1.5),
+        ),
+        child: Center(
+          child: Text(
+            text,
+            style: TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              color: textColor ?? const Color(0xFF2D2F3A),
+            ),
+          ),
         ),
       ),
     );
   }
+}
+
+class HeaderClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) {
+    Path path = Path();
+    path.lineTo(0, size.height - 60);
+
+    var firstControlPoint = Offset(size.width / 2, size.height);
+    var firstEndPoint = Offset(size.width, size.height - 60);
+
+    path.quadraticBezierTo(
+      firstControlPoint.dx,
+      firstControlPoint.dy,
+      firstEndPoint.dx,
+      firstEndPoint.dy,
+    );
+
+    path.lineTo(size.width, 0);
+    path.close();
+    return path;
+  }
+
+  @override
+  bool shouldReclip(CustomClipper<Path> oldClipper) => false;
 }

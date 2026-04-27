@@ -1,0 +1,149 @@
+import 'package:flutter/material.dart';
+import 'package:dbzile/features/home/presentation/pages/sell_car_page.dart';
+
+class PostAdPage extends StatelessWidget {
+  const PostAdPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8F9FB),
+      body: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 15),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const SizedBox(height: 15),
+              Row(
+                children: [
+                  // Back Button
+                  GestureDetector(
+                    onTap: () => Navigator.pop(context),
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFF0F0F0),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.arrow_back, color: Colors.black, size: 20),
+                    ),
+                  ),
+                  const SizedBox(width: 15),
+                  const Text(
+                    'What would you like to do?',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFF2D2F3A),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 25),
+
+              // Goal Cards
+              _buildGoalCard(
+                context,
+                title: 'Sell a Car',
+                description: 'Explore new & used cars, compare & find deals',
+                image: 'assets/images/new_car.png',
+                bgColor: const Color(0xFFE9F2FA),
+                titleColor: const Color(0xFF003B73),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const SellCarPage()),
+                  );
+                },
+              ),
+              const SizedBox(height: 15),
+              _buildGoalCard(
+                context,
+                title: 'Sell Heavy Vehicle',
+                description: 'Post your ad & connect with buyers effortlessly',
+                image: 'assets/images/used_car.png', // Assuming used_car or another truck image
+                bgColor: const Color(0xFFEDEAD8),
+                titleColor: const Color(0xFF4A4E00),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGoalCard(
+    BuildContext context, {
+    required String title,
+    required String description,
+    required String image,
+    required Color bgColor,
+    required Color titleColor,
+    VoidCallback? onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap ?? () {},
+      child: Container(
+        width: double.infinity,
+        height: 100,
+        decoration: BoxDecoration(
+          color: bgColor,
+          borderRadius: BorderRadius.circular(15),
+        ),
+        child: Stack(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(15.0),
+              child: SizedBox(
+                width: MediaQuery.of(context).size.width * 0.55,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      title,
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                        color: titleColor,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      description,
+                      softWrap: true,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: Colors.grey.shade700,
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            Positioned(
+              right: 0,
+              bottom: 0,
+              top: 0,
+              width: MediaQuery.of(context).size.width * 0.4,
+              child: ClipRRect(
+                borderRadius: const BorderRadius.only(
+                  topRight: Radius.circular(15),
+                  bottomRight: Radius.circular(15),
+                ),
+                child: Image.asset(
+                  image,
+                  alignment: Alignment.centerRight,
+                  fit: BoxFit.contain,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
