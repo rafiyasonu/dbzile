@@ -172,24 +172,27 @@ class LoginPage extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 20),
                     // T&C Section
-                    RichText(
-                      textAlign: TextAlign.center,
-                      text: const TextSpan(
-                        style: TextStyle(color: Colors.grey, fontSize: 14, height: 1.5),
-                        children: [
-                          TextSpan(text: 'By Continuing, you agree to our '),
-                          TextSpan(
-                            text: 'T&C',
-                            style: TextStyle(color: Color(0xFF2D2F3A), fontWeight: FontWeight.bold, decoration: TextDecoration.underline),
-                          ),
-                          TextSpan(text: ' and '),
-                          TextSpan(
-                            text: 'Privacy Policy',
-                            style: TextStyle(color: Color(0xFF2D2F3A), fontWeight: FontWeight.bold, decoration: TextDecoration.underline),
-                          ),
-                        ],
+                    Padding(
+                      padding: const EdgeInsetsGeometry.fromSTEB(15, 0, 15, 0),
+                      child: RichText(
+                        textAlign: TextAlign.center,
+                        text: const TextSpan(
+                          style: TextStyle(color: Colors.grey, fontSize: 14, height: 1.8),
+                          children: [
+                            TextSpan(text: 'By Continuing, you agree to our '),
+                            TextSpan(
+                              text: 'T&C',
+                              style: TextStyle(color: Color(0xFF2D2F3A), fontWeight: FontWeight.bold, decoration: TextDecoration.underline),
+                            ),
+                            TextSpan(text: ' and '),
+                            TextSpan(
+                              text: 'Privacy Policy',
+                              style: TextStyle(color: Color(0xFF2D2F3A), fontWeight: FontWeight.bold, decoration: TextDecoration.underline),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
 

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../pages/car_list_page.dart';
 import '../pages/post_ad_page.dart';
+import '../pages/profile_page.dart';
 
 class HomeHeader extends StatelessWidget {
   const HomeHeader({super.key});
@@ -1101,7 +1102,15 @@ class CustomBottomNavBar extends StatelessWidget {
                   _buildNavItem(Icons.chat_bubble_outline, 'Chat'),
                   const SizedBox(width: 60), // Space for center button
                   _buildNavItem(Icons.favorite_border, 'Shortlist'),
-                  _buildNavItem(Icons.person_outline, 'Account'),
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (context) => const ProfilePage()),
+                      );
+                    },
+                    child: _buildNavItem(Icons.person_outline, 'Account'),
+                  ),
                 ],
               ),
               Positioned(

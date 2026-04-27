@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:dbzile/features/home/presentation/pages/sell_car_details_page.dart';
 
 class SellCarPage extends StatefulWidget {
   const SellCarPage({super.key});
@@ -25,11 +26,11 @@ class _SellCarPageState extends State<SellCarPage> {
     {'name': 'Hyundai', 'image': 'assets/images/hyundai.png'},
     {'name': 'Maruti Suzuki', 'image': 'assets/images/Maruti Suzuki.png'},
     {'name': 'Honda', 'image': 'assets/images/honda.png'},
-    {'name': 'Renault', 'image': ''},
-    {'name': 'Mahindra', 'image': ''},
-    {'name': 'Ford', 'image': ''},
-    {'name': 'Volkswagen', 'image': ''},
-    {'name': 'KIA', 'image': ''},
+    {'name': 'Renault', 'image': 'assets/images/Renault.png'},
+    {'name': 'Mahindra', 'image': 'assets/images/mahindra.png'},
+    {'name': 'Ford', 'image': 'assets/images/ford.png'},
+    {'name': 'Volkswagen', 'image': 'assets/images/Volkswagen.png'},
+    {'name': 'KIA', 'image': 'assets/images/kia.png'},
   ];
 
   final Map<String, Map<String, dynamic>> _brandModels = {
@@ -827,7 +828,10 @@ class _SellCarPageState extends State<SellCarPage> {
       decoration: const BoxDecoration(color: Colors.white),
       child: GestureDetector(
         onTap: () {
-          // Handle continue
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const SellCarDetailsPage()),
+          );
         },
         child: Container(
           width: double.infinity,
