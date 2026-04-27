@@ -10,6 +10,8 @@ class SellCarPage extends StatefulWidget {
 class _SellCarPageState extends State<SellCarPage> {
   String _selectedTab = 'Car Info';
   String _selectedMethod = 'Number Plate';
+  String? _selectedBrand;
+  String? _selectedModel;
 
   final List<String> _tabs = [
     'Car Info',
@@ -17,6 +19,64 @@ class _SellCarPageState extends State<SellCarPage> {
     'Features',
     'Specifications',
   ];
+
+  final List<Map<String, String>> _popularBrands = [
+    {'name': 'TATA', 'image': 'assets/images/tata.png'},
+    {'name': 'Hyundai', 'image': 'assets/images/hyundai.png'},
+    {'name': 'Maruti Suzuki', 'image': 'assets/images/Maruti Suzuki.png'},
+    {'name': 'Honda', 'image': 'assets/images/honda.png'},
+    {'name': 'Renault', 'image': ''},
+    {'name': 'Mahindra', 'image': ''},
+    {'name': 'Ford', 'image': ''},
+    {'name': 'Volkswagen', 'image': ''},
+    {'name': 'KIA', 'image': ''},
+  ];
+
+  final Map<String, Map<String, dynamic>> _brandModels = {
+    'TATA': {
+      'popular': [
+        {'name': 'Tiago', 'image': 'assets/images/grandi10.png'},
+        {'name': 'Nexon', 'image': 'assets/images/elitei20.png'},
+        {'name': 'Punch', 'image': 'assets/images/venue.png'},
+        {'name': 'Harrier', 'image': 'assets/images/creta.png'},
+      ],
+      'other': ['Altroz', 'Safari', 'Tigor', 'Bolt', 'Zest', 'Indica'],
+    },
+    'Hyundai': {
+      'popular': [
+    {'name': 'Tiago', 'image': 'assets/images/grandi10.png'},
+        {'name': 'Nexon', 'image': 'assets/images/elitei20.png'},
+        {'name': 'Punch', 'image': 'assets/images/venue.png'},
+        {'name': 'Harrier', 'image': 'assets/images/creta.png'},
+      ],
+      'other': [
+        'Elantra',
+        'Eon',
+        'Grand i10 Nios',
+        'i20 Active',
+        'New Santro 1.1',
+        'Santro',
+      ],
+    },
+    'Maruti Suzuki': {
+      'popular': [
+        {'name': 'Tiago', 'image': 'assets/images/grandi10.png'},
+        {'name': 'Nexon', 'image': 'assets/images/elitei20.png'},
+        {'name': 'Punch', 'image': 'assets/images/venue.png'},
+        {'name': 'Harrier', 'image': 'assets/images/creta.png'},
+      ],
+      'other': ['Celerio', 'WagonR', 'Dzire', 'Ignis', 'Ertiga', 'S-Presso'],
+    },
+    'Honda': {
+      'popular': [
+        {'name': 'Tiago', 'image': 'assets/images/grandi10.png'},
+        {'name': 'Nexon', 'image': 'assets/images/elitei20.png'},
+        {'name': 'Punch', 'image': 'assets/images/venue.png'},
+        {'name': 'Harrier', 'image': 'assets/images/creta.png'},
+      ],
+      'other': ['Civic', 'CR-V', 'Amaze', 'City ZX', 'BR-V', 'Accord'],
+    },
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -46,31 +106,38 @@ class _SellCarPageState extends State<SellCarPage> {
                         color: Color(0xFF2D2F3A),
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 4),
                     Text(
                       'Enter number plate or select brand',
                       style: TextStyle(
-                        fontSize: 13,
+                        fontSize: 12,
                         fontWeight: FontWeight.w500,
                         color: Colors.grey.shade600,
                       ),
                     ),
                     const SizedBox(height: 20),
                     _buildMethodToggle(),
-                    const SizedBox(height: 25),
-                    const Text(
-                      'Enter your car plate Number',
-                      style: TextStyle(
+                    const SizedBox(height: 20),
+                    Text(
+                      _selectedMethod == 'Number Plate'
+                          ? 'Enter your car plate Number'
+                          : 'Select your car brand',
+                      style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
                         color: Color(0xFF2D2F3A),
                       ),
                     ),
                     const SizedBox(height: 10),
-                    _buildPlateNumberInput(),
-                    const SizedBox(height: 25),
-                    _buildCarPreviewCard(),
-                    const SizedBox(height: 30),
+                    if (_selectedMethod == 'Number Plate') ...[
+                      _buildPlateNumberInput(),
+                      const SizedBox(height: 25),
+                      _buildCarPreviewCard(),
+                      const SizedBox(height: 30),
+                    ] else ...[
+                      _buildBrandSelection(),
+                      const SizedBox(height: 30),
+                    ],
                   ],
                 ),
               ),
@@ -92,7 +159,7 @@ class _SellCarPageState extends State<SellCarPage> {
             child: Container(
               padding: const EdgeInsets.all(8),
               decoration: const BoxDecoration(
-                color: Color(0xFFF5F5F5),
+                color: Color.fromARGB(255, 229, 229, 229),
                 shape: BoxShape.circle,
               ),
               child: const Icon(
@@ -186,7 +253,9 @@ class _SellCarPageState extends State<SellCarPage> {
                       )
                     : null,
                 borderRadius: BorderRadius.circular(20),
-                border: isSelected ? null : Border.all(color: Colors.grey.shade200),
+                border: isSelected
+                    ? null
+                    : Border.all(color: Colors.grey.shade200),
               ),
               child: Text(
                 tab,
@@ -205,7 +274,7 @@ class _SellCarPageState extends State<SellCarPage> {
 
   Widget _buildMethodToggle() {
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: const EdgeInsets.all(2),
       decoration: BoxDecoration(
         color: const Color(0xFFEFECE9), // matches the light grey background
         borderRadius: BorderRadius.circular(12),
@@ -216,9 +285,11 @@ class _SellCarPageState extends State<SellCarPage> {
             child: GestureDetector(
               onTap: () => setState(() => _selectedMethod = 'Number Plate'),
               child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 12),
+                padding: const EdgeInsets.symmetric(vertical: 10),
                 decoration: BoxDecoration(
-                  color: _selectedMethod == 'Number Plate' ? Colors.white : Colors.transparent,
+                  color: _selectedMethod == 'Number Plate'
+                      ? Colors.white
+                      : Colors.transparent,
                   borderRadius: BorderRadius.circular(10),
                   boxShadow: _selectedMethod == 'Number Plate'
                       ? [
@@ -235,8 +306,12 @@ class _SellCarPageState extends State<SellCarPage> {
                     'Number Plate',
                     style: TextStyle(
                       fontSize: 14,
-                      fontWeight: _selectedMethod == 'Number Plate' ? FontWeight.w800 : FontWeight.w600,
-                      color: _selectedMethod == 'Number Plate' ? const Color(0xFF2D2F3A) : Colors.grey.shade600,
+                      fontWeight: _selectedMethod == 'Number Plate'
+                          ? FontWeight.w800
+                          : FontWeight.w600,
+                      color: _selectedMethod == 'Number Plate'
+                          ? const Color(0xFF2D2F3A)
+                          : Colors.grey.shade600,
                     ),
                   ),
                 ),
@@ -249,7 +324,9 @@ class _SellCarPageState extends State<SellCarPage> {
               child: Container(
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 decoration: BoxDecoration(
-                  color: _selectedMethod == 'Brand & Model' ? Colors.white : Colors.transparent,
+                  color: _selectedMethod == 'Brand & Model'
+                      ? Colors.white
+                      : Colors.transparent,
                   borderRadius: BorderRadius.circular(10),
                   boxShadow: _selectedMethod == 'Brand & Model'
                       ? [
@@ -266,8 +343,12 @@ class _SellCarPageState extends State<SellCarPage> {
                     'Brand & Model',
                     style: TextStyle(
                       fontSize: 14,
-                      fontWeight: _selectedMethod == 'Brand & Model' ? FontWeight.w800 : FontWeight.w600,
-                      color: _selectedMethod == 'Brand & Model' ? const Color(0xFF2D2F3A) : Colors.grey.shade600,
+                      fontWeight: _selectedMethod == 'Brand & Model'
+                          ? FontWeight.w800
+                          : FontWeight.w600,
+                      color: _selectedMethod == 'Brand & Model'
+                          ? const Color(0xFF2D2F3A)
+                          : Colors.grey.shade600,
                     ),
                   ),
                 ),
@@ -279,9 +360,263 @@ class _SellCarPageState extends State<SellCarPage> {
     );
   }
 
+  Widget _buildBrandSelection() {
+    final modelData =
+        _selectedBrand != null && _brandModels.containsKey(_selectedBrand!)
+        ? _brandModels[_selectedBrand!]
+        : null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        GestureDetector(
+          onTap: () {
+            if (_selectedBrand != null) {
+              setState(() {
+                _selectedBrand = null;
+                _selectedModel = null;
+              });
+            }
+          },
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(color: Colors.grey.shade200),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _selectedBrand ?? 'Select Brand',
+                    style: TextStyle(
+                      color: _selectedBrand == null
+                          ? Colors.grey.shade500
+                          : const Color(0xFF2D2F3A),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                Icon(Icons.keyboard_arrow_down, color: Colors.grey.shade500),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 18),
+        if (_selectedBrand == null) ...[
+          Text(
+            'POPULAR BRAND',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: Colors.grey.shade600,
+              letterSpacing: 0.5,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: _popularBrands.map((brand) {
+              final isSelected = _selectedBrand == brand['name'];
+              return GestureDetector(
+                onTap: () => setState(() {
+                  _selectedBrand = brand['name'];
+                  _selectedModel = null;
+                }),
+                child: Container(
+                  width: (MediaQuery.of(context).size.width - 50) / 3,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(15),
+                    border: Border.all(
+                      color: isSelected
+                          ? const Color(0xFFFF3B3B)
+                          : Colors.grey.shade200,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.03),
+                        blurRadius: 10,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 14,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (brand['image']!.isNotEmpty)
+                        Image.asset(
+                          brand['image']!,
+                          height: 32,
+                          fit: BoxFit.contain,
+                        )
+                      else
+                        Center(
+                          child: Text(
+                            brand['name']!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFF2D2F3A),
+                            ),
+                          ),
+                        ),
+                      const SizedBox(height: 10),
+                      Text(
+                        brand['name']!,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.grey.shade700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ] else ...[
+          Text(
+            'POPULAR ${_selectedBrand!.toUpperCase()} MODELS',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: Colors.grey.shade600,
+              letterSpacing: 0.5,
+            ),
+          ),
+          const SizedBox(height: 14),
+          GridView.count(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            crossAxisCount: 2,
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
+            childAspectRatio: 1.4,
+            children:
+                (modelData?['popular'] as List<Map<String, String>>?)?.map((
+                  model,
+                ) {
+                  final isSelected = _selectedModel == model['name'];
+                  return GestureDetector(
+                    onTap: () => setState(() {
+                      _selectedModel = model['name'];
+                    }),
+                    child: Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(15),
+                        border: Border.all(
+                          color: isSelected
+                              ? const Color(0xFFFF3B3B)
+                              : Colors.grey.shade200,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.03),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Image.asset(
+                            model['image']!,
+                            height: 55,
+                            fit: BoxFit.contain,
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            model['name']!,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFF2D2F3A),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }).toList() ??
+                [],
+          ),
+          const SizedBox(height: 0),
+          Text(
+            'OTHER MODELS',
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: Colors.grey.shade600,
+              letterSpacing: 0.5,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children:
+                (modelData?['other'] as List<String>?)?.map((model) {
+                  final isSelected = _selectedModel == model;
+                  return GestureDetector(
+                    onTap: () => setState(() {
+                      _selectedModel = model;
+                    }),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: isSelected
+                            ? const Color(0xFFFFF2F0)
+                            : Colors.white,
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(
+                          color: isSelected
+                              ? const Color(0xFFFF3B3B)
+                              : Colors.grey.shade200,
+                        ),
+                      ),
+                      child: Text(
+                        model,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: isSelected
+                              ? const Color(0xFF2D2F3A)
+                              : Colors.grey.shade700,
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList() ??
+                [],
+          ),
+          const SizedBox(height: 10),
+        ],
+      ],
+    );
+  }
+
   Widget _buildPlateNumberInput() {
     return Container(
-      height: 55,
+      height: 50,
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(10),
@@ -290,7 +625,7 @@ class _SellCarPageState extends State<SellCarPage> {
       child: Row(
         children: [
           Container(
-            width: 60,
+            width: 50,
             decoration: const BoxDecoration(
               color: Color(0xFFFF3333), // Red IND box
               borderRadius: BorderRadius.only(
@@ -360,7 +695,11 @@ class _SellCarPageState extends State<SellCarPage> {
                 topRight: Radius.circular(15),
               ),
               gradient: LinearGradient(
-                colors: [Color(0xFFFFF9E5), Color(0xFFE5F0FF), Color(0xFFFFF0F5)],
+                colors: [
+                  Color(0xFFFFF9E5),
+                  Color(0xFFE5F0FF),
+                  Color(0xFFFFF0F5),
+                ],
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
               ),
@@ -380,21 +719,18 @@ class _SellCarPageState extends State<SellCarPage> {
                 Row(
                   children: [
                     Expanded(
-                      child: _buildDetailItem(Icons.person_outline, 'John Doe', 'NAME'),
+                      child: _buildDetailItem(
+                        Icons.person_outline,
+                        'John Doe',
+                        'NAME',
+                      ),
                     ),
                     Expanded(
-                      child: _buildDetailItem(Icons.av_timer_outlined, 'WB-21', 'RTO CODE'),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 20),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _buildDetailItem(Icons.verified_outlined, 'Maruti', 'BRAND'),
-                    ),
-                    Expanded(
-                      child: _buildDetailItem(Icons.directions_car_outlined, 'Swift ZXi', 'MODEL'),
+                      child: _buildDetailItem(
+                        Icons.av_timer_outlined,
+                        'WB-21',
+                        'RTO CODE',
+                      ),
                     ),
                   ],
                 ),
@@ -402,10 +738,37 @@ class _SellCarPageState extends State<SellCarPage> {
                 Row(
                   children: [
                     Expanded(
-                      child: _buildDetailItem(Icons.calendar_today_outlined, '2022', 'YEAR'),
+                      child: _buildDetailItem(
+                        Icons.verified_outlined,
+                        'Maruti',
+                        'BRAND',
+                      ),
                     ),
                     Expanded(
-                      child: _buildDetailItem(Icons.local_gas_station_outlined, 'Petrol', 'FUEL TYPE'),
+                      child: _buildDetailItem(
+                        Icons.directions_car_outlined,
+                        'Swift ZXi',
+                        'MODEL',
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: _buildDetailItem(
+                        Icons.calendar_today_outlined,
+                        '2022',
+                        'YEAR',
+                      ),
+                    ),
+                    Expanded(
+                      child: _buildDetailItem(
+                        Icons.local_gas_station_outlined,
+                        'Petrol',
+                        'FUEL TYPE',
+                      ),
                     ),
                   ],
                 ),
@@ -461,9 +824,7 @@ class _SellCarPageState extends State<SellCarPage> {
   Widget _buildBottomSection() {
     return Container(
       padding: const EdgeInsets.fromLTRB(15, 20, 15, 28),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-      ),
+      decoration: const BoxDecoration(color: Colors.white),
       child: GestureDetector(
         onTap: () {
           // Handle continue
@@ -474,10 +835,7 @@ class _SellCarPageState extends State<SellCarPage> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(30),
             gradient: const LinearGradient(
-              colors: [
-                Color(0xFFFF3B3B),
-                Color(0xFFFF6B00),
-              ],
+              colors: [Color(0xFFFF3B3B), Color(0xFFFF6B00)],
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,
             ),
