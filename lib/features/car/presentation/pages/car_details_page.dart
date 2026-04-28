@@ -3,6 +3,7 @@ import 'highlighted_features_page.dart';
 import 'book_test_drive_page.dart';
 import 'gallery_page.dart';
 import 'contact_seller_page.dart';
+import '../../../profile/presentation/pages/wishlist.dart';
 
 class CarDetailsPage extends StatefulWidget {
   const CarDetailsPage({super.key});
@@ -13,6 +14,7 @@ class CarDetailsPage extends StatefulWidget {
 
 class _CarDetailsPageState extends State<CarDetailsPage> {
   bool _isFeaturesSelected = true;
+  bool _isDescriptionExpanded = false;
 
   @override
   Widget build(BuildContext context) {
@@ -206,7 +208,15 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
               ),
               Row(
                 children: [
-                  _buildCircleButton(Icons.favorite_border),
+                  _buildCircleButton(
+                    Icons.favorite_border,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (context) => const WishlistPage()),
+                      );
+                    },
+                  ),
                   const SizedBox(width: 10),
                   _buildCircleButton(Icons.share_outlined),
                 ],
@@ -588,10 +598,12 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-            const SizedBox(height: 5),
-          const Text(
-            'Standard Safety : Lexus Safety System+ Comes Standard On Most Recent Models, Including Features Like Forward Collision Warning, Automatic Emergency Braking, Lane Departure Warning, And Adaptive Cruise Control.',
-            style: TextStyle(
+          const SizedBox(height: 5),
+          Text(
+            'Standard Safety : Lexus Safety System+ Comes Standard On Most Recent Models, Including Features Like Forward Collision Warning, Automatic Emergency Braking, Lane Departure Warning, And Adaptive Cruise Control. Standard Safety : Lexus Safety System+ Comes Standard On Most Recent Models, Including Features Like Forward Collision Warning, Automatic Emergency Braking, Lane Departure Warning, And Adaptive Cruise Control. Standard Safety : Lexus Safety System+ Comes Standard On Most Recent Models, Including Features Like Forward Collision Warning, Automatic Emergency Braking, Lane Departure Warning, And Adaptive Cruise Control.',
+            maxLines: _isDescriptionExpanded ? null : 3,
+            overflow: _isDescriptionExpanded ? TextOverflow.visible : TextOverflow.ellipsis,
+            style: const TextStyle(
               fontSize: 13,
               color: Colors.grey,
               height: 1.5,
@@ -599,7 +611,15 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
             ),
           ),
           const SizedBox(height: 15),
-          _buildOutlineButton('Read More', textColor: Colors.red),
+          _buildOutlineButton(
+            _isDescriptionExpanded ? 'Read Less' : 'Read More',
+            textColor: Colors.red,
+            onTap: () {
+              setState(() {
+                _isDescriptionExpanded = !_isDescriptionExpanded;
+              });
+            },
+          ),
         ],
       ),
     );
@@ -625,8 +645,16 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
           _isFeaturesSelected ? _buildFeaturesContent() : _buildSpecificationsContent(),
           const SizedBox(height: 20),
           _buildOutlineButton(
-            _isFeaturesSelected ? 'View all features' : 'View all features',
+            'View all features',
             textColor: Colors.red,
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => const HighlightedFeaturesPage(),
+                ),
+              );
+            },
           ),
           const SizedBox(height: 5),
         ],
@@ -848,77 +876,85 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
     String price,
     String image,
   ) {
-    return Container(
-      width: 190,
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Stack(
-            children: [
-              ClipRRect(
-                borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(12),
-                ),
-                child: Image.asset(
-                  image,
-                  height: 100,
-                  width: 180,
-                  fit: BoxFit.cover,
-                ),
-              ),
-              const Positioned(
-                top: 8,
-                right: 8,
-                child: Icon(Icons.favorite_border, color: Colors.red, size: 20),
-              ),
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.all(10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const CarDetailsPage()),
+        );
+      },
+      child: Container(
+        width: 190,
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w900,
+                ClipRRect(
+                  borderRadius: const BorderRadius.vertical(
+                    top: Radius.circular(12),
+                  ),
+                  child: Image.asset(
+                    image,
+                    height: 100,
+                    width: 180,
+                    fit: BoxFit.cover,
                   ),
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: Colors.grey,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    _buildTag('48,000 km'),
-                    const SizedBox(width: 4),
-                    _buildTag('Petrol'),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  price,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w900,
-                  ),
+                const Positioned(
+                  top: 8,
+                  right: 8,
+                  child: Icon(Icons.favorite_border, color: Colors.red, size: 20),
                 ),
               ],
             ),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.all(10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: Colors.grey,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      _buildTag('48,000 km'),
+                      const SizedBox(width: 4),
+                      _buildTag('Petrol'),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    price,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

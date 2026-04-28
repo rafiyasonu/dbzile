@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:dbzile/features/auth/presentation/widgets/auth_widgets.dart';
 import 'package:dbzile/features/auth/presentation/pages/signup_page.dart';
 import 'package:dbzile/features/auth/presentation/pages/otp_page.dart';
+import 'package:dbzile/features/location/presentation/pages/location_selection_page.dart';
 
 class LoginPage extends StatelessWidget {
   const LoginPage({super.key});
@@ -79,7 +80,7 @@ class LoginPage extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       _buildLogo(),
-                      _buildSkipButton(),
+                      _buildSkipButton(context),
                     ],
                   ),
                 ),
@@ -172,29 +173,6 @@ class LoginPage extends StatelessWidget {
                         ),
                       ],
                     ),
-                    const SizedBox(height: 20),
-                    // T&C Section
-                    Padding(
-                      padding: const EdgeInsetsGeometry.fromSTEB(15, 0, 15, 0),
-                      child: RichText(
-                        textAlign: TextAlign.center,
-                        text: const TextSpan(
-                          style: TextStyle(color: Colors.grey, fontSize: 14, height: 1.8),
-                          children: [
-                            TextSpan(text: 'By Continuing, you agree to our '),
-                            TextSpan(
-                              text: 'T&C',
-                              style: TextStyle(color: Color(0xFF2D2F3A), fontWeight: FontWeight.bold, decoration: TextDecoration.underline),
-                            ),
-                            TextSpan(text: ' and '),
-                            TextSpan(
-                              text: 'Privacy Policy',
-                              style: TextStyle(color: Color(0xFF2D2F3A), fontWeight: FontWeight.bold, decoration: TextDecoration.underline),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
 
                   ],
                 ),
@@ -230,19 +208,27 @@ class LoginPage extends StatelessWidget {
     );
   }
 
-  Widget _buildSkipButton() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.5),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: const Text(
-        'Skip',
-        style: TextStyle(
-          color: Color(0xFF2D2F3A),
-          fontWeight: FontWeight.w600,
-          fontSize: 14,
+  Widget _buildSkipButton(BuildContext context) {
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const LocationSelectionPage()),
+        );
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.5),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: const Text(
+          'Skip',
+          style: TextStyle(
+            color: Color(0xFF2D2F3A),
+            fontWeight: FontWeight.w600,
+            fontSize: 14,
+          ),
         ),
       ),
     );

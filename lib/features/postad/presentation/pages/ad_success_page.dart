@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../../profile/presentation/pages/plans_page.dart';
+import '../../../profile/presentation/pages/payment_method_page.dart';
 
 class AdSuccessPage extends StatelessWidget {
   const AdSuccessPage({super.key});
@@ -119,35 +121,53 @@ class AdSuccessPage extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    Container(
-                      width: double.infinity,
-                      height: 50,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(35),
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFFF5252), Color(0xFFFF9100)],
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const PaymentMethodPage(amount: '499'),
+                          ),
+                        );
+                      },
+                      child: Container(
+                        width: double.infinity,
+                        height: 50,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(35),
+                          gradient: const LinearGradient(
+                            colors: [Color(0xFFFF5252), Color(0xFFFF9100)],
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                          ),
                         ),
-                      ),
-                      child: const Center(
-                        child: Text(
-                          'Boost My Ad - \$499',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w900,
+                        child: const Center(
+                          child: Text(
+                            'Boost My Ad - \$499',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 15,
+                              fontWeight: FontWeight.w900,
+                            ),
                           ),
                         ),
                       ),
                     ),
                     const SizedBox(height: 20),
-                    const Text(
-                      'View all Plans',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFFFF5252),
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (context) => const PlansPage()),
+                        );
+                      },
+                      child: const Text(
+                        'View all Plans',
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFFFF5252),
+                        ),
                       ),
                     ),
                   ],

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:dbzile/features/home/presentation/widgets/home_widgets.dart';
-import 'package:dbzile/features/home/presentation/pages/post_ad_page.dart';
+import 'package:dbzile/features/postad/presentation/pages/post_ad_page.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});

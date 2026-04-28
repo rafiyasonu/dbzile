@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:dbzile/features/home/presentation/pages/sell_car_page.dart';
+import 'package:dbzile/features/postad/presentation/pages/sell_car_page.dart';
 
 class PostAdPage extends StatelessWidget {
   const PostAdPage({super.key});

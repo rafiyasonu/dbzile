@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:dbzile/features/home/presentation/pages/sell_car_details_page.dart';
+import 'package:dbzile/features/postad/presentation/pages/sell_car_details_page.dart';
 
 class SellCarPage extends StatefulWidget {
   const SellCarPage({super.key});

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'contact_seller_page.dart';
+import 'book_test_drive_page.dart';
 
 class GalleryPage extends StatefulWidget {
   const GalleryPage({super.key});
@@ -10,6 +11,9 @@ class GalleryPage extends StatefulWidget {
 
 class _GalleryPageState extends State<GalleryPage> {
   int _selectedIndex = 0;
+  final ScrollController _scrollController = ScrollController();
+  final List<GlobalKey> _sectionKeys = List.generate(5, (_) => GlobalKey());
+  bool _isScrollingManually = false;
 
   final List<Map<String, dynamic>> _tabs = [
     {'label': 'Exterior', 'icon': 'assets/images/exterior.png'},
@@ -18,6 +22,69 @@ class _GalleryPageState extends State<GalleryPage> {
     {'label': 'Highlights', 'icon': Icons.auto_awesome},
     {'label': 'Tyres', 'icon': 'assets/images/tyers.png'},
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_isScrollingManually) return;
+
+    double threshold = 300;
+    int newIndex = _selectedIndex;
+
+    for (int i = 0; i < _sectionKeys.length; i++) {
+      final context = _sectionKeys[i].currentContext;
+      if (context != null) {
+        final renderBox = context.findRenderObject() as RenderBox;
+        final position = renderBox.localToGlobal(Offset.zero).dy;
+        
+        if (position < threshold) {
+          newIndex = i;
+        } else {
+          break;
+        }
+      }
+    }
+
+    // Special case: if we are at the bottom of the scroll view, highlight the last section
+    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 50) {
+      newIndex = _sectionKeys.length - 1;
+    }
+
+    if (newIndex != _selectedIndex) {
+      setState(() {
+        _selectedIndex = newIndex;
+      });
+    }
+  }
+
+  void _scrollToSection(int index) async {
+    final context = _sectionKeys[index].currentContext;
+    if (context != null) {
+      setState(() {
+        _isScrollingManually = true;
+        _selectedIndex = index;
+      });
+      await Scrollable.ensureVisible(
+        context,
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeInOut,
+      );
+      setState(() {
+        _isScrollingManually = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,25 +101,49 @@ class _GalleryPageState extends State<GalleryPage> {
             const SizedBox(height: 20),
             Expanded(
               child: SingleChildScrollView(
+                controller: _scrollController,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 15),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _buildSectionTitle('Exterior'),
+                      // Exterior Section
+                      Container(key: _sectionKeys[0], child: _buildSectionTitle('Exterior')),
                       const SizedBox(height: 10),
                       _buildImageCard('assets/images/car_details1.png'),
                       const SizedBox(height: 12),
                       _buildImageCard('assets/images/car_details1.png'),
-                      const SizedBox(height: 12),
-                      _buildImageCard('assets/images/car_details1.png'),
                       const SizedBox(height: 20),
-                      _buildSectionTitle('Interior'),
+
+                      // Interior Section
+                      Container(key: _sectionKeys[1], child: _buildSectionTitle('Interior')),
                       const SizedBox(height: 10),
                       _buildImageCard('assets/images/interior.png'),
                       const SizedBox(height: 12),
                       _buildImageCard('assets/images/interior.png'),
                       const SizedBox(height: 20),
+
+                      // Features Section
+                      Container(key: _sectionKeys[2], child: _buildSectionTitle('Features')),
+                      const SizedBox(height: 10),
+                      _buildImageCard('assets/images/features.png'),
+                      const SizedBox(height: 12),
+                      _buildImageCard('assets/images/features.png'),
+                      const SizedBox(height: 20),
+
+                      // Highlights Section
+                      Container(key: _sectionKeys[3], child: _buildSectionTitle('Highlights')),
+                      const SizedBox(height: 10),
+                      _buildImageCard('assets/images/car_details1.png'),
+                      const SizedBox(height: 20),
+
+                      // Tyres Section
+                      Container(key: _sectionKeys[4], child: _buildSectionTitle('Tyres')),
+                      const SizedBox(height: 10),
+                      _buildImageCard('assets/images/tyers.png'),
+                      const SizedBox(height: 12),
+                      _buildImageCard('assets/images/tyers.png'),
+                      const SizedBox(height: 30), // Increased padding to allow scrolling to top
                     ],
                   ),
                 ),
@@ -108,7 +199,7 @@ class _GalleryPageState extends State<GalleryPage> {
         children: List.generate(_tabs.length, (index) {
           final tab = _tabs[index];
           return GestureDetector(
-            onTap: () => setState(() => _selectedIndex = index),
+            onTap: () => _scrollToSection(index),
             child: _buildThumbIcon(
               tab['label'],
               tab['icon'],
@@ -242,26 +333,34 @@ class _GalleryPageState extends State<GalleryPage> {
             ),
             const SizedBox(width: 12),
             Expanded(
-              child: Container(
-                height: 50,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(30),
-                  gradient: const LinearGradient(
-                    colors: [
-                      Color(0xFF991C22),
-                      Color(0xFFFF2E39),
-                    ],
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
+              child: GestureDetector(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const BookTestDrivePage()),
+                  );
+                },
+                child: Container(
+                  height: 50,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(30),
+                    gradient: const LinearGradient(
+                      colors: [
+                        Color(0xFF991C22),
+                        Color(0xFFFF2E39),
+                      ],
+                      begin: Alignment.centerLeft,
+                      end: Alignment.centerRight,
+                    ),
                   ),
-                ),
-                child: const Center(
-                  child: Text(
-                    'Free Test Drive',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
+                  child: const Center(
+                    child: Text(
+                      'Free Test Drive',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
                     ),
                   ),
                 ),

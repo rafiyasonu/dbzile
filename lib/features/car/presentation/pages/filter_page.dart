@@ -1,14 +1,21 @@
 import 'package:flutter/material.dart';
 
 class FilterPage extends StatefulWidget {
-  const FilterPage({super.key});
+  final int? initialCategoryIndex;
+  const FilterPage({super.key, this.initialCategoryIndex});
 
   @override
   State<FilterPage> createState() => _FilterPageState();
 }
 
 class _FilterPageState extends State<FilterPage> {
-  int _selectedCategoryIndex = 0;
+  late int _selectedCategoryIndex;
+
+  @override
+  void initState() {
+    super.initState();
+    _selectedCategoryIndex = widget.initialCategoryIndex ?? 0;
+  }
   double _minPrice = 50000;
   double _maxPrice = 7000000;
   final double _absMin = 50000;

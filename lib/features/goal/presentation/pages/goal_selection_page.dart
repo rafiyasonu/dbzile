@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:dbzile/features/home/presentation/pages/home_page.dart';
-import 'package:dbzile/features/home/presentation/pages/car_list_page.dart';
+import 'package:dbzile/features/car/presentation/pages/car_list_page.dart';
+import 'package:dbzile/features/postad/presentation/pages/sell_car_page.dart';
 
 class GoalSelectionPage extends StatelessWidget {
   const GoalSelectionPage({super.key});
@@ -78,6 +79,19 @@ class GoalSelectionPage extends StatelessWidget {
                 image: 'assets/images/new_car.png',
                 bgColor: const Color(0xFFE8F2FF),
                 titleColor: const Color(0xFF003B73),
+                onTap: () {
+                  Navigator.pushAndRemoveUntil(
+                    context,
+                    PageRouteBuilder(
+                      pageBuilder: (context, animation, secondaryAnimation) => const HomePage(),
+                      transitionsBuilder: (context, animation, secondaryAnimation, child) {
+                        return FadeTransition(opacity: animation, child: child);
+                      },
+                      transitionDuration: const Duration(milliseconds: 400),
+                    ),
+                    (route) => false,
+                  );
+                },
               ),
               const SizedBox(height: 15),
               _buildGoalCard(
@@ -112,6 +126,12 @@ class GoalSelectionPage extends StatelessWidget {
                 image: 'assets/images/sell_car.png',
                 bgColor: const Color(0xFFF2E8E8),
                 titleColor: const Color(0xFF730000),
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const SellCarPage()),
+                  );
+                },
               ),
             ],
           ),

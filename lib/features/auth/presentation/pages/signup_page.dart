@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:dbzile/features/auth/presentation/widgets/auth_widgets.dart';
 import 'package:dbzile/features/auth/presentation/pages/login_page.dart';
 import 'package:dbzile/features/auth/presentation/pages/otp_page.dart';
+import 'package:dbzile/features/location/presentation/pages/location_selection_page.dart';
 
 class SignupPage extends StatelessWidget {
   const SignupPage({super.key});
@@ -79,7 +80,7 @@ class SignupPage extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       _buildLogo(),
-                      _buildSkipButton(),
+                      _buildSkipButton(context),
                     ],
                   ),
                 ),
@@ -207,19 +208,27 @@ class SignupPage extends StatelessWidget {
     );
   }
 
-  Widget _buildSkipButton() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-      decoration: BoxDecoration(
-        color: Colors.white.withOpacity(0.5),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: const Text(
-        'Skip',
-        style: TextStyle(
-          color: Color(0xFF2D2F3A),
-          fontWeight: FontWeight.w600,
-          fontSize: 14,
+  Widget _buildSkipButton(BuildContext context) {
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const LocationSelectionPage()),
+        );
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.5),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        child: const Text(
+          'Skip',
+          style: TextStyle(
+            color: Color(0xFF2D2F3A),
+            fontWeight: FontWeight.w600,
+            fontSize: 14,
+          ),
         ),
       ),
     );

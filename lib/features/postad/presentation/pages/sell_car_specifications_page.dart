@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:dbzile/features/home/presentation/pages/ad_success_page.dart';
+import 'package:dbzile/features/postad/presentation/pages/preview_listing_page.dart';
 
 class SellCarSpecificationsPage extends StatefulWidget {
   const SellCarSpecificationsPage({super.key});
@@ -383,7 +383,7 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
         onTap: () {
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => const AdSuccessPage()),
+            MaterialPageRoute(builder: (context) => const PreviewListingPage()),
           );
         },
         child: Container(
