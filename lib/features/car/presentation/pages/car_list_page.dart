@@ -199,7 +199,7 @@ class ListHeader extends StatelessWidget {
                 child: Row(
                   children: [
                     Container(
-                      padding: const EdgeInsets.all(8),
+                      padding: const EdgeInsets.all(7),
                       decoration: BoxDecoration(
                         color: Colors.white.withOpacity(0.2),
                         shape: BoxShape.circle,
@@ -211,9 +211,9 @@ class ListHeader extends StatelessWidget {
                           ),
                         ],
                       ),
-                      child: const Icon(Icons.location_on, color: Colors.white, size: 22),
+                      child: const Icon(Icons.location_on, color: Colors.white, size: 20),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 8),
                     const Text(
                       'Kolkata',
                       style: TextStyle(
@@ -226,6 +226,26 @@ class ListHeader extends StatelessWidget {
                   ],
                 ),
               ),
+
+         Row(
+           children: [
+             GestureDetector(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (context) => const SearchPage()),
+                  );
+                },
+                child: Container(
+             padding: const EdgeInsets.all(7),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.2),
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Icon(Icons.search, color: Colors.white70, size: 24),
+                ),
+              ),
+      const SizedBox(width: 12),
               Stack(
                 children: [
               GestureDetector(
@@ -236,47 +256,22 @@ class ListHeader extends StatelessWidget {
                   );
                 },
                 child: Container(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.all(7),
                   decoration: const BoxDecoration(
                     color: Colors.white,
                     shape: BoxShape.circle,
                   ),
-                  child: const Icon(Icons.favorite_border, color: Colors.black, size: 22),
+                  child: const Icon(Icons.favorite_border, color: Colors.black, size: 20),
                 ),
               ),
                 ],
               ),
+
+           ],
+         ),
+
+
             ],
-          ),
-          const SizedBox(height: 20),
-          GestureDetector(
-            onTap: () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(builder: (context) => const SearchPage()),
-              );
-            },
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.2),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Row(
-                children: const [
-                  Icon(Icons.search, color: Colors.white70, size: 24),
-                  SizedBox(width: 10),
-                  Text(
-                    'Search cars',
-                    style: TextStyle(
-                      color: Colors.white70,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w500,
-                    ),
-                  ),
-                ],
-              ),
-            ),
           ),
         ],
       ),
