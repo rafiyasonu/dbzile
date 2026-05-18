@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:dbzile/features/postad/presentation/pages/ad_success_page.dart';
-import '../../../profile/presentation/pages/plans_page.dart';
 import '../../../profile/presentation/pages/payment_method_page.dart';
 
 class PreviewListingPage extends StatelessWidget {
