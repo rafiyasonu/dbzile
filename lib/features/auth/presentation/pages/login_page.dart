@@ -125,12 +125,10 @@ class _LoginPageState extends State<LoginPage> {
             }
           }
         }
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(message),
-            backgroundColor: Colors.orange,
-          ),
-        );
+        setState(() {
+          _emailValidationError = message;
+          _emailHasError = true;
+        });
       }
     } catch (e) {
       if (!mounted) return;
@@ -161,7 +159,7 @@ class _LoginPageState extends State<LoginPage> {
             Stack(
               children: [
                 Container(
-                  height: 270, // Matched Signup
+                  height: 250, // Matched Signup
                   width: double.infinity,
                   decoration: const BoxDecoration(
                     color: Color(0xFFF9E8E8),
@@ -263,7 +261,7 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     const SizedBox(height: 2),
                     const Text(
-                      'Login & explore best car for you',
+                      'Login and explore best car for you',
                       style: TextStyle(
                         fontSize: 17,
                         color: Color(0xFF2D2F3A),
@@ -275,11 +273,11 @@ class _LoginPageState extends State<LoginPage> {
                     AuthTextField(
                       controller: _emailController,
                       hint: 'Email ID',
-                      keyboardType: TextInputType.emailAddress,
+                      keyboardType: TextInputType.text,
                       cursorColor: Colors.grey,
                       cursorHeight: 18.0,
                       borderColor: _emailHasError ? Colors.orange : null,
-                      autofillHints: const [],
+                      autofillHints: null,
                       enableSuggestions: false,
                       autocorrect: false,
                     ),
