@@ -27,7 +27,7 @@ class OtpPage extends StatefulWidget {
 }
 
 class _OtpPageState extends State<OtpPage> {
-  final List<TextEditingController> _controllers = List.generate(4, (_) => TextEditingController());
+  final List<TextEditingController> _controllers = List.generate(4, (_) => TextEditingController(text: '\u200B'));
   final List<FocusNode> _focusNodes = List.generate(4, (_) => FocusNode());
   
   Timer? _timer;
@@ -256,7 +256,7 @@ class _OtpPageState extends State<OtpPage> {
   }
 
   Future<void> _verifyOtp() async {
-    final enteredOtp = _controllers.map((c) => c.text.trim()).join();
+    final enteredOtp = _controllers.map((c) => c.text.replaceAll('\u200B', '').trim()).join();
     if (enteredOtp.length < 4) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please enter the full 4-digit OTP'), backgroundColor: Colors.orange),
@@ -505,7 +505,7 @@ class _OtpPageState extends State<OtpPage> {
         border: Border.all(
           color: _focusNodes[index].hasFocus
               ? const Color(0xFFFF4B2B)
-              : _controllers[index].text.isNotEmpty
+              : _controllers[index].text.replaceAll('\u200B', '').isNotEmpty
                   ? const Color(0xFF00C566)
                   : Colors.grey.shade200,
           width: 1.5,
@@ -524,9 +524,8 @@ class _OtpPageState extends State<OtpPage> {
             fontWeight: FontWeight.w600,
             color: Colors.black87,
           ),
-          maxLength: 1,
           inputFormatters: [
-            FilteringTextInputFormatter.digitsOnly,
+            FilteringTextInputFormatter.allow(RegExp(r'[0-9\u200B]')),
           ],
           decoration: const InputDecoration(
             counterText: "",
@@ -534,18 +533,27 @@ class _OtpPageState extends State<OtpPage> {
             contentPadding: EdgeInsets.zero,
           ),
           onChanged: (value) {
-            if (value.isNotEmpty) {
-              if (index < 3) {
-                _focusNodes[index + 1].requestFocus();
-              } else {
-                _focusNodes[index].unfocus();
-              }
-            } else {
+            if (value.isEmpty) {
               if (index > 0) {
+                _controllers[index - 1].text = '\u200B';
                 _focusNodes[index - 1].requestFocus();
               }
+              _controllers[index].text = '\u200B';
+            } else {
+              final clean = value.replaceAll('\u200B', '');
+              if (clean.isNotEmpty) {
+                final lastChar = clean[clean.length - 1];
+                _controllers[index].text = lastChar;
+                if (index < 3) {
+                  _focusNodes[index + 1].requestFocus();
+                } else {
+                  _focusNodes[index].unfocus();
+                }
+              } else {
+                _controllers[index].text = '\u200B';
+              }
             }
-            setState(() {}); // Redraw borders
+            setState(() {});
           },
         ),
       ),
