@@ -3,9 +3,137 @@ import 'package:dbzile/features/auth/presentation/widgets/auth_widgets.dart';
 import 'package:dbzile/features/auth/presentation/pages/signup_page.dart';
 import 'package:dbzile/features/auth/presentation/pages/otp_page.dart';
 import 'package:dbzile/features/location/presentation/pages/location_selection_page.dart';
+import 'package:dbzile/utils/auth_user.dart';
 
-class LoginPage extends StatelessWidget {
+class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
+
+  @override
+  State<LoginPage> createState() => _LoginPageState();
+}
+
+class _LoginPageState extends State<LoginPage> {
+  final TextEditingController _emailController = TextEditingController();
+  bool _isLoading = false;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _getOtp() async {
+    final email = _emailController.text.trim();
+    if (email.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter your email ID'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+    if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please enter a valid email address'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final response = await AuthUser().callApi(
+        method: 'POST',
+        api: 'send_login_otp',
+        data: {'email': email},
+        requireAuth: false,
+      );
+
+      if (!mounted) return;
+
+      if (response != null && response['status'].toString() == "1") {
+        final otp = response['otp']?.toString() ?? '';
+        final message = response['message'] ?? 'OTP sent successfully!';
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: Colors.green,
+          ),
+        );
+
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => OtpPage(
+              email: email,
+              receivedOtp: otp,
+            ),
+          ),
+        );
+      } else {
+        String message = 'Failed to send OTP. Please try again.';
+        if (response != null) {
+          dynamic errorVal;
+          if (response is Map) {
+            errorVal = response['message'] ??
+                       response['error'] ??
+                       response['msg'] ??
+                       response['errors'];
+          } else if (response is List && response.isNotEmpty) {
+            errorVal = response;
+          }
+
+          if (errorVal != null) {
+            if (errorVal is List && errorVal.isNotEmpty) {
+              final firstError = errorVal.first;
+              if (firstError is Map) {
+                message = firstError['message']?.toString() ??
+                          firstError['error']?.toString() ??
+                          firstError['msg']?.toString() ??
+                          firstError.toString();
+              } else {
+                message = firstError.toString();
+              }
+            } else if (errorVal is Map) {
+              message = errorVal['message']?.toString() ??
+                        errorVal['error']?.toString() ??
+                        errorVal['msg']?.toString() ??
+                        errorVal.toString();
+            } else {
+              message = errorVal.toString();
+            }
+          }
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error: $e'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -19,7 +147,7 @@ class LoginPage extends StatelessWidget {
             Stack(
               children: [
                 Container(
-                  height: 300, // Matched Signup
+                  height: 280, // Matched Signup
                   width: double.infinity,
                   decoration: const BoxDecoration(
                     color: Color(0xFFF9E8E8),
@@ -99,7 +227,7 @@ class LoginPage extends StatelessWidget {
                     topRight: Radius.circular(20),
                   ),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 35),
+                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 30),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -121,7 +249,7 @@ class LoginPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     const Text(
-                      'Signup & explore best car for you',
+                      'Login & explore best car for you',
                       style: TextStyle(
                         fontSize: 17,
                         color: Color(0xFF2D2F3A),
@@ -130,25 +258,34 @@ class LoginPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 25),
 
-                    const AuthTextField(hint: 'Email ID', keyboardType: TextInputType.emailAddress),
+                    AuthTextField(
+                      controller: _emailController,
+                      hint: 'Email ID',
+                      keyboardType: TextInputType.emailAddress,
+                      cursorColor: Colors.grey,
+                      cursorHeight: 18.0,
+                    ),
 
                     const SizedBox(height: 15),
 
-                    AuthButton(
-                      text: 'Get OTP',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (context) => const OtpPage(email: 'user@example.com')),
-                        );
-                      },
-                    ),
+                    _isLoading
+                        ? const Center(
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(vertical: 8.0),
+                              child: CircularProgressIndicator(
+                                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF4B2B)),
+                              ),
+                            ),
+                          )
+                        : AuthButton(
+                            text: 'Get OTP',
+                            onTap: _getOtp,
+                          ),
 
-
-                    const SizedBox(height: 35),
+                    const SizedBox(height: 20),
 
                     // Option to sign up if not login
-                                        Row(
+                    Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         const Text(
@@ -157,11 +294,11 @@ class LoginPage extends StatelessWidget {
                         ),
                         GestureDetector(
                           onTap: () {
-                        Navigator.pushReplacement(
-                          context,
-                          MaterialPageRoute(builder: (context) => const SignupPage()),
-                        );
-                      },
+                            Navigator.pushReplacement(
+                              context,
+                              MaterialPageRoute(builder: (context) => const SignupPage()),
+                            );
+                          },
                           child: const Text(
                             'Create an account',
                             style: TextStyle(
@@ -173,7 +310,6 @@ class LoginPage extends StatelessWidget {
                         ),
                       ],
                     ),
-
                   ],
                 ),
               ),

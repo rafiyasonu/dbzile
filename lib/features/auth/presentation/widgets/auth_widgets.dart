@@ -4,12 +4,16 @@ class AuthTextField extends StatelessWidget {
   final String hint;
   final TextEditingController? controller;
   final TextInputType keyboardType;
+  final Color? cursorColor;
+  final double? cursorHeight;
 
   const AuthTextField({
     super.key,
     required this.hint,
     this.controller,
     this.keyboardType = TextInputType.text,
+    this.cursorColor,
+    this.cursorHeight,
   });
 
   @override
@@ -24,6 +28,8 @@ class AuthTextField extends StatelessWidget {
       child: TextField(
         controller: controller,
         keyboardType: keyboardType,
+        cursorColor: cursorColor,
+        cursorHeight: cursorHeight,
         decoration: InputDecoration(
           hintText: hint,
           hintStyle: const TextStyle(color: Colors.grey, fontSize: 15),

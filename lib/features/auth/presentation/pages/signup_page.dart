@@ -3,9 +3,147 @@ import 'package:dbzile/features/auth/presentation/widgets/auth_widgets.dart';
 import 'package:dbzile/features/auth/presentation/pages/login_page.dart';
 import 'package:dbzile/features/auth/presentation/pages/otp_page.dart';
 import 'package:dbzile/features/location/presentation/pages/location_selection_page.dart';
+import 'package:dbzile/utils/auth_user.dart';
 
-class SignupPage extends StatelessWidget {
+class SignupPage extends StatefulWidget {
   const SignupPage({super.key});
+
+  @override
+  State<SignupPage> createState() => _SignupPageState();
+}
+
+class _SignupPageState extends State<SignupPage> {
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _nameController = TextEditingController();
+  bool _isLoading = false;
+
+  @override
+  void dispose() {
+    _emailController.dispose();
+    _phoneController.dispose();
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _getOtp() async {
+    final email = _emailController.text.trim();
+    final phone = _phoneController.text.trim();
+    final name = _nameController.text.trim();
+
+    if (email.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter your email ID'), backgroundColor: Colors.orange),
+      );
+      return;
+    }
+    if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a valid email address'), backgroundColor: Colors.orange),
+      );
+      return;
+    }
+    if (phone.isEmpty || phone.length < 10) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter a valid 10-digit mobile number'), backgroundColor: Colors.orange),
+      );
+      return;
+    }
+    if (name.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please enter your full name'), backgroundColor: Colors.orange),
+      );
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      // First send the OTP
+      final response = await AuthUser().callApi(
+        method: 'POST',
+        api: 'send_login_otp',
+        data: {'email': email},
+        requireAuth: false,
+      );
+
+      if (!mounted) return;
+
+      if (response != null && response['status'].toString() == "1") {
+        final otp = response['otp']?.toString() ?? '';
+        final message = response['message'] ?? 'OTP sent successfully!';
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(message), backgroundColor: Colors.green),
+        );
+
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => OtpPage(
+              email: email,
+              receivedOtp: otp,
+              signupName: name,
+              signupPhone: phone,
+            ),
+          ),
+        );
+      } else {
+        String message = 'Failed to send OTP. Please try again.';
+        if (response != null) {
+          dynamic errorVal;
+          if (response is Map) {
+            errorVal = response['message'] ??
+                       response['error'] ??
+                       response['msg'] ??
+                       response['errors'];
+          } else if (response is List && response.isNotEmpty) {
+            errorVal = response;
+          }
+
+          if (errorVal != null) {
+            if (errorVal is List && errorVal.isNotEmpty) {
+              final firstError = errorVal.first;
+              if (firstError is Map) {
+                message = firstError['message']?.toString() ??
+                          firstError['error']?.toString() ??
+                          firstError['msg']?.toString() ??
+                          firstError.toString();
+              } else {
+                message = firstError.toString();
+              }
+            } else if (errorVal is Map) {
+              message = errorVal['message']?.toString() ??
+                        errorVal['error']?.toString() ??
+                        errorVal['msg']?.toString() ??
+                        errorVal.toString();
+            } else {
+              message = errorVal.toString();
+            }
+          }
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.redAccent),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -130,21 +268,36 @@ class SignupPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 25),
 
-                    const AuthTextField(hint: 'Email ID', keyboardType: TextInputType.emailAddress),
-                    const AuthTextField(hint: '10 digits mobile number', keyboardType: TextInputType.phone),
-                    const AuthTextField(hint: 'Full Name'),
+                    AuthTextField(
+                      controller: _emailController,
+                      hint: 'Email ID',
+                      keyboardType: TextInputType.emailAddress,
+                    ),
+                    AuthTextField(
+                      controller: _phoneController,
+                      hint: '10 digits mobile number',
+                      keyboardType: TextInputType.phone,
+                    ),
+                    AuthTextField(
+                      controller: _nameController,
+                      hint: 'Full Name',
+                    ),
 
                     const SizedBox(height: 15),
 
-                    AuthButton(
-                      text: 'Get OTP',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(builder: (context) => const OtpPage(email: 'user@example.com')),
-                        );
-                      },
-                    ),
+                    _isLoading
+                        ? const Center(
+                            child: Padding(
+                              padding: EdgeInsets.symmetric(vertical: 8.0),
+                              child: CircularProgressIndicator(
+                                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF4B2B)),
+                              ),
+                            ),
+                          )
+                        : AuthButton(
+                            text: 'Get OTP',
+                            onTap: _getOtp,
+                          ),
 
                     const SizedBox(height: 35),
 
