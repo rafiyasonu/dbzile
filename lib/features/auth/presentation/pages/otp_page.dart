@@ -524,9 +524,9 @@ class _OtpPageState extends State<OtpPage> {
             fontWeight: FontWeight.w600,
             color: Colors.black87,
           ),
+          maxLength: 1,
           inputFormatters: [
             FilteringTextInputFormatter.digitsOnly,
-            const SingleDigitOrPasteFormatter(),
           ],
           decoration: const InputDecoration(
             counterText: "",
@@ -535,14 +535,6 @@ class _OtpPageState extends State<OtpPage> {
           ),
           onChanged: (value) {
             if (value.isNotEmpty) {
-              if (value.length == 4) {
-                for (int i = 0; i < 4; i++) {
-                  _controllers[i].text = value[i];
-                }
-                _focusNodes[3].unfocus();
-                setState(() {});
-                return;
-              }
               if (index < 3) {
                 _focusNodes[index + 1].requestFocus();
               } else {
@@ -558,33 +550,5 @@ class _OtpPageState extends State<OtpPage> {
         ),
       ),
     );
-  }
-}
-
-class SingleDigitOrPasteFormatter extends TextInputFormatter {
-  const SingleDigitOrPasteFormatter();
-
-  @override
-  TextEditingValue formatEditUpdate(
-    TextEditingValue oldValue,
-    TextEditingValue newValue,
-  ) {
-    if (newValue.text.isEmpty) {
-      return newValue;
-    }
-
-    if (newValue.text.length == 4) {
-      return newValue;
-    }
-
-    if (newValue.text.length > 1) {
-      final newChar = newValue.text.substring(newValue.text.length - 1);
-      return TextEditingValue(
-        text: newChar,
-        selection: TextSelection.collapsed(offset: newChar.length),
-      );
-    }
-
-    return newValue;
   }
 }
