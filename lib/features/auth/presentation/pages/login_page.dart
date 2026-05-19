@@ -15,31 +15,45 @@ class LoginPage extends StatefulWidget {
 class _LoginPageState extends State<LoginPage> {
   final TextEditingController _emailController = TextEditingController();
   bool _isLoading = false;
+  bool _emailHasError = false;
+  String? _emailValidationError;
+
+  @override
+  void initState() {
+    super.initState();
+    _emailController.addListener(_onEmailChanged);
+  }
 
   @override
   void dispose() {
+    _emailController.removeListener(_onEmailChanged);
     _emailController.dispose();
     super.dispose();
+  }
+
+  void _onEmailChanged() {
+    if ((_emailHasError || _emailValidationError != null) && _emailController.text.trim().isNotEmpty) {
+      setState(() {
+        _emailHasError = false;
+        _emailValidationError = null;
+      });
+    }
   }
 
   Future<void> _getOtp() async {
     final email = _emailController.text.trim();
     if (email.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter your email ID'),
-          backgroundColor: Colors.orange,
-        ),
-      );
+      setState(() {
+        _emailValidationError = 'Enter your email';
+        _emailHasError = true;
+      });
       return;
     }
     if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter a valid email address'),
-          backgroundColor: Colors.orange,
-        ),
-      );
+      setState(() {
+        _emailValidationError = 'Invalid email';
+        _emailHasError = true;
+      });
       return;
     }
 
@@ -147,7 +161,7 @@ class _LoginPageState extends State<LoginPage> {
             Stack(
               children: [
                 Container(
-                  height: 280, // Matched Signup
+                  height: 270, // Matched Signup
                   width: double.infinity,
                   decoration: const BoxDecoration(
                     color: Color(0xFFF9E8E8),
@@ -264,7 +278,28 @@ class _LoginPageState extends State<LoginPage> {
                       keyboardType: TextInputType.emailAddress,
                       cursorColor: Colors.grey,
                       cursorHeight: 18.0,
+                      borderColor: _emailHasError ? Colors.orange : null,
+                      autofillHints: const [],
+                      enableSuggestions: false,
+                      autocorrect: false,
                     ),
+
+                    if (_emailValidationError != null) ...[
+                      Transform.translate(
+                        offset: const Offset(0, -10),
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 4.0, bottom: 0.0),
+                          child: Text(
+                            _emailValidationError!,
+                            style: const TextStyle(
+                              color: Colors.orange,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
 
                     const SizedBox(height: 15),
 

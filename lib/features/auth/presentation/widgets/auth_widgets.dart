@@ -6,6 +6,10 @@ class AuthTextField extends StatelessWidget {
   final TextInputType keyboardType;
   final Color? cursorColor;
   final double? cursorHeight;
+  final Color? borderColor;
+  final Iterable<String>? autofillHints;
+  final bool enableSuggestions;
+  final bool autocorrect;
 
   const AuthTextField({
     super.key,
@@ -14,6 +18,10 @@ class AuthTextField extends StatelessWidget {
     this.keyboardType = TextInputType.text,
     this.cursorColor,
     this.cursorHeight,
+    this.borderColor,
+    this.autofillHints,
+    this.enableSuggestions = true,
+    this.autocorrect = true,
   });
 
   @override
@@ -23,13 +31,16 @@ class AuthTextField extends StatelessWidget {
       decoration: BoxDecoration(
         color: Colors.transparent,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: borderColor ?? Colors.grey.shade200),
       ),
       child: TextField(
         controller: controller,
         keyboardType: keyboardType,
         cursorColor: cursorColor,
         cursorHeight: cursorHeight,
+        autofillHints: autofillHints,
+        enableSuggestions: enableSuggestions,
+        autocorrect: autocorrect,
         decoration: InputDecoration(
           hintText: hint,
           hintStyle: const TextStyle(color: Colors.grey, fontSize: 15),
@@ -57,7 +68,7 @@ class AuthButton extends StatelessWidget {
       onTap: onTap,
       child: Container(
         width: double.infinity,
-        height: 55,
+        height: 50,
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(30),
           gradient: const LinearGradient(

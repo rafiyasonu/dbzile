@@ -272,6 +272,9 @@ class _SignupPageState extends State<SignupPage> {
                       controller: _emailController,
                       hint: 'Email ID',
                       keyboardType: TextInputType.emailAddress,
+                      autofillHints: const [],
+                      enableSuggestions: false,
+                      autocorrect: false,
                     ),
                     AuthTextField(
                       controller: _phoneController,

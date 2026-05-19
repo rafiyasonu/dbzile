@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:dbzile/features/home/presentation/pages/home_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -65,6 +66,7 @@ class _OtpPageState extends State<OtpPage> {
         _controllers[i].text = otp[i];
       }
       setState(() {});
+      _verifyOtp();
     }
   }
 
@@ -256,6 +258,8 @@ class _OtpPageState extends State<OtpPage> {
   }
 
   Future<void> _verifyOtp() async {
+    if (_isLoading) return;
+
     final enteredOtp = _controllers.map((c) => c.text.replaceAll('\u200B', '').trim()).join();
     if (enteredOtp.length < 4) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -270,7 +274,7 @@ class _OtpPageState extends State<OtpPage> {
 
     try {
       final bool isSignup = widget.signupName != null;
-      final String endpoint = isSignup ? 'register' : 'login_with_otp';
+      final String endpoint = isSignup ? 'register' : 'verify_login_otp';
 
       final Map<String, dynamic> requestData = {
         'email': widget.email,
@@ -290,9 +294,19 @@ class _OtpPageState extends State<OtpPage> {
         requireAuth: false,
       );
 
-      // Fallback: If signup or login_with_otp fails, try other standard endpoint formats
+      // Fallback: If signup or verify_login_otp fails, try other standard endpoint formats
       if ((response == null || response['status'].toString() != "1") && isSignup) {
         print("🔄 Signup endpoint failed or not found, falling back to login_with_otp");
+        response = await AuthUser().callApi(
+          method: 'POST',
+          api: 'login_with_otp',
+          data: requestData,
+          requireAuth: false,
+        );
+      }
+
+      if ((response == null || response['status'].toString() != "1") && !isSignup) {
+        print("🔄 verify_login_otp failed, trying login_with_otp fallback");
         response = await AuthUser().callApi(
           method: 'POST',
           api: 'login_with_otp',
@@ -314,7 +328,10 @@ class _OtpPageState extends State<OtpPage> {
       if (!mounted) return;
 
       if (response != null && response['status'].toString() == "1") {
-        final token = response['token'] ?? response['data']?['token'] ?? response['auth_token'];
+        final token = response['token'] ?? 
+                      response['data']?['member_token'] ?? 
+                      response['data']?['token'] ?? 
+                      response['auth_token'];
         final memberData = response['member_data'] ?? response['data'] ?? response['user'];
 
         if (token != null) {
@@ -330,7 +347,7 @@ class _OtpPageState extends State<OtpPage> {
 
           Navigator.pushReplacement(
             context,
-            MaterialPageRoute(builder: (context) => const LocationSelectionPage()),
+            MaterialPageRoute(builder: (context) => const HomePage()),
           );
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -338,7 +355,39 @@ class _OtpPageState extends State<OtpPage> {
           );
         }
       } else {
-        final message = response?['message'] ?? 'Invalid OTP code. Please try again.';
+        String message = 'Invalid OTP code. Please try again.';
+        if (response != null) {
+          dynamic errorVal;
+          if (response is Map) {
+            errorVal = response['message'] ??
+                       response['error'] ??
+                       response['msg'] ??
+                       response['errors'];
+          } else if (response is List && response.isNotEmpty) {
+            errorVal = response;
+          }
+
+          if (errorVal != null) {
+            if (errorVal is List && errorVal.isNotEmpty) {
+              final firstError = errorVal.first;
+              if (firstError is Map) {
+                message = firstError['message']?.toString() ??
+                          firstError['error']?.toString() ??
+                          firstError['msg']?.toString() ??
+                          firstError.toString();
+              } else {
+                message = firstError.toString();
+              }
+            } else if (errorVal is Map) {
+              message = errorVal['message']?.toString() ??
+                        errorVal['error']?.toString() ??
+                        errorVal['msg']?.toString() ??
+                        errorVal.toString();
+            } else {
+              message = errorVal.toString();
+            }
+          }
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(message), backgroundColor: Colors.redAccent),
         );
@@ -548,6 +597,12 @@ class _OtpPageState extends State<OtpPage> {
                   _focusNodes[index + 1].requestFocus();
                 } else {
                   _focusNodes[index].unfocus();
+                }
+
+                // Auto-verify if all 4 fields are now completed
+                final enteredOtp = _controllers.map((c) => c.text.replaceAll('\u200B', '').trim()).join();
+                if (enteredOtp.length == 4) {
+                  _verifyOtp();
                 }
               } else {
                 _controllers[index].text = '\u200B';
