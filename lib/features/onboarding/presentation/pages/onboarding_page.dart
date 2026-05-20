@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:dbzile/features/auth/presentation/pages/signup_page.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key});
@@ -276,11 +277,15 @@ class _OnboardingPageState extends State<OnboardingPage> {
     );
   }
 
-  void _navigateToHome() {
+  Future<void> _navigateToHome() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('has_seen_onboarding', true);
+
+    if (!mounted) return;
     Navigator.pushReplacement(
       context,
       PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) => const SignupPage(),
+        pageBuilder: (context, animation, secondaryAnimation) => const LoginPage(),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(opacity: animation, child: child);
         },

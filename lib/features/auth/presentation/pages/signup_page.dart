@@ -276,6 +276,8 @@ class _SignupPageState extends State<SignupPage> {
                       controller: _emailController,
                       hint: 'Email ID',
                       keyboardType: TextInputType.text,
+                      cursorColor: Colors.grey,
+                      cursorHeight: 18.0,
                       autofillHints: null,
                       enableSuggestions: false,
                       autocorrect: false,
@@ -284,10 +286,14 @@ class _SignupPageState extends State<SignupPage> {
                       controller: _phoneController,
                       hint: '10 digits mobile number',
                       keyboardType: TextInputType.phone,
+                      cursorColor: Colors.grey,
+                      cursorHeight: 18.0,
                     ),
                     AuthTextField(
                       controller: _nameController,
                       hint: 'Full Name',
+                      cursorColor: Colors.grey,
+                      cursorHeight: 18.0,
                     ),
 
                     const SizedBox(height: 15),

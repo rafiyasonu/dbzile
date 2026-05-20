@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:dbzile/features/onboarding/presentation/pages/onboarding_page.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:dbzile/utils/auth_user.dart';
+import 'package:dbzile/features/auth/presentation/pages/login_page.dart';
+import 'package:dbzile/features/home/presentation/pages/home_page.dart';
 
 class SplashPage extends StatefulWidget {
   const SplashPage({super.key});
@@ -28,11 +32,24 @@ class _SplashPageState extends State<SplashPage> {
     await Future.delayed(const Duration(milliseconds: 3500));
     if (!mounted) return;
     
+    final prefs = await SharedPreferences.getInstance();
+    final hasSeenOnboarding = prefs.getBool('has_seen_onboarding') ?? false;
+
+    Widget nextScreen;
+    if (!hasSeenOnboarding) {
+      nextScreen = const OnboardingPage();
+    } else {
+      final isLoggedIn = AuthUser().isLoggedIn;
+      nextScreen = isLoggedIn ? const HomePage() : const LoginPage();
+    }
+
+    if (!mounted) return;
+
     // Use a custom PageRouteBuilder for a smooth fade transition to the home screen
     Navigator.pushReplacement(
       context,
       PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) => OnboardingPage(),
+        pageBuilder: (context, animation, secondaryAnimation) => nextScreen,
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(
             opacity: animation,
