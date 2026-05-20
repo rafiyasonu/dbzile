@@ -10,6 +10,7 @@ class AuthTextField extends StatelessWidget {
   final Iterable<String>? autofillHints;
   final bool enableSuggestions;
   final bool autocorrect;
+  final FocusNode? focusNode;
 
   const AuthTextField({
     super.key,
@@ -22,6 +23,7 @@ class AuthTextField extends StatelessWidget {
     this.autofillHints,
     this.enableSuggestions = true,
     this.autocorrect = true,
+    this.focusNode,
   });
 
   @override
@@ -41,6 +43,7 @@ class AuthTextField extends StatelessWidget {
         autofillHints: autofillHints,
         enableSuggestions: enableSuggestions,
         autocorrect: autocorrect,
+        focusNode: focusNode,
         decoration: InputDecoration(
           hintText: hint,
           hintStyle: const TextStyle(color: Colors.grey, fontSize: 15),

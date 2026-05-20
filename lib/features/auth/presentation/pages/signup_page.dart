@@ -16,14 +16,105 @@ class _SignupPageState extends State<SignupPage> {
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _nameController = TextEditingController();
+  final FocusNode _emailFocusNode = FocusNode();
   bool _isLoading = false;
+
+  bool _emailHasError = false;
+  String? _emailValidationError;
+  bool _phoneHasError = false;
+  String? _phoneValidationError;
+  bool _nameHasError = false;
+  String? _nameValidationError;
+
+  @override
+  void initState() {
+    super.initState();
+    _emailController.addListener(_onFieldChanged);
+    _phoneController.addListener(_onFieldChanged);
+    _nameController.addListener(_onFieldChanged);
+    _emailFocusNode.addListener(_onEmailFocusChanged);
+  }
 
   @override
   void dispose() {
+    _emailController.removeListener(_onFieldChanged);
+    _phoneController.removeListener(_onFieldChanged);
+    _nameController.removeListener(_onFieldChanged);
+    _emailFocusNode.removeListener(_onEmailFocusChanged);
     _emailController.dispose();
     _phoneController.dispose();
     _nameController.dispose();
+    _emailFocusNode.dispose();
     super.dispose();
+  }
+
+  Future<void> _onEmailFocusChanged() async {
+    if (!_emailFocusNode.hasFocus) {
+      final email = _emailController.text.trim();
+      if (email.isNotEmpty && RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email)) {
+        final response = await AuthUser().callApi(
+          method: 'POST',
+          api: 'check_signup',
+          data: {
+            'email': email,
+            'name': '',
+            'phone': '',
+          },
+          requireAuth: false,
+        );
+        if (!mounted) return;
+        
+        if (response != null && response['status'].toString() == "0") {
+          String message = '';
+          dynamic errorVal = response['message'] ?? response['error'] ?? response['msg'] ?? response['errors'];
+          if (errorVal is List && errorVal.isNotEmpty) {
+            for (var err in errorVal) {
+              if (err is Map) {
+                if (err['id'] == 'email') {
+                  message = err['message']?.toString() ?? err['error']?.toString() ?? err['msg']?.toString() ?? err.toString();
+                  break;
+                }
+                String tempMsg = err['message']?.toString() ?? err['error']?.toString() ?? err['msg']?.toString() ?? err.toString();
+                if (tempMsg.toLowerCase().contains('email') || tempMsg.toLowerCase().contains('already')) {
+                  message = tempMsg;
+                  break;
+                }
+              }
+            }
+          } else if (errorVal != null) {
+            message = errorVal.toString();
+          }
+
+          if (message.toLowerCase().contains('exist') || message.toLowerCase().contains('already') || message.toLowerCase().contains('taken')) {
+            setState(() {
+              _emailValidationError = message;
+              _emailHasError = true;
+            });
+          }
+        }
+      }
+    }
+  }
+
+  void _onFieldChanged() {
+    if ((_emailHasError || _emailValidationError != null) && _emailController.text.trim().isNotEmpty) {
+      setState(() {
+        _emailHasError = false;
+        _emailValidationError = null;
+      });
+    }
+    if ((_phoneHasError || _phoneValidationError != null) && _phoneController.text.trim().isNotEmpty) {
+      setState(() {
+        _phoneHasError = false;
+        _phoneValidationError = null;
+      });
+    }
+    if ((_nameHasError || _nameValidationError != null) && _nameController.text.trim().isNotEmpty) {
+      setState(() {
+        _nameHasError = false;
+        _nameValidationError = null;
+      });
+    }
   }
 
   Future<void> _getOtp() async {
@@ -31,30 +122,33 @@ class _SignupPageState extends State<SignupPage> {
     final phone = _phoneController.text.trim();
     final name = _nameController.text.trim();
 
-    if (email.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter your email ID'), backgroundColor: Colors.orange),
-      );
-      return;
-    }
-    if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email)) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a valid email address'), backgroundColor: Colors.orange),
-      );
-      return;
-    }
-    if (phone.isEmpty || phone.length < 10) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter a valid 10-digit mobile number'), backgroundColor: Colors.orange),
-      );
-      return;
-    }
-    if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter your full name'), backgroundColor: Colors.orange),
-      );
-      return;
-    }
+    bool hasError = false;
+
+    setState(() {
+      if (email.isEmpty) {
+        _emailValidationError = 'Enter your email';
+        _emailHasError = true;
+        hasError = true;
+      } else if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email)) {
+        _emailValidationError = 'Invalid email';
+        _emailHasError = true;
+        hasError = true;
+      }
+
+      if (phone.isEmpty || phone.length < 10) {
+        _phoneValidationError = 'Enter a valid 10-digit mobile number';
+        _phoneHasError = true;
+        hasError = true;
+      }
+
+      if (name.isEmpty) {
+        _nameValidationError = 'Enter your full name';
+        _nameHasError = true;
+        hasError = true;
+      }
+    });
+
+    if (hasError) return;
 
     setState(() {
       _isLoading = true;
@@ -128,12 +222,31 @@ class _SignupPageState extends State<SignupPage> {
             }
           }
         }
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(message),
-            backgroundColor: Colors.redAccent,
-          ),
-        );
+
+        final lowerMsg = message.toLowerCase();
+        if (lowerMsg.contains('email') || lowerMsg.contains('exist') || lowerMsg.contains('already') || lowerMsg.contains('taken')) {
+          setState(() {
+            _emailValidationError = message;
+            _emailHasError = true;
+          });
+        } else if (lowerMsg.contains('phone') || lowerMsg.contains('mobile') || lowerMsg.contains('number')) {
+          setState(() {
+            _phoneValidationError = message;
+            _phoneHasError = true;
+          });
+        } else if (lowerMsg.contains('name')) {
+          setState(() {
+            _nameValidationError = message;
+            _nameHasError = true;
+          });
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(message),
+              backgroundColor: Colors.redAccent,
+            ),
+          );
+        }
       }
     } catch (e) {
       if (!mounted) return;
@@ -278,23 +391,75 @@ class _SignupPageState extends State<SignupPage> {
                       keyboardType: TextInputType.text,
                       cursorColor: Colors.grey,
                       cursorHeight: 18.0,
+                      borderColor: _emailHasError ? Colors.orange : null,
                       autofillHints: null,
                       enableSuggestions: false,
                       autocorrect: false,
+                      focusNode: _emailFocusNode,
                     ),
+                    if (_emailValidationError != null) ...[
+                      Transform.translate(
+                        offset: const Offset(0, -10),
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 4.0, bottom: 0.0),
+                          child: Text(
+                            _emailValidationError!,
+                            style: const TextStyle(
+                              color: Colors.orange,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                     AuthTextField(
                       controller: _phoneController,
                       hint: '10 digits mobile number',
                       keyboardType: TextInputType.phone,
                       cursorColor: Colors.grey,
                       cursorHeight: 18.0,
+                      borderColor: _phoneHasError ? Colors.orange : null,
                     ),
+                    if (_phoneValidationError != null) ...[
+                      Transform.translate(
+                        offset: const Offset(0, -10),
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 4.0, bottom: 0.0),
+                          child: Text(
+                            _phoneValidationError!,
+                            style: const TextStyle(
+                              color: Colors.orange,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                     AuthTextField(
                       controller: _nameController,
                       hint: 'Full Name',
                       cursorColor: Colors.grey,
                       cursorHeight: 18.0,
+                      borderColor: _nameHasError ? Colors.orange : null,
                     ),
+                    if (_nameValidationError != null) ...[
+                      Transform.translate(
+                        offset: const Offset(0, -10),
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 4.0, bottom: 0.0),
+                          child: Text(
+                            _nameValidationError!,
+                            style: const TextStyle(
+                              color: Colors.orange,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
 
                     const SizedBox(height: 15),
 
@@ -323,7 +488,7 @@ class _SignupPageState extends State<SignupPage> {
                         ),
                         GestureDetector(
                           onTap: () {
-                            Navigator.pushReplacement(
+                            Navigator.push(
                               context,
                               MaterialPageRoute(builder: (context) => const LoginPage()),
                             );

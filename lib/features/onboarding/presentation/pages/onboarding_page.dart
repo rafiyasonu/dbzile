@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:dbzile/features/auth/presentation/pages/signup_page.dart';
+import 'package:dbzile/features/auth/presentation/pages/login_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class OnboardingPage extends StatefulWidget {
