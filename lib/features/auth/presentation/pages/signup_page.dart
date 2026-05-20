@@ -61,11 +61,15 @@ class _SignupPageState extends State<SignupPage> {
     });
 
     try {
-      // First send the OTP
+      // First send the OTP by checking signup
       final response = await AuthUser().callApi(
         method: 'POST',
-        api: 'send_login_otp',
-        data: {'email': email},
+        api: 'check_signup',
+        data: {
+          'email': email,
+          'name': name,
+          'phone': phone,
+        },
         requireAuth: false,
       );
 

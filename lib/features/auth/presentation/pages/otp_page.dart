@@ -215,10 +215,17 @@ class _OtpPageState extends State<OtpPage> {
     });
 
     try {
+      final bool isSignup = widget.signupName != null;
       final response = await AuthUser().callApi(
         method: 'POST',
-        api: 'send_login_otp',
-        data: {'email': widget.email},
+        api: isSignup ? 'check_signup' : 'send_login_otp',
+        data: isSignup
+            ? {
+                'email': widget.email,
+                'name': widget.signupName!,
+                'phone': widget.signupPhone!,
+              }
+            : {'email': widget.email},
         requireAuth: false,
       );
 
@@ -274,7 +281,7 @@ class _OtpPageState extends State<OtpPage> {
 
     try {
       final bool isSignup = widget.signupName != null;
-      final String endpoint = isSignup ? 'register' : 'verify_login_otp';
+      final String endpoint = 'verify_login_otp';
 
       final Map<String, dynamic> requestData = {
         'email': widget.email,
@@ -347,7 +354,11 @@ class _OtpPageState extends State<OtpPage> {
 
           Navigator.pushReplacement(
             context,
-            MaterialPageRoute(builder: (context) => const HomePage()),
+            MaterialPageRoute(
+              builder: (context) => isSignup
+                  ? const LocationSelectionPage()
+                  : const HomePage(),
+            ),
           );
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
