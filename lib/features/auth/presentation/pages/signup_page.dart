@@ -136,7 +136,7 @@ class _SignupPageState extends State<SignupPage> {
       }
 
       if (phone.isEmpty || phone.length < 10) {
-        _phoneValidationError = 'Enter a valid 10-digit mobile number';
+        _phoneValidationError = 'Enter your mobile number';
         _phoneHasError = true;
         hasError = true;
       }
@@ -274,7 +274,7 @@ class _SignupPageState extends State<SignupPage> {
             Stack(
               children: [
                 Container(
-                  height: 300,
+                  height: 250,
                   width: double.infinity,
                   decoration: const BoxDecoration(
                     color: Color(0xFFF9E8E8),
@@ -354,7 +354,7 @@ class _SignupPageState extends State<SignupPage> {
                     topRight: Radius.circular(20),
                   ),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 35),
+                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 30),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -376,7 +376,7 @@ class _SignupPageState extends State<SignupPage> {
                     ),
                     const SizedBox(height: 2),
                     const Text(
-                      'login & explore best car for you',
+                      'Signup and explore best car for you',
                       style: TextStyle(
                         fontSize: 17,
                         color: Color(0xFF2D2F3A),
@@ -477,7 +477,7 @@ class _SignupPageState extends State<SignupPage> {
                             onTap: _getOtp,
                           ),
 
-                    const SizedBox(height: 35),
+                    const SizedBox(height: 20),
 
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
