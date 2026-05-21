@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:dbzile/features/auth/presentation/widgets/auth_widgets.dart';
 import 'package:dbzile/features/auth/presentation/pages/login_page.dart';
 import 'package:dbzile/features/auth/presentation/pages/otp_page.dart';
@@ -509,6 +510,11 @@ class _SignupPageState extends State<SignupPage> {
                       cursorColor: Colors.grey,
                       cursorHeight: 18.0,
                       borderColor: _nameHasError ? Colors.orange : null,
+                      inputFormatters: [
+                        FilteringTextInputFormatter.allow(
+                          RegExp(r"[a-zA-ZÀ-ÿ\s']"),
+                        ),
+                      ],
                     ),
                     if (_nameValidationError != null) ...[
                       Transform.translate(

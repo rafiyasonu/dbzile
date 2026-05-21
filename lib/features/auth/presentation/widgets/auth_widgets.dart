@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 class AuthTextField extends StatelessWidget {
   final String hint;
@@ -11,6 +12,7 @@ class AuthTextField extends StatelessWidget {
   final bool enableSuggestions;
   final bool autocorrect;
   final FocusNode? focusNode;
+  final List<TextInputFormatter>? inputFormatters;
 
   const AuthTextField({
     super.key,
@@ -24,6 +26,7 @@ class AuthTextField extends StatelessWidget {
     this.enableSuggestions = true,
     this.autocorrect = true,
     this.focusNode,
+    this.inputFormatters,
   });
 
   @override
@@ -44,6 +47,7 @@ class AuthTextField extends StatelessWidget {
         enableSuggestions: enableSuggestions,
         autocorrect: autocorrect,
         focusNode: focusNode,
+        inputFormatters: inputFormatters,
         decoration: InputDecoration(
           hintText: hint,
           hintStyle: const TextStyle(color: Colors.grey, fontSize: 15),
