@@ -17,10 +17,12 @@ class _SignupPageState extends State<SignupPage> {
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _nameController = TextEditingController();
   final FocusNode _emailFocusNode = FocusNode();
+  final FocusNode _phoneFocusNode = FocusNode();
   bool _isLoading = false;
 
   bool _emailHasError = false;
   String? _emailValidationError;
+  String? _lastCheckedExistingEmail;
   bool _phoneHasError = false;
   String? _phoneValidationError;
   bool _nameHasError = false;
@@ -33,6 +35,7 @@ class _SignupPageState extends State<SignupPage> {
     _phoneController.addListener(_onFieldChanged);
     _nameController.addListener(_onFieldChanged);
     _emailFocusNode.addListener(_onEmailFocusChanged);
+    _phoneFocusNode.addListener(_onPhoneFocusChanged);
   }
 
   @override
@@ -41,17 +44,27 @@ class _SignupPageState extends State<SignupPage> {
     _phoneController.removeListener(_onFieldChanged);
     _nameController.removeListener(_onFieldChanged);
     _emailFocusNode.removeListener(_onEmailFocusChanged);
+    _phoneFocusNode.removeListener(_onPhoneFocusChanged);
     _emailController.dispose();
     _phoneController.dispose();
     _nameController.dispose();
     _emailFocusNode.dispose();
+    _phoneFocusNode.dispose();
     super.dispose();
   }
 
   Future<void> _onEmailFocusChanged() async {
     if (!_emailFocusNode.hasFocus) {
       final email = _emailController.text.trim();
-      if (email.isNotEmpty && RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email)) {
+      if (email.isNotEmpty) {
+        if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email)) {
+          setState(() {
+            _emailValidationError = 'Invalid email';
+            _emailHasError = true;
+          });
+          return;
+        }
+
         final response = await AuthUser().callApi(
           method: 'POST',
           api: 'check_signup',
@@ -89,6 +102,7 @@ class _SignupPageState extends State<SignupPage> {
             setState(() {
               _emailValidationError = message;
               _emailHasError = true;
+              _lastCheckedExistingEmail = email;
             });
           }
         }
@@ -96,18 +110,64 @@ class _SignupPageState extends State<SignupPage> {
     }
   }
 
-  void _onFieldChanged() {
-    if ((_emailHasError || _emailValidationError != null) && _emailController.text.trim().isNotEmpty) {
-      setState(() {
-        _emailHasError = false;
-        _emailValidationError = null;
-      });
+  Future<void> _onPhoneFocusChanged() async {
+    if (!_phoneFocusNode.hasFocus) {
+      final phone = _phoneController.text.trim();
+      if (phone.isNotEmpty) {
+        if (phone.length != 10) {
+          setState(() {
+            _phoneValidationError = 'Enter a valid 10 digit mobile number';
+            _phoneHasError = true;
+          });
+        }
+      }
     }
-    if ((_phoneHasError || _phoneValidationError != null) && _phoneController.text.trim().isNotEmpty) {
-      setState(() {
-        _phoneHasError = false;
-        _phoneValidationError = null;
-      });
+  }
+
+  void _onFieldChanged() {
+    if (_emailValidationError != null || _emailHasError) {
+      final email = _emailController.text.trim();
+      if (email.isEmpty) {
+        setState(() {
+          _emailHasError = false;
+          _emailValidationError = null;
+        });
+      } else if (_emailValidationError == 'Invalid email') {
+        if (RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email)) {
+          setState(() {
+            _emailHasError = false;
+            _emailValidationError = null;
+          });
+        }
+      } else {
+        if (_lastCheckedExistingEmail == null || email != _lastCheckedExistingEmail) {
+          setState(() {
+            _emailHasError = false;
+            _emailValidationError = null;
+          });
+        }
+      }
+    }
+    if (_phoneValidationError != null || _phoneHasError) {
+      final phone = _phoneController.text.trim();
+      if (phone.isEmpty) {
+        setState(() {
+          _phoneHasError = false;
+          _phoneValidationError = null;
+        });
+      } else if (_phoneValidationError == 'Enter a valid 10 digit mobile number') {
+        if (phone.length == 10) {
+          setState(() {
+            _phoneHasError = false;
+            _phoneValidationError = null;
+          });
+        }
+      } else {
+        setState(() {
+          _phoneHasError = false;
+          _phoneValidationError = null;
+        });
+      }
     }
     if ((_nameHasError || _nameValidationError != null) && _nameController.text.trim().isNotEmpty) {
       setState(() {
@@ -135,8 +195,12 @@ class _SignupPageState extends State<SignupPage> {
         hasError = true;
       }
 
-      if (phone.isEmpty || phone.length < 10) {
+      if (phone.isEmpty) {
         _phoneValidationError = 'Enter your mobile number';
+        _phoneHasError = true;
+        hasError = true;
+      } else if (phone.length != 10) {
+        _phoneValidationError = 'Enter a valid 10 digit mobile number';
         _phoneHasError = true;
         hasError = true;
       }
@@ -228,6 +292,7 @@ class _SignupPageState extends State<SignupPage> {
           setState(() {
             _emailValidationError = message;
             _emailHasError = true;
+            _lastCheckedExistingEmail = email;
           });
         } else if (lowerMsg.contains('phone') || lowerMsg.contains('mobile') || lowerMsg.contains('number')) {
           setState(() {
@@ -420,6 +485,7 @@ class _SignupPageState extends State<SignupPage> {
                       cursorColor: Colors.grey,
                       cursorHeight: 18.0,
                       borderColor: _phoneHasError ? Colors.orange : null,
+                      focusNode: _phoneFocusNode,
                     ),
                     if (_phoneValidationError != null) ...[
                       Transform.translate(
