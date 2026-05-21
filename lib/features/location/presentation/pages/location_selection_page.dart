@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:dbzile/features/goal/presentation/pages/goal_selection_page.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:geocoding/geocoding.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
+import 'package:dbzile/utils/auth_user.dart';
 
 class LocationSelectionPage extends StatefulWidget {
   const LocationSelectionPage({super.key});
@@ -11,6 +16,7 @@ class LocationSelectionPage extends StatefulWidget {
 class _LocationSelectionPageState extends State<LocationSelectionPage> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = "";
+  bool _isLocationLoading = false;
 
   final List<String> _allCities = [
     'Delhi NCR',
@@ -34,6 +40,155 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _getCurrentLocationAndSave() async {
+    if (_isLocationLoading) return;
+
+    setState(() {
+      _isLocationLoading = true;
+    });
+
+    try {
+      // 1. Check if location services are enabled
+      bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
+      if (!serviceEnabled) {
+        if (!mounted) return;
+        _showErrorSnackBar('Location services are disabled. Please enable them in settings.');
+        return;
+      }
+
+      // 2. Check and request permissions
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+        if (permission == LocationPermission.denied) {
+          if (!mounted) return;
+          _showErrorSnackBar('Location permissions are denied.');
+          return;
+        }
+      }
+
+      if (permission == LocationPermission.deniedForever) {
+        if (!mounted) return;
+        _showErrorSnackBar('Location permissions are permanently denied. Please enable them in settings.');
+        return;
+      }
+
+      // 3. Fetch current location
+      Position position = await Geolocator.getCurrentPosition(
+        desiredAccuracy: LocationAccuracy.high,
+      );
+
+      // 4. Reverse geocode to get locality and city details
+      String localityName = "Unknown Locality";
+      String cityName = "Unknown City";
+
+      try {
+        List<Placemark> placemarks = await placemarkFromCoordinates(
+          position.latitude,
+          position.longitude,
+        );
+        if (placemarks.isNotEmpty) {
+          final placemark = placemarks.first;
+          localityName = placemark.subLocality ?? placemark.locality ?? placemark.name ?? "Unknown Locality";
+          cityName = placemark.locality ?? placemark.subAdministrativeArea ?? "Unknown City";
+          if (localityName.trim().isEmpty) {
+            localityName = placemark.name ?? "Unknown Locality";
+          }
+        }
+      } catch (e) {
+        debugPrint("⚠️ Reverse geocoding failed: $e");
+      }
+
+      // 5. Retrieve member_id from SharedPreferences
+      String memberId = "1";
+      try {
+        final prefs = await SharedPreferences.getInstance();
+        final memberDataStr = prefs.getString("member_data");
+        if (memberDataStr != null) {
+          final memberData = jsonDecode(memberDataStr);
+          if (memberData is Map) {
+            final id = memberData['id'] ?? memberData['member_id'];
+            if (id != null) {
+              memberId = id.toString();
+            }
+          }
+        }
+      } catch (e) {
+        debugPrint("⚠️ Could not load member_id: $e");
+      }
+
+      // 6. Call the save_location API
+      final response = await AuthUser().callApi(
+        method: 'POST',
+        api: 'save_location',
+        extraQuery: {
+          'member_id': memberId,
+        },
+        data: {
+          'locality': localityName,
+          'lat': position.latitude.toString(),
+          'lng': position.longitude.toString(),
+          'city': cityName,
+        },
+        requireAuth: false, // In case signup flow does not have jwt token yet
+      );
+
+      if (!mounted) return;
+
+      if (response != null && response['status'].toString() == "1") {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Location saved successfully to $localityName!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+        
+        // Save the chosen location locally
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString("selected_locality", localityName);
+          await prefs.setString("selected_city", cityName);
+          await prefs.setString("selected_lat", position.latitude.toString());
+          await prefs.setString("selected_lng", position.longitude.toString());
+        } catch (e) {
+          debugPrint("⚠️ Failed to cache location locally: $e");
+        }
+
+        if (!mounted) return;
+
+        // Navigate to the goal selection page
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const GoalSelectionPage()),
+        );
+      } else {
+        final errorMsg = response?['message'] ?? 'Failed to save location to the backend.';
+        _showErrorSnackBar(errorMsg);
+      }
+
+    } catch (e) {
+      if (!mounted) return;
+      _showErrorSnackBar('An error occurred while fetching location: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLocationLoading = false;
+        });
+      }
+    }
+  }
+
+  void _showErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        backgroundColor: Colors.redAccent,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
   }
 
   @override
@@ -245,9 +400,7 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
               ),
               const SizedBox(height: 20),
               GestureDetector(
-                onTap: () {
-                  // Logic for current location can go here
-                },
+                onTap: _getCurrentLocationAndSave,
                 child: Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(vertical: 12),
@@ -262,21 +415,32 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
                       bottomRight: Radius.circular(15),
                     ),
                   ),
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        'Use your current location',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
+                  child: _isLocationLoading
+                      ? const Center(
+                          child: SizedBox(
+                            height: 20,
+                            width: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.5,
+                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            ),
+                          ),
+                        )
+                      : const Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              'Use your current location',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            SizedBox(width: 10),
+                            Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 20),
+                          ],
                         ),
-                      ),
-                      SizedBox(width: 10),
-                      Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 20),
-                    ],
-                  ),
                 ),
               ),
             ],
