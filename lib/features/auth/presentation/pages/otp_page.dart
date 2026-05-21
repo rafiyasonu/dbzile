@@ -215,17 +215,10 @@ class _OtpPageState extends State<OtpPage> {
     });
 
     try {
-      final bool isSignup = widget.signupName != null;
       final response = await AuthUser().callApi(
         method: 'POST',
-        api: isSignup ? 'check_signup' : 'send_login_otp',
-        data: isSignup
-            ? {
-                'email': widget.email,
-                'name': widget.signupName!,
-                'phone': widget.signupPhone!,
-              }
-            : {'email': widget.email},
+        api: 'resend_otp',
+        data: {'email': widget.email},
         requireAuth: false,
       );
 
