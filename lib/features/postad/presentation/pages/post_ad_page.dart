@@ -9,64 +9,104 @@ class PostAdPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FB),
       body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 15),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SizedBox(height: 15),
-              Row(
-                children: [
-                  // Back Button
-                  GestureDetector(
-                    onTap: () => Navigator.pop(context),
-                    child: Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFF0F0F0),
-                        shape: BoxShape.circle,
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 15),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 15),
+                Row(
+                  children: [
+                    // Back Button
+                    GestureDetector(
+                      onTap: () => Navigator.pop(context),
+                      child: Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: const BoxDecoration(
+                          color: Color(0xFFF0F0F0),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.arrow_back,
+                          color: Colors.black,
+                          size: 20,
+                        ),
                       ),
-                      child: const Icon(Icons.arrow_back, color: Colors.black, size: 20),
                     ),
-                  ),
-                  const SizedBox(width: 15),
-                  const Text(
-                    'What would you like to do?',
-                    style: TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF2D2F3A),
+                    const SizedBox(width: 15),
+                    const Text(
+                      'What would you like to do?',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFF2D2F3A),
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 25),
+                  ],
+                ),
+                const SizedBox(height: 25),
 
-              // Goal Cards
-              _buildGoalCard(
-                context,
-                title: 'Sell a Car',
-                description: 'Explore new & used cars, compare & find deals',
-                image: 'assets/images/new_car.png',
-                bgColor: const Color(0xFFE9F2FA),
-                titleColor: const Color(0xFF003B73),
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => const SellCarPage()),
-                  );
-                },
-              ),
-              const SizedBox(height: 15),
-              _buildGoalCard(
-                context,
-                title: 'Sell Heavy Vehicle',
-                description: 'Post your ad & connect with buyers effortlessly',
-                image: 'assets/images/used_car.png', // Assuming used_car or another truck image
-                bgColor: const Color(0xFFEDEAD8),
-                titleColor: const Color(0xFF4A4E00),
-              ),
-            ],
+                // Goal Cards
+                _buildGoalCard(
+                  context,
+                  title: 'New Car',
+                  description: 'Post your Ad and Sell new cars with Dbzile',
+                  image: 'assets/images/new_car.png',
+                  bgColor: const Color(0xFFE9F2FA),
+                  titleColor: const Color(0xFF003B73),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const SellCarPage(),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 15),
+                _buildGoalCard(
+                  context,
+                  title: 'Used Car',
+                  description:
+                      'Post your ad & connect with buyers effortlessly',
+                  image: 'assets/images/used_car.png',
+                  bgColor: const Color(0xFFEDEAD8),
+                  titleColor: const Color(0xFF4A4E00),
+                ),
+                const SizedBox(height: 15),
+                _buildGoalCard(
+                  context,
+                  title: 'Accessories',
+                  description:
+                      'Post your ad and sell car accessories with ease',
+                  image: 'assets/images/tierAd.png',
+                  bgColor: const Color(0xFFEAF5EA),
+                  titleColor: const Color(0xFF1E5F1E),
+                ),
+                const SizedBox(height: 15),
+                _buildGoalCard(
+                  context,
+                  title: 'Rent A Car',
+                  description:
+                      'Rent out your vehicle or list your rental business',
+                  image: 'assets/images/used_car2.png',
+                  bgColor: const Color(0xFFF7E9FA),
+                  titleColor: const Color(0xFF5A1E5F),
+                ),
+                const SizedBox(height: 15),
+                _buildGoalCard(
+                  context,
+                  title: 'Heavy Vehicles',
+                  description:
+                      'Post your ad and sell trucks & commercial vehicles',
+                  image: 'assets/images/heavy.png',
+                  bgColor: const Color(0xFFFCEFE9),
+                  titleColor: const Color(0xFF732E00),
+                ),
+                const SizedBox(height: 25),
+              ],
+            ),
           ),
         ),
       ),
@@ -128,7 +168,7 @@ class PostAdPage extends StatelessWidget {
               right: 0,
               bottom: 0,
               top: 0,
-              width: MediaQuery.of(context).size.width * 0.4,
+              width: MediaQuery.of(context).size.width * 0.3,
               child: ClipRRect(
                 borderRadius: const BorderRadius.only(
                   topRight: Radius.circular(15),
