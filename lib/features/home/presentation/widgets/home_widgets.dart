@@ -8,6 +8,8 @@ import '../../../car/presentation/pages/compare_selection_page.dart';
 import '../../../car/presentation/pages/search_page.dart';
 import '../../../profile/presentation/pages/wishlist.dart';
 import '../../../location/presentation/pages/location_selection_page.dart';
+import '../../../auth/presentation/pages/login_page.dart';
+import '../../../../core/session/session.dart';
 
 class HomeHeader extends StatelessWidget {
   const HomeHeader({super.key});
@@ -40,7 +42,9 @@ class HomeHeader extends StatelessWidget {
                 onTap: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => const LocationSelectionPage()),
+                    MaterialPageRoute(
+                      builder: (context) => const LocationSelectionPage(),
+                    ),
                   );
                 },
                 child: Row(
@@ -58,7 +62,11 @@ class HomeHeader extends StatelessWidget {
                           ),
                         ],
                       ),
-                      child: const Icon(Icons.location_on, color: Colors.white, size: 22),
+                      child: const Icon(
+                        Icons.location_on,
+                        color: Colors.white,
+                        size: 22,
+                      ),
                     ),
                     const SizedBox(width: 10),
                     const Text(
@@ -81,7 +89,11 @@ class HomeHeader extends StatelessWidget {
                       color: Colors.white,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.notifications_none, color: Colors.black, size: 22),
+                    child: const Icon(
+                      Icons.notifications_none,
+                      color: Colors.black,
+                      size: 22,
+                    ),
                   ),
                   Positioned(
                     right: 2,
@@ -136,11 +148,32 @@ class HomeHeader extends StatelessWidget {
             physics: const BouncingScrollPhysics(),
             child: Row(
               children: [
-                _buildCategoryItem(context, icon: Icons.grid_view, label: 'All', isSelected: true),
-                _buildCategoryItem(context, imagePath: 'assets/images/home_category1.png', label: 'New Car'),
-                _buildCategoryItem(context, imagePath: 'assets/images/home_category2.png', label: 'Used Car'),
-                _buildCategoryItem(context, imagePath: 'assets/images/home_category3.png', label: 'Heavy'),
-                _buildCategoryItem(context, imagePath: 'assets/images/home_category4.png', label: 'Accessories'),
+                _buildCategoryItem(
+                  context,
+                  icon: Icons.grid_view,
+                  label: 'All',
+                  isSelected: true,
+                ),
+                _buildCategoryItem(
+                  context,
+                  imagePath: 'assets/images/home_category1.png',
+                  label: 'New Car',
+                ),
+                _buildCategoryItem(
+                  context,
+                  imagePath: 'assets/images/home_category2.png',
+                  label: 'Used Car',
+                ),
+                _buildCategoryItem(
+                  context,
+                  imagePath: 'assets/images/home_category3.png',
+                  label: 'Heavy',
+                ),
+                _buildCategoryItem(
+                  context,
+                  imagePath: 'assets/images/home_category4.png',
+                  label: 'Accessories',
+                ),
               ],
             ),
           ),
@@ -149,23 +182,40 @@ class HomeHeader extends StatelessWidget {
     );
   }
 
-  Widget _buildCategoryItem(BuildContext context, {String? imagePath, IconData? icon, required String label, bool isSelected = false}) {
+  Widget _buildCategoryItem(
+    BuildContext context, {
+    String? imagePath,
+    IconData? icon,
+    required String label,
+    bool isSelected = false,
+  }) {
     return InkWell(
       splashColor: Colors.transparent,
       highlightColor: Colors.transparent,
       onTap: () {
-        if (label == 'New Car' || label == 'Used Car' || label == 'Heavy' || label == 'Accessories') {
+        if (label == 'New Car' ||
+            label == 'Used Car' ||
+            label == 'Heavy' ||
+            label == 'Accessories') {
           Navigator.push(
             context,
             PageRouteBuilder(
-              pageBuilder: (context, animation, secondaryAnimation) => const CarListPage(),
-              transitionsBuilder: (context, animation, secondaryAnimation, child) {
-                const begin = Offset(1.0, 0.0);
-                const end = Offset.zero;
-                const curve = Curves.easeOutCubic;
-                var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
-                return SlideTransition(position: animation.drive(tween), child: child);
-              },
+              pageBuilder: (context, animation, secondaryAnimation) =>
+                  const CarListPage(),
+              transitionsBuilder:
+                  (context, animation, secondaryAnimation, child) {
+                    const begin = Offset(1.0, 0.0);
+                    const end = Offset.zero;
+                    const curve = Curves.easeOutCubic;
+                    var tween = Tween(
+                      begin: begin,
+                      end: end,
+                    ).chain(CurveTween(curve: curve));
+                    return SlideTransition(
+                      position: animation.drive(tween),
+                      child: child,
+                    );
+                  },
               transitionDuration: const Duration(milliseconds: 400),
             ),
           );
@@ -203,7 +253,9 @@ class HomeHeader extends StatelessWidget {
                 child: icon != null
                     ? Icon(
                         icon,
-                        color: isSelected ? const Color(0xFF771217) : Colors.white,
+                        color: isSelected
+                            ? const Color(0xFF771217)
+                            : Colors.white,
                         size: 28,
                       )
                     : Image.asset(
@@ -225,7 +277,9 @@ class HomeHeader extends StatelessWidget {
                     style: TextStyle(
                       color: isSelected ? Colors.white : Colors.white70,
                       fontSize: 13,
-                      fontWeight: isSelected ? FontWeight.w900 : FontWeight.w900,
+                      fontWeight: isSelected
+                          ? FontWeight.w900
+                          : FontWeight.w900,
                     ),
                   ),
                   if (isSelected)
@@ -290,9 +344,15 @@ class _BannerCarouselState extends State<BannerCarousel> {
               height: _currentPage == index ? 6 : 8,
               margin: const EdgeInsets.symmetric(horizontal: 2.5),
               decoration: BoxDecoration(
-                color: _currentPage == index ? const Color(0xFFE53935) : Colors.grey.shade300,
-                borderRadius: _currentPage == index ? BorderRadius.circular(4) : null,
-                shape: _currentPage == index ? BoxShape.rectangle : BoxShape.circle,
+                color: _currentPage == index
+                    ? const Color(0xFFE53935)
+                    : Colors.grey.shade300,
+                borderRadius: _currentPage == index
+                    ? BorderRadius.circular(4)
+                    : null,
+                shape: _currentPage == index
+                    ? BoxShape.rectangle
+                    : BoxShape.circle,
               ),
             ),
           ),
@@ -346,10 +406,10 @@ class SectionHeader extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               decoration: BoxDecoration(
                 gradient: const LinearGradient(
-            colors: [Color(0xFFFF4B2B), Color(0xFFFF8008)],
-            begin: Alignment.bottomLeft,
-            end: Alignment.topRight,
-          ),
+                  colors: [Color(0xFFFF4B2B), Color(0xFFFF8008)],
+                  begin: Alignment.bottomLeft,
+                  end: Alignment.topRight,
+                ),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
@@ -391,14 +451,22 @@ class NewCarCard extends StatelessWidget {
         Navigator.push(
           context,
           PageRouteBuilder(
-            pageBuilder: (context, animation, secondaryAnimation) => const CarListPage(),
-            transitionsBuilder: (context, animation, secondaryAnimation, child) {
-              const begin = Offset(1.0, 0.0);
-              const end = Offset.zero;
-              const curve = Curves.easeOutCubic;
-              var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
-              return SlideTransition(position: animation.drive(tween), child: child);
-            },
+            pageBuilder: (context, animation, secondaryAnimation) =>
+                const CarListPage(),
+            transitionsBuilder:
+                (context, animation, secondaryAnimation, child) {
+                  const begin = Offset(1.0, 0.0);
+                  const end = Offset.zero;
+                  const curve = Curves.easeOutCubic;
+                  var tween = Tween(
+                    begin: begin,
+                    end: end,
+                  ).chain(CurveTween(curve: curve));
+                  return SlideTransition(
+                    position: animation.drive(tween),
+                    child: child,
+                  );
+                },
             transitionDuration: const Duration(milliseconds: 400),
           ),
         );
@@ -429,7 +497,11 @@ class NewCarCard extends StatelessWidget {
                   width: 60,
                   height: 60,
                   decoration: BoxDecoration(
-                    color: (textColor == Colors.black ? Colors.blue.shade50 : Colors.white).withOpacity(0.15),
+                    color:
+                        (textColor == Colors.black
+                                ? Colors.blue.shade50
+                                : Colors.white)
+                            .withOpacity(0.15),
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -441,7 +513,11 @@ class NewCarCard extends StatelessWidget {
                   width: 50,
                   height: 50,
                   decoration: BoxDecoration(
-                    color: (textColor == Colors.black ? Colors.blue.shade50 : Colors.white).withOpacity(0.1),
+                    color:
+                        (textColor == Colors.black
+                                ? Colors.blue.shade50
+                                : Colors.white)
+                            .withOpacity(0.1),
                     shape: BoxShape.circle,
                   ),
                 ),
@@ -507,14 +583,22 @@ class UsedCarDealCard extends StatelessWidget {
         Navigator.push(
           context,
           PageRouteBuilder(
-            pageBuilder: (context, animation, secondaryAnimation) => const CarListPage(),
-            transitionsBuilder: (context, animation, secondaryAnimation, child) {
-              const begin = Offset(1.0, 0.0);
-              const end = Offset.zero;
-              const curve = Curves.easeOutCubic;
-              var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
-              return SlideTransition(position: animation.drive(tween), child: child);
-            },
+            pageBuilder: (context, animation, secondaryAnimation) =>
+                const CarListPage(),
+            transitionsBuilder:
+                (context, animation, secondaryAnimation, child) {
+                  const begin = Offset(1.0, 0.0);
+                  const end = Offset.zero;
+                  const curve = Curves.easeOutCubic;
+                  var tween = Tween(
+                    begin: begin,
+                    end: end,
+                  ).chain(CurveTween(curve: curve));
+                  return SlideTransition(
+                    position: animation.drive(tween),
+                    child: child,
+                  );
+                },
             transitionDuration: const Duration(milliseconds: 400),
           ),
         );
@@ -524,10 +608,7 @@ class UsedCarDealCard extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            colors: [
-              const Color(0xFF991C22),
-              const Color(0xFFFF2E39),
-            ],
+            colors: [const Color(0xFF991C22), const Color(0xFFFF2E39)],
             stops: const [0, 1],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
@@ -550,11 +631,7 @@ class UsedCarDealCard extends StatelessWidget {
             Expanded(
               child: Align(
                 alignment: imageAlignment,
-                child: Image.asset(
-                  image,
-                  height: 45,
-                  fit: BoxFit.contain,
-                ),
+                child: Image.asset(image, height: 45, fit: BoxFit.contain),
               ),
             ),
           ],
@@ -621,7 +698,12 @@ class RecommendedCarCard extends StatelessWidget {
                     topLeft: Radius.circular(15),
                     topRight: Radius.circular(15),
                   ),
-                  child: Image.asset(image, height: 140, width: double.infinity, fit: BoxFit.cover),
+                  child: Image.asset(
+                    image,
+                    height: 140,
+                    width: double.infinity,
+                    fit: BoxFit.cover,
+                  ),
                 ),
                 Positioned(
                   top: 12,
@@ -632,43 +714,47 @@ class RecommendedCarCard extends StatelessWidget {
                       color: Colors.white,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.favorite_border, color: Color(0xFFFF5252), size: 18),
+                    child: const Icon(
+                      Icons.favorite_border,
+                      color: Color(0xFFFF5252),
+                      size: 18,
+                    ),
                   ),
                 ),
               ],
             ),
-          Padding(
-            padding: const EdgeInsets.all(15),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '$year $brand $model',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: Color(0xFF2D2F3A),
+            Padding(
+              padding: const EdgeInsets.all(15),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$year $brand $model',
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF2D2F3A),
+                    ),
                   ),
-                ),
-                Text(
-                  variant,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Colors.grey.shade500,
-                    fontWeight: FontWeight.w500,
+                  Text(
+                    variant,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Colors.grey.shade500,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    _buildTag(mileage),
-                    const SizedBox(width: 6),
-                    _buildTag(fuel),
-                    const SizedBox(width: 6),
-                    _buildTag(transmission),
-                  ],
-                ),
-                const SizedBox(height: 12),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      _buildTag(mileage),
+                      const SizedBox(width: 6),
+                      _buildTag(fuel),
+                      const SizedBox(width: 6),
+                      _buildTag(transmission),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
                   Text(
                     price,
                     style: const TextStyle(
@@ -768,7 +854,9 @@ class ServiceBanner extends StatelessWidget {
                 if (subtitle != null) ...[
                   const SizedBox(height: 6),
                   SizedBox(
-                    width: MediaQuery.of(context).size.width * (image != null ? 0.55 : 0.85),
+                    width:
+                        MediaQuery.of(context).size.width *
+                        (image != null ? 0.55 : 0.85),
                     child: Text(
                       subtitle!,
                       style: const TextStyle(
@@ -781,13 +869,16 @@ class ServiceBanner extends StatelessWidget {
                 ],
                 const SizedBox(height: 18),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 24,
+                    vertical: 12,
+                  ),
                   decoration: BoxDecoration(
                     gradient: buttonColor == null
                         ? const LinearGradient(
-                           colors: [Color(0xFFFF4B2B), Color(0xFFFF8008)],
-            begin: Alignment.bottomLeft,
-            end: Alignment.topRight,
+                            colors: [Color(0xFFFF4B2B), Color(0xFFFF8008)],
+                            begin: Alignment.bottomLeft,
+                            end: Alignment.topRight,
                           )
                         : null,
                     color: buttonColor,
@@ -817,7 +908,11 @@ class ServiceBanner extends StatelessWidget {
               right: 0,
               bottom: 0,
               top: 0,
-              child: Image.asset(image!, fit: BoxFit.contain, width: MediaQuery.of(context).size.width * 0.45),
+              child: Image.asset(
+                image!,
+                fit: BoxFit.contain,
+                width: MediaQuery.of(context).size.width * 0.45,
+              ),
             ),
         ],
       ),
@@ -907,7 +1002,12 @@ class AccessoryCard extends StatelessWidget {
               topLeft: Radius.circular(15),
               topRight: Radius.circular(15),
             ),
-            child: Image.asset(image, height: 140, width: double.infinity, fit: BoxFit.cover),
+            child: Image.asset(
+              image,
+              height: 140,
+              width: double.infinity,
+              fit: BoxFit.cover,
+            ),
           ),
           Padding(
             padding: const EdgeInsets.all(15),
@@ -1009,11 +1109,16 @@ class CompareCarsBanner extends StatelessWidget {
                   onTap: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (context) => const CompareSelectionPage()),
+                      MaterialPageRoute(
+                        builder: (context) => const CompareSelectionPage(),
+                      ),
                     );
                   },
                   child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 15,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(8),
@@ -1122,7 +1227,10 @@ class BusinessBanner extends StatelessWidget {
                   ),
                   const SizedBox(height: 18),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 10,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(8),
@@ -1178,7 +1286,9 @@ class CustomBottomNavBar extends StatelessWidget {
                     onTap: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (context) => const ChatListPage()),
+                        MaterialPageRoute(
+                          builder: (context) => const ChatListPage(),
+                        ),
                       );
                     },
                     child: _buildNavItem(Icons.chat_bubble_outline, 'Chat'),
@@ -1188,7 +1298,9 @@ class CustomBottomNavBar extends StatelessWidget {
                     onTap: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (context) => const WishlistPage()),
+                        MaterialPageRoute(
+                          builder: (context) => const WishlistPage(),
+                        ),
                       );
                     },
                     child: _buildNavItem(Icons.favorite_border, 'Wishlist'),
@@ -1197,7 +1309,9 @@ class CustomBottomNavBar extends StatelessWidget {
                     onTap: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (context) => const ProfilePage()),
+                        MaterialPageRoute(
+                          builder: (context) => const ProfilePage(),
+                        ),
                       );
                     },
                     child: _buildNavItem(Icons.person_outline, 'Account'),
@@ -1211,10 +1325,148 @@ class CustomBottomNavBar extends StatelessWidget {
                 child: Center(
                   child: GestureDetector(
                     onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (context) => const PostAdPage()),
-                      );
+                      final isLoggedIn =
+                          userSession.authToken != null &&
+                          userSession.authToken!.isNotEmpty;
+                      if (isLoggedIn) {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const PostAdPage(),
+                          ),
+                        );
+                      } else {
+                        showModalBottomSheet(
+                          context: context,
+                          backgroundColor: Colors.white,
+                          shape: const RoundedRectangleBorder(
+                            borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(24),
+                            ),
+                          ),
+                          builder: (context) {
+                            return Padding(
+                              padding: const EdgeInsets.fromLTRB(
+                                24,
+                                28,
+                                24,
+                                36,
+                              ),
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 40,
+                                    height: 4,
+                                    margin: const EdgeInsets.only(bottom: 24),
+                                    decoration: BoxDecoration(
+                                      color: Colors.grey.shade300,
+                                      borderRadius: BorderRadius.circular(2),
+                                    ),
+                                  ),
+                                  Container(
+                                    padding: const EdgeInsets.all(16),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFFFFF3F0),
+                                      shape: BoxShape.circle,
+                                    ),
+                                    child: const Icon(
+                                      Icons.lock_outline,
+                                      color: Color(0xFFFF4B2B),
+                                      size: 32,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 16),
+                                  const Text(
+                                    'Login Required',
+                                    style: TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w900,
+                                      color: Color(0xFF2D2F3A),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 8),
+                                  RichText(
+                                    textAlign: TextAlign.center,
+                                    text: TextSpan(
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        color: Colors.grey.shade600,
+                                        fontWeight: FontWeight.w500,
+                                        height: 1.4,
+                                      ),
+                                      children: const [
+                                        TextSpan(
+                                          text:
+                                              'You need to be logged in to post an ',
+                                        ),
+                                        TextSpan(
+                                          text: 'Ad',
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w900,
+                                            color: Colors.orange,
+                                          ),
+                                        ),
+                                        TextSpan(text: '.'),
+                                      ],
+                                    ),
+                                  ),
+                                  const SizedBox(height: 24),
+                                  GestureDetector(
+                                    onTap: () {
+                                      Navigator.pop(context);
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) =>
+                                              const LoginPage(),
+                                        ),
+                                      );
+                                    },
+                                    child: Container(
+                                      width: double.infinity,
+                                      height: 52,
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(30),
+                                        gradient: const LinearGradient(
+                                          colors: [
+                                            Color(0xFFFF4B2B),
+                                            Color(0xFFFF8008),
+                                          ],
+                                          begin: Alignment.centerLeft,
+                                          end: Alignment.centerRight,
+                                        ),
+                                      ),
+                                      child: const Center(
+                                        child: Text(
+                                          'Login Now',
+                                          style: TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 16,
+                                            fontWeight: FontWeight.w700,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  GestureDetector(
+                                    onTap: () => Navigator.pop(context),
+                                    child: Text(
+                                      'Maybe Later',
+                                      style: TextStyle(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w600,
+                                        color: Colors.grey.shade500,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        );
+                      }
                     },
                     child: Container(
                       height: 60,
@@ -1234,7 +1486,11 @@ class CustomBottomNavBar extends StatelessWidget {
                           ),
                         ],
                       ),
-                      child: const Icon(Icons.add, color: Colors.white, size: 30),
+                      child: const Icon(
+                        Icons.add,
+                        color: Colors.white,
+                        size: 30,
+                      ),
                     ),
                   ),
                 ),
@@ -1261,7 +1517,9 @@ class CustomBottomNavBar extends StatelessWidget {
           Text(
             label,
             style: TextStyle(
-              color: isSelected ? const Color(0xFF3D3935) : Colors.grey.shade600,
+              color: isSelected
+                  ? const Color(0xFF3D3935)
+                  : Colors.grey.shade600,
               fontSize: 11,
               fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
             ),
