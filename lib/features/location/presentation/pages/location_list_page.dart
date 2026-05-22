@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:dbzile/features/goal/presentation/pages/goal_selection_page.dart';
-import 'package:geocoding/geocoding.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'dart:convert';
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:dbzile/core/api_config.dart';
 
@@ -120,88 +118,39 @@ class _LocationListPageState extends State<LocationListPage> {
 
     final stateName = locationData['state_name'] ?? 'Unknown Location';
 
-    double lat = 0.0;
-    double lng = 0.0;
     try {
-      List<Location> coords = await locationFromAddress(stateName);
-      if (coords.isNotEmpty) {
-        lat = coords.first.latitude;
-        lng = coords.first.longitude;
-      }
-    } catch (e) {
-      debugPrint("⚠️ Forward geocoding failed for $stateName: $e");
-    }
-
-    String memberId = "1";
-    try {
+      // Save only city locally to SharedPreferences
       final prefs = await SharedPreferences.getInstance();
-      final memberDataStr = prefs.getString("member_data");
-      if (memberDataStr != null) {
-        final memberData = jsonDecode(memberDataStr);
-        if (memberData is Map) {
-          final id = memberData['id'] ?? memberData['member_id'];
-          if (id != null) {
-            memberId = id.toString();
-          }
-        }
-      }
-    } catch (e) {
-      debugPrint("⚠️ Failed to load member_id: $e");
-    }
+      await prefs.setString("selected_city", stateName);
+      await prefs.remove("selected_locality");
+      await prefs.remove("selected_lat");
+      await prefs.remove("selected_lng");
 
-    try {
-      final response = await AuthUser().callApi(
-        method: 'POST',
-        api: 'save_location',
-        extraQuery: {'member_id': memberId},
-        data: {
-          'locality': stateName,
-          'lat': lat.toString(),
-          'lng': lng.toString(),
-          'city': stateName,
-        },
-        requireAuth: false,
+      debugPrint("📍 Saved location locally to SharedPreferences (List Page):");
+      debugPrint("   city: $stateName");
+      debugPrint("   (locality, latitude, and longitude cleared/not saved)");
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).clearSnackBars();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Location set to $stateName!'),
+          backgroundColor: Colors.green,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
       );
 
-      if (!mounted) return;
-
-      if (response != null && response['status'].toString() == "1") {
-        try {
-          final prefs = await SharedPreferences.getInstance();
-          await prefs.setString("selected_locality", stateName);
-          await prefs.setString("selected_city", stateName);
-          await prefs.setString("selected_lat", lat.toString());
-          await prefs.setString("selected_lng", lng.toString());
-        } catch (e) {
-          debugPrint("⚠️ Cache save failed: $e");
-        }
-
-        if (!mounted) return;
-
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Location saved successfully to $stateName!'),
-            backgroundColor: Colors.green,
-            behavior: SnackBarBehavior.floating,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
-            ),
-          ),
-        );
-
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const GoalSelectionPage()),
-        );
-      } else {
-        final errorMsg =
-            response?['message'] ?? 'Failed to save location to the backend.';
-        if (!mounted) return;
-        _showErrorSnackBar(errorMsg);
-      }
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => const GoalSelectionPage()),
+      );
     } catch (e) {
       if (!mounted) return;
-      _showErrorSnackBar('An error occurred while saving: $e');
+      _showErrorSnackBar('Failed to save location: $e');
     } finally {
       if (mounted) {
         setState(() {
@@ -212,6 +161,7 @@ class _LocationListPageState extends State<LocationListPage> {
   }
 
   void _showErrorSnackBar(String message) {
+    ScaffoldMessenger.of(context).clearSnackBars();
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
