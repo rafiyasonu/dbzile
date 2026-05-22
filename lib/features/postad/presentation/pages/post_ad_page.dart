@@ -59,7 +59,8 @@ class PostAdPage extends StatelessWidget {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => const SellCarPage(),
+                        builder: (context) =>
+                            const SellCarPage(categoryKey: 'new-car'),
                       ),
                     );
                   },
@@ -73,6 +74,15 @@ class PostAdPage extends StatelessWidget {
                   image: 'assets/images/used_car.png',
                   bgColor: const Color(0xFFEDEAD8),
                   titleColor: const Color(0xFF4A4E00),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            const SellCarPage(categoryKey: 'used-car'),
+                      ),
+                    );
+                  },
                 ),
                 const SizedBox(height: 15),
                 _buildGoalCard(
@@ -83,6 +93,15 @@ class PostAdPage extends StatelessWidget {
                   image: 'assets/images/tierAd.png',
                   bgColor: const Color(0xFFEAF5EA),
                   titleColor: const Color(0xFF1E5F1E),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            const SellCarPage(categoryKey: 'car-accessories'),
+                      ),
+                    );
+                  },
                 ),
                 const SizedBox(height: 15),
                 _buildGoalCard(
@@ -93,6 +112,15 @@ class PostAdPage extends StatelessWidget {
                   image: 'assets/images/used_car2.png',
                   bgColor: const Color(0xFFF7E9FA),
                   titleColor: const Color(0xFF5A1E5F),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            const SellCarPage(categoryKey: 'rent-a-car'),
+                      ),
+                    );
+                  },
                 ),
                 const SizedBox(height: 15),
                 _buildGoalCard(
@@ -103,6 +131,15 @@ class PostAdPage extends StatelessWidget {
                   image: 'assets/images/heavy.png',
                   bgColor: const Color(0xFFFCEFE9),
                   titleColor: const Color(0xFF732E00),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            const SellCarPage(categoryKey: 'heavy-vehicles'),
+                      ),
+                    );
+                  },
                 ),
                 const SizedBox(height: 25),
               ],

@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:dbzile/features/postad/presentation/pages/sell_car_details_page.dart';
 
 class SellCarPage extends StatefulWidget {
-  const SellCarPage({super.key});
+  final String categoryKey;
+
+  const SellCarPage({super.key, required this.categoryKey});
 
   @override
   State<SellCarPage> createState() => _SellCarPageState();
@@ -45,7 +47,7 @@ class _SellCarPageState extends State<SellCarPage> {
     },
     'Hyundai': {
       'popular': [
-    {'name': 'Tiago', 'image': 'assets/images/grandi10.png'},
+        {'name': 'Tiago', 'image': 'assets/images/grandi10.png'},
         {'name': 'Nexon', 'image': 'assets/images/elitei20.png'},
         {'name': 'Punch', 'image': 'assets/images/venue.png'},
         {'name': 'Harrier', 'image': 'assets/images/creta.png'},
@@ -78,6 +80,12 @@ class _SellCarPageState extends State<SellCarPage> {
       'other': ['Civic', 'CR-V', 'Amaze', 'City ZX', 'BR-V', 'Accord'],
     },
   };
+
+  @override
+  void initState() {
+    super.initState();
+    print('Category Key: ${widget.categoryKey}');
+  }
 
   @override
   Widget build(BuildContext context) {
