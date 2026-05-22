@@ -4,7 +4,9 @@ import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:convert';
+import 'package:dbzile/features/location/presentation/pages/location_list_page.dart';
 import 'package:dbzile/utils/auth_user.dart';
+import 'package:dbzile/core/api_config.dart';
 
 class LocationSelectionPage extends StatefulWidget {
   const LocationSelectionPage({super.key});
@@ -15,8 +17,182 @@ class LocationSelectionPage extends StatefulWidget {
 
 class _LocationSelectionPageState extends State<LocationSelectionPage> {
   final TextEditingController _searchController = TextEditingController();
-  String _searchQuery = "";
+  final String _searchQuery = "";
   bool _isLocationLoading = false;
+
+  List<dynamic> _popularLocations = [];
+  bool _isLoadingPopular = true;
+  bool _isSaving = false;
+  String _popularErrorMessage = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchPopularLocations();
+  }
+
+  Future<void> _fetchPopularLocations() async {
+    setState(() {
+      _isLoadingPopular = true;
+      _popularErrorMessage = '';
+    });
+
+    try {
+      final response = await AuthUser().callApi(
+        method: 'GET',
+        api: 'get_all_location',
+        extraQuery: {'is_popular': '1'},
+        requireAuth: false,
+      );
+
+      if (!mounted) return;
+
+      if (response != null && response['status'].toString() == "1") {
+        final List<dynamic> data = response['data'] ?? [];
+        setState(() {
+          _popularLocations = data;
+          _isLoadingPopular = false;
+        });
+      } else {
+        setState(() {
+          _popularErrorMessage =
+              response?['message'] ?? 'Failed to load popular cities.';
+          _isLoadingPopular = false;
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _popularErrorMessage = 'Error: $e';
+        _isLoadingPopular = false;
+      });
+    }
+  }
+
+  String _resolveImageUrl(String? url) {
+    if (url == null || url.isEmpty) return '';
+    if (url.contains('localhost')) {
+      try {
+        final baseUri = Uri.parse(ApiConfig.baseUrl);
+        final rawUri = Uri.parse(url);
+        return rawUri
+            .replace(
+              scheme: baseUri.scheme,
+              host: baseUri.host,
+              port:
+                  (baseUri.port == 80 ||
+                      baseUri.port == 443 ||
+                      baseUri.port == 0)
+                  ? null
+                  : baseUri.port,
+            )
+            .toString();
+      } catch (e) {
+        debugPrint("⚠️ URL parsing error for $url: $e");
+      }
+    }
+    return url;
+  }
+
+  Future<void> _selectLocation(Map<String, dynamic> locationData) async {
+    if (_isSaving) return;
+
+    setState(() {
+      _isSaving = true;
+    });
+
+    final stateName = locationData['state_name'] ?? 'Unknown Location';
+
+    double lat = 0.0;
+    double lng = 0.0;
+    try {
+      List<Location> coords = await locationFromAddress(stateName);
+      if (coords.isNotEmpty) {
+        lat = coords.first.latitude;
+        lng = coords.first.longitude;
+      }
+    } catch (e) {
+      debugPrint("⚠️ Forward geocoding failed for $stateName: $e");
+    }
+
+    String memberId = "1";
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final memberDataStr = prefs.getString("member_data");
+      if (memberDataStr != null) {
+        final memberData = jsonDecode(memberDataStr);
+        if (memberData is Map) {
+          final id = memberData['id'] ?? memberData['member_id'];
+          if (id != null) {
+            memberId = id.toString();
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint("⚠️ Failed to load member_id: $e");
+    }
+
+    try {
+      final response = await AuthUser().callApi(
+        method: 'POST',
+        api: 'save_location',
+        extraQuery: {'member_id': memberId},
+        data: {
+          'locality': stateName,
+          'lat': lat.toString(),
+          'lng': lng.toString(),
+          'city': stateName,
+        },
+        requireAuth: false,
+      );
+
+      if (!mounted) return;
+
+      if (response != null && response['status'].toString() == "1") {
+        try {
+          final prefs = await SharedPreferences.getInstance();
+          await prefs.setString("selected_locality", stateName);
+          await prefs.setString("selected_city", stateName);
+          await prefs.setString("selected_lat", lat.toString());
+          await prefs.setString("selected_lng", lng.toString());
+        } catch (e) {
+          debugPrint("⚠️ Cache save failed: $e");
+        }
+
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Location saved successfully to $stateName!'),
+            backgroundColor: Colors.green,
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(10),
+            ),
+          ),
+        );
+
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const GoalSelectionPage()),
+        );
+      } else {
+        final errorMsg =
+            response?['message'] ?? 'Failed to save location to the backend.';
+        if (!mounted) return;
+        _showErrorSnackBar(errorMsg);
+      }
+    } catch (e) {
+      if (!mounted) return;
+      _showErrorSnackBar('An error occurred while saving: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+        });
+      }
+    }
+  }
 
   final List<String> _allCities = [
     'Delhi NCR',
@@ -54,7 +230,9 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
       bool serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
         if (!mounted) return;
-        _showErrorSnackBar('Location services are disabled. Please enable them in settings.');
+        _showErrorSnackBar(
+          'Location services are disabled. Please enable them in settings.',
+        );
         return;
       }
 
@@ -71,7 +249,9 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
 
       if (permission == LocationPermission.deniedForever) {
         if (!mounted) return;
-        _showErrorSnackBar('Location permissions are permanently denied. Please enable them in settings.');
+        _showErrorSnackBar(
+          'Location permissions are permanently denied. Please enable them in settings.',
+        );
         return;
       }
 
@@ -91,8 +271,15 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
         );
         if (placemarks.isNotEmpty) {
           final placemark = placemarks.first;
-          localityName = placemark.subLocality ?? placemark.locality ?? placemark.name ?? "Unknown Locality";
-          cityName = placemark.locality ?? placemark.subAdministrativeArea ?? "Unknown City";
+          localityName =
+              placemark.subLocality ??
+              placemark.locality ??
+              placemark.name ??
+              "Unknown Locality";
+          cityName =
+              placemark.locality ??
+              placemark.subAdministrativeArea ??
+              "Unknown City";
           if (localityName.trim().isEmpty) {
             localityName = placemark.name ?? "Unknown Locality";
           }
@@ -123,9 +310,7 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
       final response = await AuthUser().callApi(
         method: 'POST',
         api: 'save_location',
-        extraQuery: {
-          'member_id': memberId,
-        },
+        extraQuery: {'member_id': memberId},
         data: {
           'locality': localityName,
           'lat': position.latitude.toString(),
@@ -144,7 +329,7 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
             backgroundColor: Colors.green,
           ),
         );
-        
+
         // Save the chosen location locally
         try {
           final prefs = await SharedPreferences.getInstance();
@@ -164,10 +349,10 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
           MaterialPageRoute(builder: (context) => const GoalSelectionPage()),
         );
       } else {
-        final errorMsg = response?['message'] ?? 'Failed to save location to the backend.';
+        final errorMsg =
+            response?['message'] ?? 'Failed to save location to the backend.';
         _showErrorSnackBar(errorMsg);
       }
-
     } catch (e) {
       if (!mounted) return;
       _showErrorSnackBar('An error occurred while fetching location: $e');
@@ -196,89 +381,116 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
     return Scaffold(
       backgroundColor: Colors.white,
       body: SafeArea(
-        child: SingleChildScrollView(
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 15),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const SizedBox(height: 10),
-                // Skip Button
-                GestureDetector(
-                  onTap: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(builder: (context) => const GoalSelectionPage()),
-                    );
-                  },
-                  child: Align(
-                    alignment: Alignment.topRight,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFF7F7F7),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: const Text(
-                        'Skip',
-                        style: TextStyle(
-                          color: Color(0xFF2D2F3A),
-                          fontWeight: FontWeight.w600,
-                          fontSize: 14,
+        child: Stack(
+          children: [
+            SingleChildScrollView(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 15),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 10),
+                    // Skip Button
+                    GestureDetector(
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => const GoalSelectionPage(),
+                          ),
+                        );
+                      },
+                      child: Align(
+                        alignment: Alignment.topRight,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFF7F7F7),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Text(
+                            'Skip',
+                            style: TextStyle(
+                              color: Color(0xFF2D2F3A),
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                            ),
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ),
 
-                const SizedBox(height: 15),
-                const Text(
-                  'Please select location',
-                  style: TextStyle(
-                    fontSize: 24,
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFF2D2F3A),
-                  ),
-                ),
-
-                const SizedBox(height: 15),
-                // Search Bar
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 15),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF9F9F9),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: Colors.grey.shade300),
-                  ),
-                  child: TextField(
-                    controller: _searchController,
-                    onChanged: (value) {
-                      setState(() {
-                        _searchQuery = value;
-                      });
-                    },
-                    decoration: const InputDecoration(
-                      hintText: 'Search your city',
-                      hintStyle: TextStyle(
-                        color: Colors.grey,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
+                    const SizedBox(height: 15),
+                    const Text(
+                      'Please select location',
+                      style: TextStyle(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFF2D2F3A),
                       ),
-                      prefixIcon: Icon(Icons.search, color: Colors.grey, size: 26,),
-                      border: InputBorder.none,
+                    ),
+
+                    const SizedBox(height: 15),
+                    // Search Bar
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 15),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFF9F9F9),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: Colors.grey.shade300),
+                      ),
+                      child: TextField(
+                        readOnly: true,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => const LocationListPage(),
+                            ),
+                          );
+                        },
+                        decoration: const InputDecoration(
+                          hintText: 'Search your city',
+                          hintStyle: TextStyle(
+                            color: Colors.grey,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          prefixIcon: Icon(
+                            Icons.search,
+                            color: Colors.grey,
+                            size: 26,
+                          ),
+                          border: InputBorder.none,
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    if (_searchQuery.length >= 2)
+                      _buildSearchResults()
+                    else
+                      _buildMainContent(),
+                  ],
+                ),
+              ),
+            ),
+            if (_isSaving)
+              Container(
+                color: Colors.black.withAlpha(76),
+                child: const Center(
+                  child: CircularProgressIndicator(
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      Color(0xFFFF4B2B),
                     ),
                   ),
                 ),
-
-                const SizedBox(height: 20),
-
-                if (_searchQuery.length >= 2)
-                  _buildSearchResults()
-                else
-                  _buildMainContent(),
-              ],
-            ),
-          ),
+              ),
+          ],
         ),
       ),
     );
@@ -286,7 +498,9 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
 
   Widget _buildSearchResults() {
     final filteredCities = _allCities
-        .where((city) => city.toLowerCase().contains(_searchQuery.toLowerCase()))
+        .where(
+          (city) => city.toLowerCase().contains(_searchQuery.toLowerCase()),
+        )
         .toList();
 
     return Column(
@@ -385,7 +599,9 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
                               fontWeight: FontWeight.bold,
                             ),
                           ),
-                          TextSpan(text: " on your device. Your data is safe with us"),
+                          TextSpan(
+                            text: " on your device. Your data is safe with us",
+                          ),
                         ],
                       ),
                       textAlign: TextAlign.center,
@@ -422,7 +638,9 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
                             width: 20,
                             child: CircularProgressIndicator(
                               strokeWidth: 2.5,
-                              valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Colors.white,
+                              ),
                             ),
                           ),
                         )
@@ -438,7 +656,11 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
                               ),
                             ),
                             SizedBox(width: 10),
-                            Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 20),
+                            Icon(
+                              Icons.arrow_forward_rounded,
+                              color: Colors.white,
+                              size: 20,
+                            ),
                           ],
                         ),
                 ),
@@ -447,7 +669,7 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
           ),
         ),
 
-        const SizedBox(height: 25),
+        const SizedBox(height: 30),
         const Text(
           'POPULAR CITIES',
           style: TextStyle(
@@ -460,72 +682,117 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
         const SizedBox(height: 15),
 
         // Popular Cities Grid
-        GridView.count(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisCount: 3,
-          mainAxisSpacing: 0,
-          crossAxisSpacing: 10,
-          childAspectRatio: 0.85,
-          children: [
-            _buildCityItem(context, 'Delhi NCR', 'assets/images/delhi_ncr.png'),
-            _buildCityItem(context, 'Bangalore', 'assets/images/banglore.png'),
-            _buildCityItem(context, 'Mumbai', 'assets/images/mumbai.png'),
-            _buildCityItem(context, 'Hyderabad', 'assets/images/hyderabad.png'),
-            _buildCityItem(context, 'Ahmedabad', 'assets/images/ahmedabad.png'),
-            _buildCityItem(context, 'Chennai', 'assets/images/chennei.png'),
-            _buildCityItem(context, 'Pune', 'assets/images/pune.png'),
-            _buildCityItem(context, 'New Delhi', 'assets/images/new_delhi.png'),
-            _buildCityItem(context, 'Gurgaon', 'assets/images/gurgaon.png'),
-          ],
-        ),
-
-        const SizedBox(height: 10),
-        const Text(
-          'OTHER CITIES',
-          style: TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-            color: Colors.black54,
-            letterSpacing: 0.5,
+        if (_isLoadingPopular)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 20.0),
+            child: Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF4B2B)),
+              ),
+            ),
+          )
+        else if (_popularErrorMessage.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20.0),
+            child: Center(
+              child: Text(
+                _popularErrorMessage,
+                style: const TextStyle(color: Colors.grey),
+              ),
+            ),
+          )
+        else if (_popularLocations.isEmpty)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 20.0),
+            child: Center(
+              child: Text(
+                'No popular cities are available',
+                style: TextStyle(
+                  color: Colors.grey,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+            ),
+          )
+        else
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 3,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              childAspectRatio: 0.85,
+            ),
+            itemCount: _popularLocations.length,
+            itemBuilder: (context, index) {
+              return _buildCityItem(context, _popularLocations[index]);
+            },
           ),
-        ),
-        const SizedBox(height: 15),
 
-        // Other Cities List
-        _buildOtherCity(context, 'Kolkata'),
-        _buildOtherCity(context, 'Ranchi'),
-        _buildOtherCity(context, 'Hyderabad'),
-        _buildOtherCity(context, 'Bhubaneswar'),
-        const SizedBox(height: 30),
+        const SizedBox(height: 0),
       ],
     );
   }
 
-  Widget _buildCityItem(BuildContext context, String name, String image) {
+  Widget _buildCityItem(BuildContext context, Map<String, dynamic> location) {
+    final stateName = location['state_name'] ?? 'Unknown State';
+    final thumbUrl = _resolveImageUrl(location['state_thumb_url']);
+
     return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const GoalSelectionPage()),
-        );
-      },
+      onTap: () => _selectLocation(location),
       child: Column(
         children: [
           Container(
             height: 70,
             width: 100,
             decoration: BoxDecoration(
+              color: const Color(0xFFF7F7F7),
               borderRadius: BorderRadius.circular(12),
-              image: DecorationImage(
-                image: AssetImage(image),
-                fit: BoxFit.cover,
-              ),
+              border: Border.all(color: Colors.grey.shade100),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(12),
+              child: thumbUrl.isNotEmpty
+                  ? Image.network(
+                      thumbUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return const Icon(
+                          Icons.location_city_rounded,
+                          color: Colors.grey,
+                          size: 30,
+                        );
+                      },
+                      loadingBuilder: (context, child, loadingProgress) {
+                        if (loadingProgress == null) return child;
+                        return const Center(
+                          child: SizedBox(
+                            width: 20,
+                            height: 20,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Color(0xFFFF4B2B),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    )
+                  : const Icon(
+                      Icons.location_city_rounded,
+                      color: Colors.grey,
+                      size: 30,
+                    ),
             ),
           ),
           const SizedBox(height: 8),
           Text(
-            name,
+            stateName,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
@@ -549,7 +816,11 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
         padding: const EdgeInsets.only(bottom: 20),
         child: Row(
           children: [
-            const Icon(Icons.location_on_outlined, color: Colors.black54, size: 24),
+            const Icon(
+              Icons.location_on_outlined,
+              color: Colors.black54,
+              size: 24,
+            ),
             const SizedBox(width: 15),
             Text(
               name,
