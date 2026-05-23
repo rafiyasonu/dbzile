@@ -14,6 +14,8 @@ class SellCarPage extends StatefulWidget {
 }
 
 class _SellCarPageState extends State<SellCarPage> {
+  String? _savedCity;
+
   String _selectedTab = 'Car Info';
   String _selectedMethod = 'Number Plate';
   String? _selectedBrandName;
@@ -32,6 +34,8 @@ class _SellCarPageState extends State<SellCarPage> {
   @override
   void initState() {
     super.initState();
+    _loadSavedCity();
+    // Removed duplicate super.initState
     print('Category Key: \${widget.categoryKey}');
     _fetchBrands();
   }
@@ -48,12 +52,24 @@ class _SellCarPageState extends State<SellCarPage> {
         memberId = memberData['member_id']?.toString() ?? '1';
       }
 
+      // Ensure a city is selected before fetching brands
+      if (_savedCity == null || _savedCity!.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Please select a city before proceeding.'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+        setState(() => _isLoadingBrands = false);
+        return;
+      }
+
       final authUser = AuthUser();
       final response = await authUser.callApi(
         method: 'GET',
         api: 'post_ads',
         data: {
-          'originatesoft_location': city,
+          'originatesoft_location': _savedCity,
           'member_id': memberId,
           'category_key': widget.categoryKey,
         },
@@ -337,9 +353,31 @@ class _SellCarPageState extends State<SellCarPage> {
               color: Color(0xFF2D2F3A),
             ),
           ),
+          const Spacer(),
+          Row(
+            children: [
+              Icon(Icons.location_on_outlined, color: Colors.black87, size: 20),
+              const SizedBox(width: 1),
+              Text(
+                _savedCity ?? '',
+                style: const TextStyle(
+                  fontSize: 16,
+                  color: Colors.black87,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
+  }
+
+  Future<void> _loadSavedCity() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _savedCity = prefs.getString('selected_city');
+    });
   }
 
   Widget _buildProgressIndicator() {
