@@ -1,4 +1,7 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:dbzile/utils/auth_user.dart';
 import 'package:dbzile/features/postad/presentation/pages/sell_car_details_page.dart';
 
 class SellCarPage extends StatefulWidget {
@@ -13,8 +16,11 @@ class SellCarPage extends StatefulWidget {
 class _SellCarPageState extends State<SellCarPage> {
   String _selectedTab = 'Car Info';
   String _selectedMethod = 'Number Plate';
-  String? _selectedBrand;
-  String? _selectedModel;
+  String? _selectedBrandName;
+  String? _selectedBrandKey;
+
+  List<Map<String, String>> _brands = [];
+  bool _isLoadingBrands = false;
 
   final List<String> _tabs = [
     'Car Info',
@@ -23,68 +29,212 @@ class _SellCarPageState extends State<SellCarPage> {
     'Specifications',
   ];
 
-  final List<Map<String, String>> _popularBrands = [
-    {'name': 'TATA', 'image': 'assets/images/tata.png'},
-    {'name': 'Hyundai', 'image': 'assets/images/hyundai.png'},
-    {'name': 'Maruti Suzuki', 'image': 'assets/images/Maruti Suzuki.png'},
-    {'name': 'Honda', 'image': 'assets/images/honda.png'},
-    {'name': 'Renault', 'image': 'assets/images/Renault.png'},
-    {'name': 'Mahindra', 'image': 'assets/images/mahindra.png'},
-    {'name': 'Ford', 'image': 'assets/images/ford.png'},
-    {'name': 'Volkswagen', 'image': 'assets/images/Volkswagen.png'},
-    {'name': 'KIA', 'image': 'assets/images/kia.png'},
-  ];
-
-  final Map<String, Map<String, dynamic>> _brandModels = {
-    'TATA': {
-      'popular': [
-        {'name': 'Tiago', 'image': 'assets/images/grandi10.png'},
-        {'name': 'Nexon', 'image': 'assets/images/elitei20.png'},
-        {'name': 'Punch', 'image': 'assets/images/venue.png'},
-        {'name': 'Harrier', 'image': 'assets/images/creta.png'},
-      ],
-      'other': ['Altroz', 'Safari', 'Tigor', 'Bolt', 'Zest', 'Indica'],
-    },
-    'Hyundai': {
-      'popular': [
-        {'name': 'Tiago', 'image': 'assets/images/grandi10.png'},
-        {'name': 'Nexon', 'image': 'assets/images/elitei20.png'},
-        {'name': 'Punch', 'image': 'assets/images/venue.png'},
-        {'name': 'Harrier', 'image': 'assets/images/creta.png'},
-      ],
-      'other': [
-        'Elantra',
-        'Eon',
-        'Grand i10 Nios',
-        'i20 Active',
-        'New Santro 1.1',
-        'Santro',
-      ],
-    },
-    'Maruti Suzuki': {
-      'popular': [
-        {'name': 'Tiago', 'image': 'assets/images/grandi10.png'},
-        {'name': 'Nexon', 'image': 'assets/images/elitei20.png'},
-        {'name': 'Punch', 'image': 'assets/images/venue.png'},
-        {'name': 'Harrier', 'image': 'assets/images/creta.png'},
-      ],
-      'other': ['Celerio', 'WagonR', 'Dzire', 'Ignis', 'Ertiga', 'S-Presso'],
-    },
-    'Honda': {
-      'popular': [
-        {'name': 'Tiago', 'image': 'assets/images/grandi10.png'},
-        {'name': 'Nexon', 'image': 'assets/images/elitei20.png'},
-        {'name': 'Punch', 'image': 'assets/images/venue.png'},
-        {'name': 'Harrier', 'image': 'assets/images/creta.png'},
-      ],
-      'other': ['Civic', 'CR-V', 'Amaze', 'City ZX', 'BR-V', 'Accord'],
-    },
-  };
-
   @override
   void initState() {
     super.initState();
-    print('Category Key: ${widget.categoryKey}');
+    print('Category Key: \${widget.categoryKey}');
+    _fetchBrands();
+  }
+
+  Future<void> _fetchBrands() async {
+    setState(() => _isLoadingBrands = true);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final city = prefs.getString('selected_city') ?? '';
+      final memberDataStr = prefs.getString('member_data');
+      String memberId = '1';
+      if (memberDataStr != null) {
+        final memberData = jsonDecode(memberDataStr);
+        memberId = memberData['member_id']?.toString() ?? '1';
+      }
+
+      final authUser = AuthUser();
+      final response = await authUser.callApi(
+        method: 'GET',
+        api: 'post_ads',
+        data: {
+          'originatesoft_location': city,
+          'member_id': memberId,
+          'category_key': widget.categoryKey,
+        },
+        requireAuth: false,
+      );
+
+      // 🔍 DEBUG: Log the full response
+      print('🔍 Full API Response: $response');
+      print('🔍 Response Status: ${response?['status']}');
+      print('🔍 Response Data Type: ${response?['data'].runtimeType}');
+
+      if (response != null && response['status'] == 1) {
+        final data = response['data'];
+        print('🔍 Data value: $data');
+        print('🔍 Data is List? ${data is List}');
+
+        if (data is List) {
+          print('🔍 Data length: ${data.length}');
+          if (data.isNotEmpty) {
+            print('🔍 First item: ${data[0]}');
+            print('🔍 First item keys: ${data[0].keys}');
+          }
+
+          setState(() {
+            _brands = data.map((e) {
+              print('🔍 Processing item: $e');
+              return {
+                'id': e['category_subchild_id'].toString(),
+                'key': e['category_subchild_key'].toString(),
+                'name': e['category_subchild_name'].toString(),
+                'icon': e['category_subchild_icon']?.toString() ?? '',
+              };
+            }).toList();
+          });
+
+          print('🔍 Final brands count: ${_brands.length}');
+        } else {
+          print('❌ Data is not a List, it is: ${data.runtimeType}');
+        }
+      } else {
+        print('❌ Response status not 1 or response is null');
+      }
+    } catch (e, stacktrace) {
+      print('❌ Error fetching brands: $e');
+      print('❌ Stacktrace: $stacktrace');
+    } finally {
+      setState(() => _isLoadingBrands = false);
+    }
+  }
+
+  void _showBrandBottomSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        return DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.6,
+          maxChildSize: 0.9,
+          minChildSize: 0.4,
+          builder: (context, scrollController) {
+            return Column(
+              children: [
+                const SizedBox(height: 12),
+                Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade300,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Row(
+                    children: [
+                      const Text(
+                        'Select Brand',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF2D2F3A),
+                        ),
+                      ),
+                      const Spacer(),
+                      GestureDetector(
+                        onTap: () => Navigator.pop(context),
+                        child: Container(
+                          padding: const EdgeInsets.all(6),
+                          decoration: BoxDecoration(
+                            color: Colors.grey.shade100,
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(Icons.close, size: 18),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Divider(height: 1, color: Colors.grey.shade200),
+                Expanded(
+                  child: _isLoadingBrands
+                      ? const Center(
+                          child: CircularProgressIndicator(
+                            color: Color(0xFFFF3B3B),
+                          ),
+                        )
+                      : _brands.isEmpty
+                      ? Center(
+                          child: Text(
+                            'No brands found',
+                            style: TextStyle(
+                              color: Colors.grey.shade500,
+                              fontSize: 14,
+                            ),
+                          ),
+                        )
+                      : ListView.separated(
+                          controller: scrollController,
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          itemCount: _brands.length,
+                          separatorBuilder: (_, __) => Divider(
+                            height: 1,
+                            indent: 20,
+                            endIndent: 20,
+                            color: Colors.grey.shade100,
+                          ),
+                          itemBuilder: (context, index) {
+                            final brand = _brands[index];
+                            final isSelected =
+                                _selectedBrandKey == brand['key'];
+                            return ListTile(
+                              contentPadding: const EdgeInsets.symmetric(
+                                horizontal: 20,
+                                vertical: 4,
+                              ),
+                              title: Text(
+                                brand['name']!,
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: isSelected
+                                      ? FontWeight.w800
+                                      : FontWeight.w600,
+                                  color: isSelected
+                                      ? const Color(0xFF2D2F3A)
+                                      : Colors.grey.shade700,
+                                ),
+                              ),
+                              trailing: isSelected
+                                  ? const Icon(
+                                      Icons.check_circle,
+                                      color: Color(0xFFFF3B3B),
+                                      size: 20,
+                                    )
+                                  : null,
+                              onTap: () {
+                                setState(() {
+                                  _selectedBrandName = brand['name'];
+                                  _selectedBrandKey = brand['key'];
+                                });
+                                print(
+                                  'Selected Brand: \${brand["name"]} (\${brand["key"]})',
+                                );
+                                Navigator.pop(context);
+                              },
+                            );
+                          },
+                        ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
   }
 
   @override
@@ -370,37 +520,30 @@ class _SellCarPageState extends State<SellCarPage> {
   }
 
   Widget _buildBrandSelection() {
-    final modelData =
-        _selectedBrand != null && _brandModels.containsKey(_selectedBrand!)
-        ? _brandModels[_selectedBrand!]
-        : null;
-
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Select Brand field
         GestureDetector(
-          onTap: () {
-            if (_selectedBrand != null) {
-              setState(() {
-                _selectedBrand = null;
-                _selectedModel = null;
-              });
-            }
-          },
+          onTap: _showBrandBottomSheet,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(15),
-              border: Border.all(color: Colors.grey.shade200),
+              border: Border.all(
+                color: _selectedBrandKey != null
+                    ? const Color(0xFFFF3B3B)
+                    : Colors.grey.shade200,
+              ),
             ),
             child: Row(
               children: [
                 Expanded(
                   child: Text(
-                    _selectedBrand ?? 'Select Brand',
+                    _selectedBrandName ?? 'Select Brand',
                     style: TextStyle(
-                      color: _selectedBrand == null
+                      color: _selectedBrandName == null
                           ? Colors.grey.shade500
                           : const Color(0xFF2D2F3A),
                       fontSize: 14,
@@ -408,32 +551,61 @@ class _SellCarPageState extends State<SellCarPage> {
                     ),
                   ),
                 ),
-                Icon(Icons.keyboard_arrow_down, color: Colors.grey.shade500),
+                if (_isLoadingBrands)
+                  SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.grey.shade400,
+                    ),
+                  )
+                else
+                  Icon(Icons.keyboard_arrow_down, color: Colors.grey.shade500),
               ],
             ),
           ),
         ),
         const SizedBox(height: 18),
-        if (_selectedBrand == null) ...[
-          Text(
-            'POPULAR BRAND',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: Colors.grey.shade600,
-              letterSpacing: 0.5,
-            ),
+        // Popular brand label
+        Text(
+          'POPULAR BRAND',
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            color: Colors.grey.shade600,
+            letterSpacing: 0.5,
           ),
-          const SizedBox(height: 14),
+        ),
+        const SizedBox(height: 14),
+        // Brand grid from API
+        if (_isLoadingBrands)
+          const Center(
+            child: Padding(
+              padding: EdgeInsets.all(20),
+              child: CircularProgressIndicator(color: Color(0xFFFF3B3B)),
+            ),
+          )
+        else if (_brands.isEmpty)
+          Center(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Text(
+                'No brands available',
+                style: TextStyle(color: Colors.grey.shade500, fontSize: 13),
+              ),
+            ),
+          )
+        else
           Wrap(
             spacing: 10,
             runSpacing: 10,
-            children: _popularBrands.map((brand) {
-              final isSelected = _selectedBrand == brand['name'];
+            children: _brands.map((brand) {
+              final isSelected = _selectedBrandKey == brand['key'];
               return GestureDetector(
                 onTap: () => setState(() {
-                  _selectedBrand = brand['name'];
-                  _selectedModel = null;
+                  _selectedBrandName = brand['name'];
+                  _selectedBrandKey = brand['key'];
                 }),
                 child: Container(
                   width: (MediaQuery.of(context).size.width - 50) / 3,
@@ -460,150 +632,34 @@ class _SellCarPageState extends State<SellCarPage> {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      if (brand['image']!.isNotEmpty)
-                        Image.asset(
-                          brand['image']!,
-                          height: 32,
-                          fit: BoxFit.contain,
-                        )
-                      else
-                        Center(
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: isSelected
+                              ? const Color(0xFFFFF0F0)
+                              : Colors.grey.shade100,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Center(
                           child: Text(
-                            brand['name']!,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 14,
+                            brand['name']!.substring(0, 1).toUpperCase(),
+                            style: TextStyle(
+                              fontSize: 18,
                               fontWeight: FontWeight.w900,
-                              color: Color(0xFF2D2F3A),
+                              color: isSelected
+                                  ? const Color(0xFFFF3B3B)
+                                  : Colors.grey.shade600,
                             ),
                           ),
                         ),
+                      ),
                       const SizedBox(height: 10),
                       Text(
                         brand['name']!,
                         textAlign: TextAlign.center,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.grey.shade700,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            }).toList(),
-          ),
-        ] else ...[
-          Text(
-            'POPULAR ${_selectedBrand!.toUpperCase()} MODELS',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: Colors.grey.shade600,
-              letterSpacing: 0.5,
-            ),
-          ),
-          const SizedBox(height: 14),
-          GridView.count(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisCount: 2,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 10,
-            childAspectRatio: 1.4,
-            children:
-                (modelData?['popular'] as List<Map<String, String>>?)?.map((
-                  model,
-                ) {
-                  final isSelected = _selectedModel == model['name'];
-                  return GestureDetector(
-                    onTap: () => setState(() {
-                      _selectedModel = model['name'];
-                    }),
-                    child: Container(
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(15),
-                        border: Border.all(
-                          color: isSelected
-                              ? const Color(0xFFFF3B3B)
-                              : Colors.grey.shade200,
-                        ),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.03),
-                            blurRadius: 10,
-                            offset: const Offset(0, 4),
-                          ),
-                        ],
-                      ),
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Image.asset(
-                            model['image']!,
-                            height: 55,
-                            fit: BoxFit.contain,
-                          ),
-                          const SizedBox(height: 10),
-                          Text(
-                            model['name']!,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w900,
-                              color: Color(0xFF2D2F3A),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                }).toList() ??
-                [],
-          ),
-          const SizedBox(height: 0),
-          Text(
-            'OTHER MODELS',
-            style: TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-              color: Colors.grey.shade600,
-              letterSpacing: 0.5,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children:
-                (modelData?['other'] as List<String>?)?.map((model) {
-                  final isSelected = _selectedModel == model;
-                  return GestureDetector(
-                    onTap: () => setState(() {
-                      _selectedModel = model;
-                    }),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 10,
-                      ),
-                      decoration: BoxDecoration(
-                        color: isSelected
-                            ? const Color(0xFFFFF2F0)
-                            : Colors.white,
-                        borderRadius: BorderRadius.circular(10),
-                        border: Border.all(
-                          color: isSelected
-                              ? const Color(0xFFFF3B3B)
-                              : Colors.grey.shade200,
-                        ),
-                      ),
-                      child: Text(
-                        model,
-                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
@@ -612,12 +668,40 @@ class _SellCarPageState extends State<SellCarPage> {
                               : Colors.grey.shade700,
                         ),
                       ),
-                    ),
-                  );
-                }).toList() ??
-                [],
+                    ],
+                  ),
+                ),
+              );
+            }).toList(),
           ),
-          const SizedBox(height: 10),
+        if (_selectedBrandName != null) ...[
+          const SizedBox(height: 14),
+          GestureDetector(
+            onTap: () => setState(() {
+              _selectedBrandName = null;
+              _selectedBrandKey = null;
+            }),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.check_circle,
+                  color: Color(0xFFFF3B3B),
+                  size: 16,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  _selectedBrandName!,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF2D2F3A),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Icon(Icons.close, size: 14, color: Colors.grey.shade500),
+              ],
+            ),
+          ),
         ],
       ],
     );

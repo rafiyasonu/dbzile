@@ -328,40 +328,6 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SizedBox(height: 10),
-                      // Skip Button
-                      GestureDetector(
-                        onTap: () {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => const GoalSelectionPage(),
-                            ),
-                          );
-                        },
-                        child: Align(
-                          alignment: Alignment.topRight,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 16,
-                              vertical: 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFFF7F7F7),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Text(
-                              'Skip',
-                              style: TextStyle(
-                                color: Color(0xFF2D2F3A),
-                                fontWeight: FontWeight.w600,
-                                fontSize: 14,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(height: 15),
                       const Text(
                         'Please select location',
                         style: TextStyle(
@@ -371,7 +337,7 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
                         ),
                       ),
 
-                      const SizedBox(height: 15),
+                      const SizedBox(height: 20),
                       // Search Bar
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 15),
