@@ -28,9 +28,12 @@ class OtpPage extends StatefulWidget {
 }
 
 class _OtpPageState extends State<OtpPage> {
-  final List<TextEditingController> _controllers = List.generate(4, (_) => TextEditingController(text: '\u200B'));
+  final List<TextEditingController> _controllers = List.generate(
+    4,
+    (_) => TextEditingController(text: '\u200B'),
+  );
   final List<FocusNode> _focusNodes = List.generate(4, (_) => FocusNode());
-  
+
   Timer? _timer;
   int _timerSeconds = 30;
   bool _isLoading = false;
@@ -82,10 +85,7 @@ class _OtpPageState extends State<OtpPage> {
       pageBuilder: (context, animation, secondaryAnimation) => const SizedBox(),
       transitionBuilder: (context, animation, secondaryAnimation, child) {
         return ScaleTransition(
-          scale: CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutBack,
-          ),
+          scale: CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
           child: FadeTransition(
             opacity: animation,
             child: AlertDialog(
@@ -171,9 +171,7 @@ class _OtpPageState extends State<OtpPage> {
                         ),
                         child: const Text(
                           'Autofill',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                       ),
                     ),
@@ -260,10 +258,15 @@ class _OtpPageState extends State<OtpPage> {
   Future<void> _verifyOtp() async {
     if (_isLoading) return;
 
-    final enteredOtp = _controllers.map((c) => c.text.replaceAll('\u200B', '').trim()).join();
+    final enteredOtp = _controllers
+        .map((c) => c.text.replaceAll('\u200B', '').trim())
+        .join();
     if (enteredOtp.length < 4) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter the full 4-digit OTP'), backgroundColor: Colors.orange),
+        const SnackBar(
+          content: Text('Please enter the full 4-digit OTP'),
+          backgroundColor: Colors.orange,
+        ),
       );
       return;
     }
@@ -295,8 +298,11 @@ class _OtpPageState extends State<OtpPage> {
       );
 
       // Fallback: If signup or verify_login_otp fails, try other standard endpoint formats
-      if ((response == null || response['status'].toString() != "1") && isSignup) {
-        print("🔄 Signup endpoint failed or not found, falling back to login_with_otp");
+      if ((response == null || response['status'].toString() != "1") &&
+          isSignup) {
+        print(
+          "🔄 Signup endpoint failed or not found, falling back to login_with_otp",
+        );
         response = await AuthUser().callApi(
           method: 'POST',
           api: 'login_with_otp',
@@ -305,7 +311,8 @@ class _OtpPageState extends State<OtpPage> {
         );
       }
 
-      if ((response == null || response['status'].toString() != "1") && !isSignup) {
+      if ((response == null || response['status'].toString() != "1") &&
+          !isSignup) {
         print("🔄 verify_login_otp failed, trying login_with_otp fallback");
         response = await AuthUser().callApi(
           method: 'POST',
@@ -328,11 +335,13 @@ class _OtpPageState extends State<OtpPage> {
       if (!mounted) return;
 
       if (response != null && response['status'].toString() == "1") {
-        final token = response['token'] ?? 
-                      response['data']?['member_token'] ?? 
-                      response['data']?['token'] ?? 
-                      response['auth_token'];
-        final memberData = response['member_data'] ?? response['data'] ?? response['user'];
+        final token =
+            response['token'] ??
+            response['data']?['member_token'] ??
+            response['data']?['token'] ??
+            response['auth_token'];
+        final memberData =
+            response['member_data'] ?? response['data'] ?? response['user'];
 
         if (token != null) {
           userSession.authToken = token.toString();
@@ -342,20 +351,35 @@ class _OtpPageState extends State<OtpPage> {
           }
 
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Verification successful!'), backgroundColor: Colors.green),
+            const SnackBar(
+              content: Text('Verification successful!'),
+              backgroundColor: Colors.green,
+            ),
           );
 
+          // After successful login, ensure location is selected.
+          final locationPrefs = await SharedPreferences.getInstance();
+          final hasCity =
+              locationPrefs.getString('selected_city')?.isNotEmpty ?? false;
+          final hasState =
+              locationPrefs.getString('selected_state_key')?.isNotEmpty ??
+              false;
           Navigator.pushReplacement(
             context,
             MaterialPageRoute(
               builder: (context) => isSignup
                   ? const LocationSelectionPage()
-                  : const HomePage(),
+                  : (hasCity && hasState)
+                  ? const HomePage()
+                  : const LocationSelectionPage(),
             ),
           );
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Auth token missing in backend response'), backgroundColor: Colors.orange),
+            const SnackBar(
+              content: Text('Auth token missing in backend response'),
+              backgroundColor: Colors.orange,
+            ),
           );
         }
       } else {
@@ -363,10 +387,11 @@ class _OtpPageState extends State<OtpPage> {
         if (response != null) {
           dynamic errorVal;
           if (response is Map) {
-            errorVal = response['message'] ??
-                       response['error'] ??
-                       response['msg'] ??
-                       response['errors'];
+            errorVal =
+                response['message'] ??
+                response['error'] ??
+                response['msg'] ??
+                response['errors'];
           } else if (response is List && response.isNotEmpty) {
             errorVal = response;
           }
@@ -375,18 +400,20 @@ class _OtpPageState extends State<OtpPage> {
             if (errorVal is List && errorVal.isNotEmpty) {
               final firstError = errorVal.first;
               if (firstError is Map) {
-                message = firstError['message']?.toString() ??
-                          firstError['error']?.toString() ??
-                          firstError['msg']?.toString() ??
-                          firstError.toString();
+                message =
+                    firstError['message']?.toString() ??
+                    firstError['error']?.toString() ??
+                    firstError['msg']?.toString() ??
+                    firstError.toString();
               } else {
                 message = firstError.toString();
               }
             } else if (errorVal is Map) {
-              message = errorVal['message']?.toString() ??
-                        errorVal['error']?.toString() ??
-                        errorVal['msg']?.toString() ??
-                        errorVal.toString();
+              message =
+                  errorVal['message']?.toString() ??
+                  errorVal['error']?.toString() ??
+                  errorVal['msg']?.toString() ??
+                  errorVal.toString();
             } else {
               message = errorVal.toString();
             }
@@ -399,7 +426,10 @@ class _OtpPageState extends State<OtpPage> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Verification error: $e'), backgroundColor: Colors.redAccent),
+        SnackBar(
+          content: Text('Verification error: $e'),
+          backgroundColor: Colors.redAccent,
+        ),
       );
     } finally {
       if (mounted) {
@@ -453,7 +483,10 @@ class _OtpPageState extends State<OtpPage> {
                         ),
                       ],
                     ),
-                    child: const Icon(Icons.arrow_back_rounded, color: Colors.black54),
+                    child: const Icon(
+                      Icons.arrow_back_rounded,
+                      color: Colors.black54,
+                    ),
                   ),
                 ),
 
@@ -478,11 +511,14 @@ class _OtpPageState extends State<OtpPage> {
                 ),
 
                 const SizedBox(height: 35),
-                
+
                 // OTP Boxes (Interactive Input)
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: List.generate(4, (index) => _buildInteractiveOtpBox(index)),
+                  children: List.generate(
+                    4,
+                    (index) => _buildInteractiveOtpBox(index),
+                  ),
                 ),
 
                 const SizedBox(height: 30),
@@ -508,12 +544,17 @@ class _OtpPageState extends State<OtpPage> {
                           children: [
                             const TextSpan(
                               text: "Didn't get it? ",
-                              style: TextStyle(color: Colors.black54, fontWeight: FontWeight.w600),
+                              style: TextStyle(
+                                color: Colors.black54,
+                                fontWeight: FontWeight.w600,
+                              ),
                             ),
                             TextSpan(
                               text: "Send OTP",
                               style: TextStyle(
-                                color: _timerSeconds == 0 ? const Color(0xFFFF4B2B) : Colors.black26,
+                                color: _timerSeconds == 0
+                                    ? const Color(0xFFFF4B2B)
+                                    : Colors.black26,
                                 fontWeight: FontWeight.bold,
                                 decoration: TextDecoration.underline,
                               ),
@@ -532,14 +573,13 @@ class _OtpPageState extends State<OtpPage> {
                         child: Padding(
                           padding: EdgeInsets.symmetric(vertical: 8.0),
                           child: CircularProgressIndicator(
-                            valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF4B2B)),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Color(0xFFFF4B2B),
+                            ),
                           ),
                         ),
                       )
-                    : AuthButton(
-                        text: 'Verify OTP',
-                        onTap: _verifyOtp,
-                      ),
+                    : AuthButton(text: 'Verify OTP', onTap: _verifyOtp),
               ],
             ),
           ),
@@ -559,8 +599,8 @@ class _OtpPageState extends State<OtpPage> {
           color: _focusNodes[index].hasFocus
               ? const Color(0xFFFF4B2B)
               : _controllers[index].text.replaceAll('\u200B', '').isNotEmpty
-                  ? const Color(0xFF00C566)
-                  : Colors.grey.shade200,
+              ? const Color(0xFF00C566)
+              : Colors.grey.shade200,
           width: 1.5,
         ),
       ),
@@ -604,7 +644,9 @@ class _OtpPageState extends State<OtpPage> {
                 }
 
                 // Auto-verify if all 4 fields are now completed
-                final enteredOtp = _controllers.map((c) => c.text.replaceAll('\u200B', '').trim()).join();
+                final enteredOtp = _controllers
+                    .map((c) => c.text.replaceAll('\u200B', '').trim())
+                    .join();
                 if (enteredOtp.length == 4) {
                   _verifyOtp();
                 }

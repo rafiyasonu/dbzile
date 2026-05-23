@@ -24,6 +24,11 @@ class _SellCarPageState extends State<SellCarPage> {
 
   List<Map<String, String>> _brands = [];
   bool _isLoadingBrands = false;
+  List<Map<String, String>> _models = [];
+  bool _isLoadingModels = false;
+  String? _selectedModelName;
+  String? _selectedModelKey;
+  bool _showModelList = false;
 
   final List<String> _tabs = [
     'Car Info',
@@ -40,6 +45,14 @@ class _SellCarPageState extends State<SellCarPage> {
     print('Category Key: ${widget.categoryKey}');
   }
 
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Reload saved location data whenever the widget's dependencies change (e.g., after returning from login)
+    _loadSavedCity();
+    _loadSavedStateKey().then((_) => _fetchBrands());
+  }
+
   Future<void> _fetchBrands() async {
     setState(() => _isLoadingBrands = true);
     try {
@@ -52,8 +65,15 @@ class _SellCarPageState extends State<SellCarPage> {
         memberId = memberData['member_id']?.toString() ?? '1';
       }
 
-      // Retrieve saved state key for API call
-      final stateKey = prefs.getString('selected_state_key') ?? '';
+      // Retrieve saved state key for API call with fallbacks
+      var stateKey = _savedStateKey ?? prefs.getString('selected_state_key') ?? '';
+      // If still empty, try to get from member data
+      if (stateKey.isEmpty && memberDataStr != null) {
+        try {
+          final memberData = jsonDecode(memberDataStr);
+          stateKey = memberData['state_key']?.toString() ?? '';
+        } catch (_) {}
+      }
       print('DEBUG saved stateKey: $stateKey');
       // Ensure a state key is selected before fetching brands
       if (stateKey.isEmpty) {
@@ -120,6 +140,66 @@ class _SellCarPageState extends State<SellCarPage> {
       print('❌ Stacktrace: $stacktrace');
     } finally {
       setState(() => _isLoadingBrands = false);
+    }
+  }
+
+  // Fetch models for selected brand
+  Future<void> _fetchModelsForBrand(String brandKey) async {
+    setState(() => _isLoadingModels = true);
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final city = prefs.getString('selected_city') ?? '';
+      final memberDataStr = prefs.getString('member_data');
+      String memberId = '1';
+      if (memberDataStr != null) {
+        final memberData = jsonDecode(memberDataStr);
+        memberId = memberData['member_id']?.toString() ?? '1';
+      }
+      // Use loaded _savedStateKey if prefs missing
+      var stateKey =
+          _savedStateKey ?? prefs.getString('selected_state_key') ?? '';
+      if (stateKey.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Please select a city before proceeding.'),
+            backgroundColor: Colors.redAccent,
+          ),
+        );
+        setState(() => _isLoadingModels = false);
+        return;
+      }
+      final authUser = AuthUser();
+      final response = await authUser.callApi(
+        method: 'GET',
+        api: 'post_ads',
+        data: {
+          'originatesoft_location': stateKey,
+          'member_id': memberId,
+          'category_key': widget.categoryKey,
+          'category_subchild_key': brandKey,
+        },
+        requireAuth: false,
+      );
+      if (response != null && response['status'] == 1) {
+        final data = response['data'];
+        if (data is List) {
+          setState(() {
+            _models = data.map((e) {
+              return {
+                'id': e['category_subchild_id'].toString(),
+                'key': e['category_subchild_key'].toString(),
+                'name': e['category_subchild_name'].toString(),
+                'icon': e['category_subchild_icon']?.toString() ?? '',
+              };
+            }).toList();
+          });
+        }
+      }
+    } catch (e, stacktrace) {
+      print('❌ Error fetching models: $e');
+      print('❌ Stacktrace: $stacktrace');
+    } finally {
+      setState(() => _isLoadingModels = false);
     }
   }
 
@@ -234,15 +314,20 @@ class _SellCarPageState extends State<SellCarPage> {
                                       size: 20,
                                     )
                                   : null,
-                              onTap: () {
+                              onTap: () async {
                                 setState(() {
                                   _selectedBrandName = brand['name'];
                                   _selectedBrandKey = brand['key'];
+                                  _selectedModelName = null;
+                                  _selectedModelKey = null;
+                                  _showModelList = false;
+                                  _models = [];
                                 });
-                                print(
-                                  'Selected Brand: \${brand["name"]} (\${brand["key"]})',
-                                );
                                 Navigator.pop(context);
+                                await _fetchModelsForBrand(_selectedBrandKey!);
+                                setState(() {
+                                  _showModelList = true;
+                                });
                               },
                             );
                           },
@@ -378,15 +463,48 @@ class _SellCarPageState extends State<SellCarPage> {
 
   Future<void> _loadSavedCity() async {
     final prefs = await SharedPreferences.getInstance();
+    // Try to get the city directly from SharedPreferences
+    var city = prefs.getString('selected_city');
+    // If not available, attempt to extract it from stored member data
+    if (city == null || city.isEmpty) {
+      final memberDataStr = prefs.getString('member_data');
+      if (memberDataStr != null) {
+        try {
+          final memberData = jsonDecode(memberDataStr);
+          // Check possible keys for city information
+          city =
+              memberData['city']?.toString() ??
+              memberData['selected_city']?.toString();
+        } catch (e) {
+          // ignore parsing errors – fallback to empty string
+        }
+      }
+    }
     setState(() {
-      _savedCity = prefs.getString('selected_city');
+      _savedCity = city;
     });
   }
 
   Future<void> _loadSavedStateKey() async {
     final prefs = await SharedPreferences.getInstance();
+    // Try to get state key directly
+    var stateKey = prefs.getString('selected_state_key');
+    // Fallback to member_data if not present
+    if (stateKey == null || stateKey.isEmpty) {
+      final memberDataStr = prefs.getString('member_data');
+      if (memberDataStr != null) {
+        try {
+          final memberData = jsonDecode(memberDataStr);
+          stateKey =
+              memberData['state_key']?.toString() ??
+              memberData['selected_state_key']?.toString();
+        } catch (e) {
+          // ignore parsing errors
+        }
+      }
+    }
     setState(() {
-      _savedStateKey = prefs.getString('selected_state_key');
+      _savedStateKey = stateKey;
     });
   }
 
@@ -617,7 +735,7 @@ class _SellCarPageState extends State<SellCarPage> {
         const SizedBox(height: 18),
         // Popular brand label
         Text(
-          'POPULAR BRAND',
+          _showModelList ? 'POPULAR MODELS' : 'POPULAR BRAND',
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
@@ -626,102 +744,212 @@ class _SellCarPageState extends State<SellCarPage> {
           ),
         ),
         const SizedBox(height: 14),
-        // Brand grid from API
-        if (_isLoadingBrands)
-          const Center(
-            child: Padding(
-              padding: EdgeInsets.all(20),
-              child: CircularProgressIndicator(color: Color(0xFFFF3B3B)),
-            ),
-          )
-        else if (_brands.isEmpty)
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Text(
-                'No brands available',
-                style: TextStyle(color: Colors.grey.shade500, fontSize: 13),
+        // Brand / Model grid handling
+        if (!_showModelList) ...[
+          // Brand UI
+          if (_isLoadingBrands)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.all(20),
+                child: CircularProgressIndicator(color: Color(0xFFFF3B3B)),
               ),
-            ),
-          )
-        else
-          Wrap(
-            spacing: 10,
-            runSpacing: 10,
-            children: _brands.map((brand) {
-              final isSelected = _selectedBrandKey == brand['key'];
-              return GestureDetector(
-                onTap: () => setState(() {
-                  _selectedBrandName = brand['name'];
-                  _selectedBrandKey = brand['key'];
-                }),
-                child: Container(
-                  width: (MediaQuery.of(context).size.width - 50) / 3,
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(15),
-                    border: Border.all(
-                      color: isSelected
-                          ? const Color(0xFFFF3B3B)
-                          : Colors.grey.shade200,
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.03),
-                        blurRadius: 10,
-                        offset: const Offset(0, 4),
+            )
+          else if (_brands.isEmpty)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Text(
+                  'No brands available',
+                  style: TextStyle(color: Colors.grey.shade500, fontSize: 13),
+                ),
+              ),
+            )
+          else
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: _brands.map((brand) {
+                final isSelected = _selectedBrandKey == brand['key'];
+                return GestureDetector(
+                  onTap: () async {
+                    setState(() {
+                      _selectedBrandName = brand['name'];
+                      _selectedBrandKey = brand['key'];
+                      _selectedModelName = null;
+                      _selectedModelKey = null;
+                      _showModelList = false;
+                      _models = [];
+                    });
+                    await _fetchModelsForBrand(_selectedBrandKey!);
+                    setState(() {
+                      _showModelList = true;
+                    });
+                  },
+                  child: Container(
+                    width: (MediaQuery.of(context).size.width - 50) / 3,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(
+                        color: isSelected
+                            ? const Color(0xFFFF3B3B)
+                            : Colors.grey.shade200,
                       ),
-                    ],
-                  ),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 14,
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        width: 40,
-                        height: 40,
-                        decoration: BoxDecoration(
-                          color: isSelected
-                              ? const Color(0xFFFFF0F0)
-                              : Colors.grey.shade100,
-                          shape: BoxShape.circle,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.03),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
                         ),
-                        child: Center(
-                          child: Text(
-                            brand['name']!.substring(0, 1).toUpperCase(),
-                            style: TextStyle(
-                              fontSize: 18,
-                              fontWeight: FontWeight.w900,
-                              color: isSelected
-                                  ? const Color(0xFFFF3B3B)
-                                  : Colors.grey.shade600,
+                      ],
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 14,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? const Color(0xFFFFF0F0)
+                                : Colors.grey.shade100,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Center(
+                            child: Text(
+                              brand['name']!.substring(0, 1).toUpperCase(),
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                                color: isSelected
+                                    ? const Color(0xFFFF3B3B)
+                                    : Colors.grey.shade600,
+                              ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        brand['name']!,
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: isSelected
-                              ? const Color(0xFF2D2F3A)
-                              : Colors.grey.shade700,
+                        const SizedBox(height: 10),
+                        Text(
+                          brand['name']!,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: isSelected
+                                ? const Color(0xFF2D2F3A)
+                                : Colors.grey.shade700,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
+                );
+              }).toList(),
+            ),
+        ] else ...[
+          // Model UI
+          if (_isLoadingModels)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.all(20),
+                child: CircularProgressIndicator(color: Color(0xFFFF3B3B)),
+              ),
+            )
+          else if (_models.isEmpty)
+            Center(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Text(
+                  'No models available',
+                  style: TextStyle(color: Colors.grey.shade500, fontSize: 13),
                 ),
-              );
-            }).toList(),
-          ),
+              ),
+            )
+          else
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: _models.map((model) {
+                final isSelected = _selectedModelKey == model['key'];
+                return GestureDetector(
+                  onTap: () => setState(() {
+                    _selectedModelName = model['name'];
+                    _selectedModelKey = model['key'];
+                  }),
+                  child: Container(
+                    width: (MediaQuery.of(context).size.width - 50) / 3,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(
+                        color: isSelected
+                            ? const Color(0xFFFF3B3B)
+                            : Colors.grey.shade200,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.03),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 14,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? const Color(0xFFFFF0F0)
+                                : Colors.grey.shade100,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Center(
+                            child: Text(
+                              model['name']!.substring(0, 1).toUpperCase(),
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                                color: isSelected
+                                    ? const Color(0xFFFF3B3B)
+                                    : Colors.grey.shade600,
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          model['name']!,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: isSelected
+                                ? const Color(0xFF2D2F3A)
+                                : Colors.grey.shade700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+        ],
         if (_selectedBrandName != null) ...[
           const SizedBox(height: 14),
           GestureDetector(
@@ -970,7 +1198,12 @@ class _SellCarPageState extends State<SellCarPage> {
         onTap: () {
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => const SellCarDetailsPage()),
+            MaterialPageRoute(
+              builder: (context) => SellCarDetailsPage(
+                selectedBrandKey: _selectedBrandKey,
+                selectedModelKey: _selectedModelKey,
+              ),
+            ),
           );
         },
         child: Container(

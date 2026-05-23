@@ -2,7 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:dbzile/features/postad/presentation/pages/sell_car_specifications_page.dart';
 
 class SellCarDetailsPage extends StatefulWidget {
-  const SellCarDetailsPage({super.key});
+  const SellCarDetailsPage({
+    super.key,
+    this.selectedBrandKey,
+    this.selectedModelKey,
+  });
+
+  final String? selectedBrandKey;
+  final String? selectedModelKey;
 
   @override
   State<SellCarDetailsPage> createState() => _SellCarDetailsPageState();
