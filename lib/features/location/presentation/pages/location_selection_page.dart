@@ -102,17 +102,20 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
     });
 
     final stateName = locationData['state_name'] ?? 'Unknown Location';
+    final stateKey = locationData['state_key'] ?? '';
 
     try {
       // Save only city locally to SharedPreferences
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString("selected_city", stateName);
+      await prefs.setString("selected_state_key", stateKey);
       await prefs.remove("selected_locality");
       await prefs.remove("selected_lat");
       await prefs.remove("selected_lng");
 
       debugPrint("📍 Saved location locally to SharedPreferences:");
       debugPrint("   city: $stateName");
+      debugPrint("   stateKey: $stateKey");
       debugPrint("   (locality, latitude, and longitude cleared/not saved)");
 
       if (!mounted) return;

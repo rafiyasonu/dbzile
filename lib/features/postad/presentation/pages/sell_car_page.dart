@@ -15,6 +15,7 @@ class SellCarPage extends StatefulWidget {
 
 class _SellCarPageState extends State<SellCarPage> {
   String? _savedCity;
+  String? _savedStateKey;
 
   String _selectedTab = 'Car Info';
   String _selectedMethod = 'Number Plate';
@@ -35,9 +36,8 @@ class _SellCarPageState extends State<SellCarPage> {
   void initState() {
     super.initState();
     _loadSavedCity();
-    // Removed duplicate super.initState
-    print('Category Key: \${widget.categoryKey}');
-    _fetchBrands();
+    _loadSavedStateKey().then((_) => _fetchBrands());
+    print('Category Key: ${widget.categoryKey}');
   }
 
   Future<void> _fetchBrands() async {
@@ -52,8 +52,11 @@ class _SellCarPageState extends State<SellCarPage> {
         memberId = memberData['member_id']?.toString() ?? '1';
       }
 
-      // Ensure a city is selected before fetching brands
-      if (_savedCity == null || _savedCity!.isEmpty) {
+      // Retrieve saved state key for API call
+      final stateKey = prefs.getString('selected_state_key') ?? '';
+      print('DEBUG saved stateKey: $stateKey');
+      // Ensure a state key is selected before fetching brands
+      if (stateKey.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Please select a city before proceeding.'),
@@ -69,7 +72,7 @@ class _SellCarPageState extends State<SellCarPage> {
         method: 'GET',
         api: 'post_ads',
         data: {
-          'originatesoft_location': _savedCity,
+          'originatesoft_location': stateKey,
           'member_id': memberId,
           'category_key': widget.categoryKey,
         },
@@ -377,6 +380,13 @@ class _SellCarPageState extends State<SellCarPage> {
     final prefs = await SharedPreferences.getInstance();
     setState(() {
       _savedCity = prefs.getString('selected_city');
+    });
+  }
+
+  Future<void> _loadSavedStateKey() async {
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      _savedStateKey = prefs.getString('selected_state_key');
     });
   }
 
