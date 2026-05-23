@@ -66,7 +66,8 @@ class _SellCarPageState extends State<SellCarPage> {
       }
 
       // Retrieve saved state key for API call with fallbacks
-      var stateKey = _savedStateKey ?? prefs.getString('selected_state_key') ?? '';
+      var stateKey =
+          _savedStateKey ?? prefs.getString('selected_state_key') ?? '';
       // If still empty, try to get from member data
       if (stateKey.isEmpty && memberDataStr != null) {
         try {
@@ -186,10 +187,10 @@ class _SellCarPageState extends State<SellCarPage> {
           setState(() {
             _models = data.map((e) {
               return {
-                'id': e['category_subchild_id'].toString(),
-                'key': e['category_subchild_key'].toString(),
-                'name': e['category_subchild_name'].toString(),
-                'icon': e['category_subchild_icon']?.toString() ?? '',
+                'id': e['category_sub_subchild_id']?.toString() ?? '',
+                'key': e['category_sub_subchild_key']?.toString() ?? '',
+                'name': e['category_sub_subchild_name']?.toString() ?? '',
+                'icon': e['category_sub_subchild_icon']?.toString() ?? '',
               };
             }).toList();
           });
