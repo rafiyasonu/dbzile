@@ -13,7 +13,7 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
     'Car Info',
     'Details',
     'Features',
-    'Specifications',
+    'Preview',
   ];
 
   @override
@@ -187,7 +187,7 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: _tabs.map((tab) {
-          final isSelected = tab == 'Specifications';
+          final isSelected = tab == 'Preview';
           return Container(
             margin: const EdgeInsets.only(right: 10),
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),

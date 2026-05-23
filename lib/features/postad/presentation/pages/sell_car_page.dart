@@ -30,12 +30,7 @@ class _SellCarPageState extends State<SellCarPage> {
   String? _selectedModelKey;
   bool _showModelList = false;
 
-  final List<String> _tabs = [
-    'Car Info',
-    'Details',
-    'Features',
-    'Specifications',
-  ];
+  final List<String> _tabs = ['Car Info', 'Details', 'Features', 'Preview'];
 
   @override
   void initState() {
@@ -694,15 +689,11 @@ class _SellCarPageState extends State<SellCarPage> {
         GestureDetector(
           onTap: _showBrandBottomSheet,
           child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
             decoration: BoxDecoration(
               color: Colors.white,
-              borderRadius: BorderRadius.circular(15),
-              border: Border.all(
-                color: _selectedBrandKey != null
-                    ? const Color(0xFFFF3B3B)
-                    : Colors.grey.shade200,
-              ),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: Colors.grey.shade200),
             ),
             child: Row(
               children: [
@@ -736,7 +727,9 @@ class _SellCarPageState extends State<SellCarPage> {
         const SizedBox(height: 18),
         // Popular brand label
         Text(
-          _showModelList ? 'POPULAR MODELS' : 'POPULAR BRAND',
+          _showModelList
+              ? 'Popular $_selectedBrandName Models'
+              : 'Popular Brands',
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
@@ -889,9 +882,7 @@ class _SellCarPageState extends State<SellCarPage> {
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(15),
                       border: Border.all(
-                        color: isSelected
-                            ? const Color(0xFFFF3B3B)
-                            : Colors.grey.shade200,
+                        color: isSelected ? Colors.blue : Colors.grey.shade200,
                       ),
                       boxShadow: [
                         BoxShadow(
@@ -913,7 +904,7 @@ class _SellCarPageState extends State<SellCarPage> {
                           height: 40,
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? const Color(0xFFFFF0F0)
+                                ? Colors.blue.shade50
                                 : Colors.grey.shade100,
                             shape: BoxShape.circle,
                           ),
@@ -924,7 +915,7 @@ class _SellCarPageState extends State<SellCarPage> {
                                 fontSize: 18,
                                 fontWeight: FontWeight.w900,
                                 color: isSelected
-                                    ? const Color(0xFFFF3B3B)
+                                    ? Colors.blue
                                     : Colors.grey.shade600,
                               ),
                             ),
@@ -950,35 +941,6 @@ class _SellCarPageState extends State<SellCarPage> {
                 );
               }).toList(),
             ),
-        ],
-        if (_selectedBrandName != null) ...[
-          const SizedBox(height: 14),
-          GestureDetector(
-            onTap: () => setState(() {
-              _selectedBrandName = null;
-              _selectedBrandKey = null;
-            }),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.check_circle,
-                  color: Color(0xFFFF3B3B),
-                  size: 16,
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  _selectedBrandName!,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF2D2F3A),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Icon(Icons.close, size: 14, color: Colors.grey.shade500),
-              ],
-            ),
-          ),
         ],
       ],
     );
@@ -1201,6 +1163,7 @@ class _SellCarPageState extends State<SellCarPage> {
             context,
             MaterialPageRoute(
               builder: (context) => SellCarDetailsPage(
+                categoryKey: widget.categoryKey,
                 selectedBrandKey: _selectedBrandKey,
                 selectedModelKey: _selectedModelKey,
               ),

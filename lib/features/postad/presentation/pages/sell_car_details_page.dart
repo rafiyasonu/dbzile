@@ -1,13 +1,18 @@
+import 'package:dbzile/utils/auth_user.dart';
 import 'package:flutter/material.dart';
+import 'dart:convert';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dbzile/features/postad/presentation/pages/sell_car_specifications_page.dart';
 
 class SellCarDetailsPage extends StatefulWidget {
   const SellCarDetailsPage({
     super.key,
+    this.categoryKey,
     this.selectedBrandKey,
     this.selectedModelKey,
   });
 
+  final String? categoryKey;
   final String? selectedBrandKey;
   final String? selectedModelKey;
 
@@ -20,12 +25,75 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
   String _fuelType = 'Petrol';
   String _transmission = 'Automatic';
   String _owners = '1st';
+  List<dynamic> _staticFields = [];
+  Map<String, dynamic> _selectedValues = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchStaticFields();
+  }
+
+  Future<void> _fetchStaticFields() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final memberDataStr = prefs.getString('member_data');
+      // Retrieve origin location (state key) for API call
+      String stateKey = prefs.getString('selected_state_key') ?? '';
+      String memberId = '1';
+      if (memberDataStr != null) {
+        final memberData = jsonDecode(memberDataStr);
+        memberId = memberData['member_id']?.toString() ?? '1';
+        if (stateKey.isEmpty) {
+          // Fallback to the member's saved state_key if no city selected yet
+          try {
+            stateKey = memberData['state_key']?.toString() ?? '';
+          } catch (_) {}
+        }
+      }
+      final authUser = AuthUser();
+      print('DEBUG categoryKey: ${widget.categoryKey}');
+      print('DEBUG selectedBrandKey: ${widget.selectedBrandKey}');
+      print('DEBUG selectedModelKey: ${widget.selectedModelKey}');
+      final Map<String, dynamic> requestData = {
+        'originatesoft_location': stateKey,
+        'member_id': memberId,
+        'category_key': widget.categoryKey ?? '',
+        'category_subchild_key': widget.selectedBrandKey ?? '',
+        'category_sub_subchild_key': widget.selectedModelKey ?? '',
+      };
+      // No conditional needed; always send the key (empty if not selected)
+      final response = await authUser.callApi(
+        method: 'GET',
+        api: 'post_ads',
+        data: requestData,
+        requireAuth: false,
+      );
+      if (response != null && response['status'] == 1) {
+        final data = response['data'];
+        final List<dynamic> steps = (data != null && data is Map)
+            ? (data['static_field'] ?? [])
+            : [];
+        final List<dynamic> flattenedFields = [];
+        for (var step in steps) {
+          if (step is Map && step['fields'] is List) {
+            flattenedFields.addAll(step['fields']);
+          }
+        }
+        setState(() {
+          _staticFields = flattenedFields;
+        });
+      }
+    } catch (e) {
+      // handle error silently
+    }
+  }
 
   final List<String> _tabs = [
     'Car Info',
     'Details',
     'Features',
-    'Specifications',
+    'Preview',
   ];
 
   final List<String> _carImages = [
@@ -77,41 +145,15 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                       ),
                     ),
                     const SizedBox(height: 25),
-                    
-                    _buildLabel('KM Driven*'),
-                    _buildTextField(hintText: '50,000', suffix: 'km'),
-                    const SizedBox(height: 20),
-                    
-                    _buildLabel('No of owners*'),
-                    _buildSelectionRow(['1st', '2nd', '3rd', '4th', '4+'], _owners, (val) => setState(() => _owners = val)),
-                    const SizedBox(height: 20),
-                    
-                    _buildLabel('Fuel Type*'),
-                    _buildSelectionRow(['Petrol', 'Diesel', 'Electric', 'CNG'], _fuelType, (val) => setState(() => _fuelType = val)),
-                    const SizedBox(height: 20),
-                    
-                    _buildLabel('Transmission*'),
-                    _buildSelectionRow(['Automatic', 'Manual'], _transmission, (val) => setState(() => _transmission = val)),
-                    const SizedBox(height: 20),
-                    
-                    _buildLabel('Ad Title*'),
-                    _buildTextField(hintText: '50,000', suffix: 'km'), // Matching the "weird" requirement in the mockup
-                    const SizedBox(height: 15),
-                    
-                    _buildLabel('Description*'),
-                    _buildTextField(hintText: 'Enter car details', maxLines: 3),
-                    const SizedBox(height: 15),
-                    
-                    _buildLabel('Price*'),
-                    _buildTextField(hintText: '₹50,000'),
-                    const SizedBox(height: 10),
-                    
+
+                    _buildDynamicFields(),
+
                     _buildPriceSuggestion(),
                     const SizedBox(height: 20),
-                    
+
                     _buildUploadSection(),
                     const SizedBox(height: 25),
-                    
+
                     _buildImageGrid(),
                     const SizedBox(height: 20),
                   ],
@@ -196,7 +238,8 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
             ),
             Container(
               height: 4,
-              width: MediaQuery.of(context).size.width * 0.5, // 2nd step out of 4
+              width:
+                  MediaQuery.of(context).size.width * 0.5, // 2nd step out of 4
               decoration: BoxDecoration(
                 color: const Color(0xFFDC2626),
                 borderRadius: BorderRadius.circular(2),
@@ -262,57 +305,289 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
     );
   }
 
-  Widget _buildTextField({required String hintText, String? suffix, int maxLines = 1}) {
-    return Container(
-      decoration: BoxDecoration(
-        color: const Color(0xFFFBFBFB),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
-      child: TextField(
-        maxLines: maxLines,
-        decoration: InputDecoration(
-          hintText: hintText,
-          hintStyle: TextStyle(color: Colors.grey.shade700, fontSize: 14, fontWeight: FontWeight.w500),
-          suffixText: suffix,
-          suffixStyle: const TextStyle(color: Colors.black, fontWeight: FontWeight.w600),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
-          border: InputBorder.none,
-        ),
-      ),
+  // Dynamically build fields based on API static fields
+  Widget _buildDynamicFields() {
+    if (_staticFields.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: _staticFields.map<Widget>((field) {
+        if (field is! Map) return const SizedBox.shrink();
+
+        final String label = field['label']?.toString() ?? '';
+        final String name = field['name']?.toString() ?? '';
+        final String type = field['type']?.toString() ?? 'text';
+        final bool isRequired =
+            field['is_required'] == 1 ||
+            field['is_required'] == '1' ||
+            field['is_required'] == true;
+        final List<dynamic> values = field['values'] is List
+            ? field['values']
+            : [];
+
+        // Check for specific suffix needs
+        String? suffix;
+        if (name.toLowerCase().contains('km') ||
+            label.toLowerCase().contains('km')) {
+          suffix = 'km';
+        }
+
+        TextInputType keyboardType = TextInputType.text;
+        if (name.toLowerCase().contains('km') ||
+            name.toLowerCase().contains('price') ||
+            type == 'number') {
+          keyboardType = TextInputType.number;
+        }
+
+        switch (type) {
+          case 'select':
+            return Column(
+              children: [
+                _buildDynamicSelectField(
+                  label: label,
+                  name: name,
+                  values: values,
+                  isRequired: isRequired,
+                ),
+                const SizedBox(height: 15),
+              ],
+            );
+          case 'radio':
+            return Column(
+              children: [
+                _buildDynamicRadioField(
+                  label: label,
+                  name: name,
+                  values: values,
+                  isRequired: isRequired,
+                ),
+                const SizedBox(height: 15),
+              ],
+            );
+          case 'textarea':
+            return Column(
+              children: [
+                _buildDynamicTextField(
+                  label: label,
+                  name: name,
+                  initialValue: _selectedValues[name]?.toString(),
+                  isRequired: isRequired,
+                  maxLines: 4,
+                ),
+                const SizedBox(height: 15),
+              ],
+            );
+          case 'text':
+          default:
+            return Column(
+              children: [
+                _buildDynamicTextField(
+                  label: label,
+                  name: name,
+                  initialValue: _selectedValues[name]?.toString(),
+                  isRequired: isRequired,
+                  suffix: suffix,
+                  keyboardType: keyboardType,
+                ),
+                const SizedBox(height: 15),
+              ],
+            );
+        }
+      }).toList(),
     );
   }
 
-  Widget _buildSelectionRow(List<String> options, String currentSelection, Function(String) onSelect) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: options.map((option) {
-          final isSelected = currentSelection == option;
-          return GestureDetector(
-            onTap: () => onSelect(option),
-            child: Container(
-              margin: const EdgeInsets.only(right: 10),
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-              decoration: BoxDecoration(
-                color: isSelected ? Colors.white : const Color(0xFFFBFBFB),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: isSelected ? const Color(0xFFFF4B2B) : Colors.grey.shade200,
+  Widget _buildDynamicTextField({
+    required String label,
+    required String name,
+    required String? initialValue,
+    required bool isRequired,
+    String? suffix,
+    int maxLines = 1,
+    TextInputType keyboardType = TextInputType.text,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildLabel(isRequired ? '$label*' : label),
+        Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFFFBFBFB),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.grey.shade200),
+          ),
+          child: TextFormField(
+            maxLines: maxLines,
+            keyboardType: keyboardType,
+            initialValue: initialValue,
+            onChanged: (val) {
+              _selectedValues[name] = val;
+            },
+            decoration: InputDecoration(
+              hintText: 'Enter $label',
+              hintStyle: TextStyle(
+                color: Colors.grey.shade400,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+              ),
+              suffixText: suffix,
+              suffixStyle: const TextStyle(
+                color: Colors.black,
+                fontWeight: FontWeight.w600,
+              ),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 15,
+                vertical: 12,
+              ),
+              border: InputBorder.none,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDynamicSelectField({
+    required String label,
+    required String name,
+    required List<dynamic> values,
+    required bool isRequired,
+  }) {
+    final currentValue = _selectedValues[name];
+
+    // Ensure all options are parsed as Strings
+    final List<String> options = values
+        .map((val) {
+          if (val is Map) {
+            return val['name']?.toString() ?? val['value']?.toString() ?? '';
+          }
+          return val.toString();
+        })
+        .where((s) => s.isNotEmpty)
+        .toList();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildLabel(isRequired ? '$label*' : label),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 15),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFBFBFB),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.grey.shade200),
+          ),
+          child: DropdownButtonHideUnderline(
+            child: DropdownButtonFormField<String>(
+              value: options.contains(currentValue) ? currentValue : null,
+              hint: Text(
+                'Select $label',
+                style: TextStyle(
+                  color: Colors.grey.shade400,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
-              child: Text(
-                option,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  color: isSelected ? const Color(0xFF2D2F3A) : Colors.grey.shade600,
-                ),
+              items: options.map((option) {
+                return DropdownMenuItem<String>(
+                  value: option,
+                  child: Text(
+                    option,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      color: Color(0xFF2D2F3A),
+                    ),
+                  ),
+                );
+              }).toList(),
+              onChanged: (val) {
+                setState(() {
+                  _selectedValues[name] = val ?? '';
+                });
+              },
+              decoration: const InputDecoration(
+                border: InputBorder.none,
+                contentPadding: EdgeInsets.zero,
+              ),
+              icon: Icon(
+                Icons.keyboard_arrow_down,
+                color: Colors.grey.shade600,
               ),
             ),
-          );
-        }).toList(),
-      ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDynamicRadioField({
+    required String label,
+    required String name,
+    required List<dynamic> values,
+    required bool isRequired,
+  }) {
+    final currentValue = _selectedValues[name] ?? '';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildLabel(isRequired ? '$label*' : label),
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: values.map<Widget>((val) {
+              String optKey = '';
+              String optDisplay = '';
+              if (val is Map) {
+                optKey =
+                    val['key']?.toString() ?? val['value']?.toString() ?? '';
+                optDisplay =
+                    val['name']?.toString() ?? val['value']?.toString() ?? '';
+                optDisplay = optDisplay.replaceAll('&amp;', '&');
+              } else {
+                optKey = val.toString();
+                optDisplay = val.toString();
+              }
+
+              final isSelected = currentValue == optKey;
+              return GestureDetector(
+                onTap: () {
+                  setState(() {
+                    _selectedValues[name] = optKey;
+                  });
+                },
+                child: Container(
+                  margin: const EdgeInsets.only(right: 10),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isSelected ? Colors.white : const Color(0xFFFBFBFB),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: isSelected
+                          ? const Color(0xFFFF4B2B)
+                          : Colors.grey.shade200,
+                    ),
+                  ),
+                  child: Text(
+                    optDisplay,
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: isSelected
+                          ? const Color(0xFFFF4B2B)
+                          : Colors.grey.shade600,
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
+          ),
+        ),
+      ],
     );
   }
 
@@ -330,7 +605,11 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
           Expanded(
             child: RichText(
               text: const TextSpan(
-                style: TextStyle(fontSize: 11, color: Color(0xFF3B82F6), fontWeight: FontWeight.w600),
+                style: TextStyle(
+                  fontSize: 11,
+                  color: Color(0xFF3B82F6),
+                  fontWeight: FontWeight.w600,
+                ),
                 children: [
                   TextSpan(text: 'Cars like yours sell for '),
                   TextSpan(
@@ -444,7 +723,11 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                   color: Colors.white,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.delete_outline, color: Colors.red, size: 16),
+                child: const Icon(
+                  Icons.delete_outline,
+                  color: Colors.red,
+                  size: 16,
+                ),
               ),
             ),
           ],
@@ -461,7 +744,9 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
         onTap: () {
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => const SellCarSpecificationsPage()),
+            MaterialPageRoute(
+              builder: (context) => const SellCarSpecificationsPage(),
+            ),
           );
         },
         child: Container(
@@ -514,10 +799,12 @@ class DashedBorderPainter extends CustomPainter {
       ..style = PaintingStyle.stroke;
 
     final path = Path()
-      ..addRRect(RRect.fromRectAndRadius(
-        Rect.fromLTWH(0, 0, size.width, size.height),
-        Radius.circular(borderRadius),
-      ));
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(0, 0, size.width, size.height),
+          Radius.circular(borderRadius),
+        ),
+      );
 
     final dashPath = Path();
     for (final pathMetric in path.computeMetrics()) {
