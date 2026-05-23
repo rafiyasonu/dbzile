@@ -30,7 +30,13 @@ class _SellCarPageState extends State<SellCarPage> {
   String? _selectedModelKey;
   bool _showModelList = false;
 
-  final List<String> _tabs = ['Car Info', 'Details', 'Features', 'Preview'];
+  final List<String> _tabs = [
+    'Car Info',
+    'Details',
+    'Specifications',
+    'Features',
+    'Preview',
+  ];
 
   @override
   void initState() {
@@ -335,6 +341,57 @@ class _SellCarPageState extends State<SellCarPage> {
         );
       },
     );
+  }
+
+  // Method to handle continue button press
+  void _handleContinue() {
+    if (_selectedMethod == 'Number Plate') {
+      // Number Plate feature is not implemented yet
+      // Show a message and don't navigate anywhere
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Number plate feature coming soon! Please use Brand & Model selection.',
+          ),
+          backgroundColor: Colors.orange,
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    } else {
+      // Brand & Model selection validation
+      if (_selectedBrandKey == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Please select a car brand'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+        return;
+      }
+
+      if (_selectedModelKey == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Please select a car model'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+        return;
+      }
+
+      // Proceed to next page with brand/model data
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => SellCarDetailsPage(
+            categoryKey: widget.categoryKey,
+            selectedBrandKey: _selectedBrandKey,
+            selectedModelKey: _selectedModelKey,
+          ),
+        ),
+      );
+    }
   }
 
   @override
@@ -785,9 +842,7 @@ class _SellCarPageState extends State<SellCarPage> {
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(15),
                       border: Border.all(
-                        color: isSelected
-                            ? const Color(0xFFFF3B3B)
-                            : Colors.grey.shade200,
+                        color: isSelected ? Colors.blue : Colors.grey.shade200,
                       ),
                       boxShadow: [
                         BoxShadow(
@@ -809,7 +864,7 @@ class _SellCarPageState extends State<SellCarPage> {
                           height: 40,
                           decoration: BoxDecoration(
                             color: isSelected
-                                ? const Color(0xFFFFF0F0)
+                                ? Colors.blue.shade50
                                 : Colors.grey.shade100,
                             shape: BoxShape.circle,
                           ),
@@ -820,7 +875,7 @@ class _SellCarPageState extends State<SellCarPage> {
                                 fontSize: 18,
                                 fontWeight: FontWeight.w900,
                                 color: isSelected
-                                    ? const Color(0xFFFF3B3B)
+                                    ? Colors.blue
                                     : Colors.grey.shade600,
                               ),
                             ),
@@ -1158,18 +1213,7 @@ class _SellCarPageState extends State<SellCarPage> {
       padding: const EdgeInsets.fromLTRB(15, 20, 15, 28),
       decoration: const BoxDecoration(color: Colors.white),
       child: GestureDetector(
-        onTap: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => SellCarDetailsPage(
-                categoryKey: widget.categoryKey,
-                selectedBrandKey: _selectedBrandKey,
-                selectedModelKey: _selectedModelKey,
-              ),
-            ),
-          );
-        },
+        onTap: _handleContinue, // Use the validation method
         child: Container(
           width: double.infinity,
           height: 52,

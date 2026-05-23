@@ -12,6 +12,7 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
   final List<String> _tabs = [
     'Car Info',
     'Details',
+    'Specifications',
     'Features',
     'Preview',
   ];
@@ -187,7 +188,7 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
       scrollDirection: Axis.horizontal,
       child: Row(
         children: _tabs.map((tab) {
-          final isSelected = tab == 'Preview';
+          final isSelected = tab == 'Specifications';
           return Container(
             margin: const EdgeInsets.only(right: 10),
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),

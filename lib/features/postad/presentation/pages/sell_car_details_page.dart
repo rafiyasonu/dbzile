@@ -27,6 +27,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
   String _owners = '1st';
   List<dynamic> _staticFields = [];
   Map<String, dynamic> _selectedValues = {};
+  bool _isLoading = true;
 
   @override
   void initState() {
@@ -35,6 +36,10 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
   }
 
   Future<void> _fetchStaticFields() async {
+    setState(() {
+      _isLoading = true;
+    });
+
     try {
       final prefs = await SharedPreferences.getInstance();
       final memberDataStr = prefs.getString('member_data');
@@ -82,16 +87,25 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
         }
         setState(() {
           _staticFields = flattenedFields;
+          _isLoading = false;
+        });
+      } else {
+        setState(() {
+          _isLoading = false;
         });
       }
     } catch (e) {
-      // handle error silently
+      setState(() {
+        _isLoading = false;
+      });
+      print('Error fetching static fields: $e');
     }
   }
 
   final List<String> _tabs = [
     'Car Info',
     'Details',
+    'Specifications',
     'Features',
     'Preview',
   ];
@@ -144,9 +158,9 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                         color: Colors.grey.shade600,
                       ),
                     ),
-                    const SizedBox(height: 25),
 
-                    _buildDynamicFields(),
+                    // Show loader or dynamic fields
+                    _isLoading ? _buildLoader() : _buildDynamicFields(),
 
                     _buildPriceSuggestion(),
                     const SizedBox(height: 20),
@@ -163,6 +177,15 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
             _buildBottomSection(),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildLoader() {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.only(top: 35, bottom: 50),
+        child: CircularProgressIndicator(color: const Color(0xFFFF4B2B)),
       ),
     );
   }
@@ -216,7 +239,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
               ),
             ),
             const Text(
-              'Car Info', // Keeping "Car Info" as per mockup label but step 2
+              'Car Info',
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
@@ -238,8 +261,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
             ),
             Container(
               height: 4,
-              width:
-                  MediaQuery.of(context).size.width * 0.5, // 2nd step out of 4
+              width: MediaQuery.of(context).size.width * 0.5,
               decoration: BoxDecoration(
                 color: const Color(0xFFDC2626),
                 borderRadius: BorderRadius.circular(2),
@@ -344,6 +366,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
           case 'select':
             return Column(
               children: [
+                const SizedBox(height: 20),
                 _buildDynamicSelectField(
                   label: label,
                   name: name,
