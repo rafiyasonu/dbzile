@@ -1006,9 +1006,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                     color: isSelected ? Colors.white : const Color(0xFFFBFBFB),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: isSelected
-                          ? const Color(0xFFFF4B2B)
-                          : Colors.grey.shade200,
+                      color: isSelected ? Colors.blue : Colors.grey.shade200,
                     ),
                   ),
                   child: Text(
@@ -1016,9 +1014,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: isSelected
-                          ? const Color(0xFFFF4B2B)
-                          : Colors.grey.shade600,
+                      color: isSelected ? Colors.blue : Colors.grey.shade600,
                     ),
                   ),
                 ),
@@ -1186,12 +1182,55 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
     );
   }
 
+  bool _validateRequiredFields() {
+    for (var field in _staticFields) {
+      if (field is! Map) continue;
+      final mapField = Map<String, dynamic>.from(field);
+
+      // Only validate details page fields
+      if (_isSpecificationField(mapField) || _isUploadImageField(mapField)) {
+        continue;
+      }
+
+      final bool isRequired =
+          mapField['is_required'] == 1 ||
+          mapField['is_required'] == '1' ||
+          mapField['is_required'] == true;
+
+      if (isRequired) {
+        final String name = mapField['name']?.toString() ?? '';
+        final String label = mapField['label']?.toString() ?? 'Required field';
+        final val = _selectedValues[name];
+        if (val == null || val.toString().trim().isEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Please select or enter $label'),
+              backgroundColor: Colors.red,
+            ),
+          );
+          return false;
+        }
+      }
+    }
+    return true;
+  }
+
   Widget _buildBottomSection() {
     return Container(
       padding: const EdgeInsets.fromLTRB(15, 18, 15, 24),
       decoration: const BoxDecoration(color: Colors.white),
       child: GestureDetector(
         onTap: () {
+          if (!_validateRequiredFields()) return;
+
+          print('--- SUBMITTED DATA ---');
+          print('Category Key: ${widget.categoryKey}');
+          print('Selected Brand Key: ${widget.selectedBrandKey}');
+          print('Selected Model Key: ${widget.selectedModelKey}');
+          print('Selected Values: $_selectedValues');
+          print('Car Images: $_carImages');
+          print('----------------------');
+
           Navigator.push(
             context,
             MaterialPageRoute(
@@ -1201,6 +1240,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                 selectedModelKey: widget.selectedModelKey,
                 staticFields: _staticFields,
                 selectedValues: _selectedValues,
+                carImages: _carImages,
               ),
             ),
           );
