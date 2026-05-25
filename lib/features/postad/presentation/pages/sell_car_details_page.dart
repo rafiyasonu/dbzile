@@ -400,6 +400,12 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
         TextInputType keyboardType = TextInputType.text;
         if (name.toLowerCase().contains('km') ||
             name.toLowerCase().contains('price') ||
+            name.toLowerCase().contains('mobile') ||
+            name.toLowerCase().contains('whatsapp') ||
+            name.toLowerCase().contains('phone') ||
+            label.toLowerCase().contains('mobile') ||
+            label.toLowerCase().contains('whatsapp') ||
+            label.toLowerCase().contains('phone') ||
             type == 'number') {
           keyboardType = TextInputType.number;
         }
@@ -472,6 +478,16 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
     int maxLines = 1,
     TextInputType keyboardType = TextInputType.text,
   }) {
+    TextCapitalization textCapitalization = TextCapitalization.none;
+    final lowercaseName = name.toLowerCase();
+    final lowercaseLabel = label.toLowerCase();
+    if (lowercaseName.contains('title') ||
+        lowercaseLabel.contains('title') ||
+        lowercaseName.contains('description') ||
+        lowercaseLabel.contains('description')) {
+      textCapitalization = TextCapitalization.sentences;
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -486,6 +502,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
             maxLines: maxLines,
             keyboardType: keyboardType,
             initialValue: initialValue,
+            textCapitalization: textCapitalization,
             cursorColor: Colors.grey,
             cursorHeight: 18.0,
             onChanged: (val) {
