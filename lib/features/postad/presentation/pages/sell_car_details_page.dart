@@ -1,6 +1,8 @@
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:flutter/material.dart';
 import 'dart:convert';
+import 'dart:io';
+import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dbzile/features/postad/presentation/pages/sell_car_specifications_page.dart';
 
@@ -110,16 +112,38 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
     'Preview',
   ];
 
-  final List<String> _carImages = [
-    'assets/images/recommended_car1.png',
-    'assets/images/recommended_car2.png',
-    'assets/images/list_car1.png',
-    'assets/images/banner_car.png',
-    'assets/images/new_car.png',
-    'assets/images/used_car.png',
-    'assets/images/location_car.png',
-    'assets/images/buy_car1.png',
-  ];
+  List<dynamic> _carImages = [];
+
+  bool _isUploadImageField(Map<String, dynamic> field) {
+    final label = (field['label']?.toString() ?? '').toLowerCase().replaceAll(
+      RegExp(r'[^a-z0-9]'),
+      '',
+    );
+    final name = (field['name']?.toString() ?? '').toLowerCase().replaceAll(
+      RegExp(r'[^a-z0-9]'),
+      '',
+    );
+
+    final List<String> uploadKeywords = ['image', 'photo', 'upload', 'pic'];
+
+    return uploadKeywords.any(
+      (keyword) => label.contains(keyword) || name.contains(keyword),
+    );
+  }
+
+  Future<void> _pickImage() async {
+    final picker = ImagePicker();
+    try {
+      final XFile? image = await picker.pickImage(source: ImageSource.gallery);
+      if (image != null) {
+        setState(() {
+          _carImages.add(File(image.path));
+        });
+      }
+    } catch (e) {
+      print('Error picking image: $e');
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -367,7 +391,8 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
 
     final detailsFields = _staticFields.where((field) {
       if (field is! Map) return false;
-      return !_isSpecificationField(Map<String, dynamic>.from(field));
+      final mapField = Map<String, dynamic>.from(field);
+      return !_isSpecificationField(mapField) && !_isUploadImageField(mapField);
     }).toList();
 
     if (detailsFields.isEmpty) {
@@ -381,7 +406,13 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
 
         final String label = field['label']?.toString() ?? '';
         final String name = field['name']?.toString() ?? '';
-        final String type = field['type']?.toString() ?? 'text';
+        String type = field['type']?.toString() ?? 'text';
+        if (label.toLowerCase().contains('posted as') ||
+            name.toLowerCase().contains('posted as') ||
+            label.toLowerCase().contains('posted_as') ||
+            name.toLowerCase().contains('posted_as')) {
+          type = 'radio';
+        }
         final bool isRequired =
             field['is_required'] == 1 ||
             field['is_required'] == '1' ||
@@ -484,7 +515,15 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
     if (lowercaseName.contains('title') ||
         lowercaseLabel.contains('title') ||
         lowercaseName.contains('description') ||
-        lowercaseLabel.contains('description')) {
+        lowercaseLabel.contains('description') ||
+        lowercaseName.contains('location') ||
+        lowercaseLabel.contains('location') ||
+        lowercaseName.contains('address') ||
+        lowercaseLabel.contains('address') ||
+        lowercaseName.contains('city') ||
+        lowercaseLabel.contains('city') ||
+        lowercaseName.contains('state') ||
+        lowercaseLabel.contains('state')) {
       textCapitalization = TextCapitalization.sentences;
     }
 
@@ -796,7 +835,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                   Expanded(
                     child: Text(
                       (currentValue == null || currentValue.toString().isEmpty)
-                          ? 'Select $label'
+                          ? label
                           : currentValue.toString(),
                       style: TextStyle(
                         color:
@@ -841,7 +880,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                   Expanded(
                     child: Text(
                       (currentValue == null || currentValue.toString().isEmpty)
-                          ? 'Select $label'
+                          ? label
                           : currentValue.toString(),
                       style: TextStyle(
                         color:
@@ -882,7 +921,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
             child: DropdownButtonFormField<String>(
               value: options.contains(currentValue) ? currentValue : null,
               hint: Text(
-                'Select $label',
+                label,
                 style: TextStyle(
                   color: Colors.grey.shade400,
                   fontSize: 14,
@@ -1026,62 +1065,65 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
   }
 
   Widget _buildUploadSection() {
-    return CustomPaint(
-      painter: DashedBorderPainter(
-        color: Colors.grey.shade300,
-        borderRadius: 15,
-      ),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(
-          color: const Color(0xFFFBFBFB),
-          borderRadius: BorderRadius.circular(15),
+    return GestureDetector(
+      onTap: _pickImage,
+      child: CustomPaint(
+        painter: DashedBorderPainter(
+          color: Colors.grey.shade300,
+          borderRadius: 15,
         ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: Row(
-            children: [
-              Image.asset('assets/images/upload_icon.png', height: 50),
-              const SizedBox(width: 15),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text(
-                      'Upload Car Image',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800,
-                        color: Color(0xFF2D2F3A),
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    RichText(
-                      text: TextSpan(
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFBFBFB),
+            borderRadius: BorderRadius.circular(15),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                Image.asset('assets/images/upload_icon.png', height: 50),
+                const SizedBox(width: 15),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Text(
+                        'Upload Car Image',
                         style: TextStyle(
-                          fontSize: 11,
-                          color: Colors.grey.shade600,
-                          fontWeight: FontWeight.w500,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF2D2F3A),
                         ),
-                        children: const [
-                          TextSpan(text: 'Drag & drop files here or '),
-                          TextSpan(
-                            text: 'Click',
-                            style: TextStyle(
-                              fontWeight: FontWeight.w900,
-                              color: Color(0xFF2D2F3A),
-                            ),
-                          ),
-                          TextSpan(text: ' to select files'),
-                        ],
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 4),
+                      RichText(
+                        text: TextSpan(
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Colors.grey.shade600,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          children: const [
+                            TextSpan(text: 'Drag & drop files here or '),
+                            TextSpan(
+                              text: 'Click',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                color: Color(0xFF2D2F3A),
+                              ),
+                            ),
+                            TextSpan(text: ' to select files'),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -1092,7 +1134,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
-      itemCount: 8,
+      itemCount: _carImages.length,
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 3,
         crossAxisSpacing: 15,
@@ -1100,33 +1142,41 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
         childAspectRatio: 1,
       ),
       itemBuilder: (context, index) {
+        final img = _carImages[index];
+        final bool isAsset = img is String && img.startsWith('assets/');
+
         return Stack(
           children: [
             Container(
               decoration: BoxDecoration(
                 color: const Color(0xFFF3F3F3),
                 borderRadius: BorderRadius.circular(15),
-                image: index < _carImages.length
-                    ? DecorationImage(
-                        image: AssetImage(_carImages[index]),
-                        fit: BoxFit.cover,
-                      )
-                    : null,
+                image: DecorationImage(
+                  image: isAsset ? AssetImage(img) : FileImage(img),
+                  fit: BoxFit.cover,
+                ),
               ),
             ),
             Positioned(
               top: 5,
               right: 5,
-              child: Container(
-                padding: const EdgeInsets.all(4),
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                ),
-                child: const Icon(
-                  Icons.delete_outline,
-                  color: Colors.red,
-                  size: 16,
+              child: GestureDetector(
+                onTap: () {
+                  setState(() {
+                    _carImages.removeAt(index);
+                  });
+                },
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.delete_outline,
+                    color: Colors.red,
+                    size: 16,
+                  ),
                 ),
               ),
             ),
