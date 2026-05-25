@@ -24,6 +24,7 @@ class SellCarDetailsPage extends StatefulWidget {
 
 class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
   String _selectedTab = 'Details';
+  List<String> _currencyOptions = [];
   String _fuelType = 'Petrol';
   String _transmission = 'Automatic';
   String _owners = '1st';
@@ -88,8 +89,17 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
             flattenedFields.addAll(step['fields']);
           }
         }
+        // Extract currency options from backend response (using all_country as a proxy)
+        List<String> fetchedCurrencies = [];
+        if (data != null && data is Map && data['all_country'] is List) {
+          fetchedCurrencies = (data['all_country'] as List)
+              .map((c) => c['country_code']?.toString() ?? '')
+              .where((code) => code.isNotEmpty)
+              .toList();
+        }
         setState(() {
           _staticFields = flattenedFields;
+          _currencyOptions = fetchedCurrencies;
           _isLoading = false;
         });
       } else {
@@ -186,7 +196,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
 
                     // Show loader or dynamic fields
                     _isLoading ? _buildLoader() : _buildDynamicFields(),
-
+                    _buildPriceField(),
                     _buildPriceSuggestion(),
                     const SizedBox(height: 20),
 
@@ -438,6 +448,10 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
             label.toLowerCase().contains('mobile') ||
             label.toLowerCase().contains('whatsapp') ||
             label.toLowerCase().contains('phone') ||
+            label.toLowerCase().contains('length') ||
+            label.toLowerCase().contains('height') ||
+            name.toLowerCase().contains('length') ||
+            name.toLowerCase().contains('height') ||
             type == 'number') {
           keyboardType = TextInputType.number;
         }
@@ -1329,6 +1343,105 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
       }
     }
     return isValid;
+  }
+
+  Widget _buildPriceField() {
+    final List<String> currencyOptions = _currencyOptions;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildLabel('Price*'),
+          Container(
+            decoration: BoxDecoration(
+              color: const Color(0xFFFBFBFB),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: _errors.containsKey('price')
+                    ? Colors.orange
+                    : Colors.grey.shade200,
+                width: _errors.containsKey('price') ? 1.5 : 1.0,
+              ),
+            ),
+            child: Row(
+              children: [
+                // Currency dropdown
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: _selectedValues['price_currency'] as String?,
+                      hint: const Text(
+                        'Currency',
+                        style: TextStyle(color: Colors.grey, fontSize: 13),
+                      ),
+                      items: currencyOptions
+                          .map(
+                            (c) => DropdownMenuItem(value: c, child: Text(c)),
+                          )
+                          .toList(),
+                      onChanged: (val) {
+                        setState(() {
+                          _selectedValues['price_currency'] = val;
+                          if (_errors.containsKey('price_currency')) {
+                            _errors.remove('price_currency');
+                          }
+                        });
+                      },
+                    ),
+                  ),
+                ),
+                Container(width: 1, height: 24, color: Colors.grey.shade300),
+                const SizedBox(width: 0),
+                // Price input field
+                Expanded(
+                  child: TextFormField(
+                    keyboardType: TextInputType.number,
+                    initialValue: _selectedValues['price']?.toString(),
+                    textCapitalization: TextCapitalization.none,
+                    cursorColor: Colors.grey,
+                    cursorHeight: 18.0,
+                    onChanged: (val) {
+                      _selectedValues['price'] = val;
+                      if (_errors.containsKey('price')) {
+                        setState(() {
+                          _errors.remove('price');
+                        });
+                      }
+                    },
+                    decoration: const InputDecoration(
+                      hintText: 'Enter Price',
+                      hintStyle: TextStyle(
+                        color: Colors.grey,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w500,
+                      ),
+                      border: InputBorder.none,
+                      contentPadding: EdgeInsets.symmetric(
+                        horizontal: 15,
+                        vertical: 12,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (_errors.containsKey('price')) ...[
+            const SizedBox(height: 5),
+            Text(
+              _errors['price']!,
+              style: const TextStyle(
+                color: Colors.orange,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 
   Widget _buildBottomSection() {

@@ -24,8 +24,8 @@ class SellCarFeaturesPage extends StatefulWidget {
 }
 
 class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
+  Map<String, String> _errors = {};
   String _selectedTab = 'Features';
-
   final List<String> _tabs = [
     'Car Info',
     'Details',
@@ -314,6 +314,18 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
                 const SizedBox(height: 15),
               ],
             );
+          case 'checkbox_group':
+            return Column(
+              children: [
+                _buildDynamicRadioField(
+                  label: label,
+                  name: name,
+                  values: values,
+                  isRequired: isRequired,
+                ),
+                const SizedBox(height: 15),
+              ],
+            );
           case 'textarea':
             return Column(
               children: [
@@ -369,6 +381,7 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
           child: TextFormField(
             maxLines: maxLines,
             keyboardType: keyboardType,
+            textCapitalization: TextCapitalization.sentences,
             initialValue: initialValue,
             cursorColor: Colors.grey,
             cursorHeight: 18.0,
@@ -542,15 +555,61 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
     );
   }
 
+  // Validate required feature fields before proceeding
+  bool _validateRequiredFields() {
+    setState(() {
+      _errors.clear();
+    });
+    bool isValid = true;
+    for (var field in widget.staticFields) {
+      if (field is! Map) continue;
+      final mapField = Map<String, dynamic>.from(field);
+      if (!_isFeaturesField(mapField)) continue;
+      final String name = mapField['name']?.toString() ?? '';
+      final String label = mapField['label']?.toString() ?? 'Required field';
+      final bool isRequired =
+          mapField['is_required'] == 1 ||
+          mapField['is_required'] == '1' ||
+          mapField['is_required'] == true;
+      final val = widget.selectedValues[name];
+      if (isRequired) {
+        if (val == null || val.toString().trim().isEmpty) {
+          setState(() {
+            _errors[name] = 'Please enter $label';
+          });
+          isValid = false;
+        }
+      }
+    }
+    return isValid;
+  }
+
   Widget _buildBottomSection() {
     return Container(
       padding: const EdgeInsets.fromLTRB(15, 18, 15, 24),
       decoration: const BoxDecoration(color: Colors.white),
       child: GestureDetector(
         onTap: () {
+          if (!_validateRequiredFields()) return;
+          debugPrint('--- SUBMITTED DATA ---');
+          debugPrint('Category Key: ${widget.categoryKey}');
+          debugPrint('Selected Brand Key: ${widget.selectedBrandKey}');
+          debugPrint('Selected Model Key: ${widget.selectedModelKey}');
+          debugPrint('Selected Values: ${widget.selectedValues}');
+          debugPrint('Car Images: ${widget.carImages}');
+          debugPrint('----------------------');
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => const PreviewListingPage()),
+            MaterialPageRoute(
+              builder: (context) => PreviewListingPage(
+                categoryKey: widget.categoryKey,
+                selectedBrandKey: widget.selectedBrandKey,
+                selectedModelKey: widget.selectedModelKey,
+                staticFields: widget.staticFields,
+                selectedValues: widget.selectedValues,
+                carImages: widget.carImages,
+              ),
+            ),
           );
         },
         child: Container(

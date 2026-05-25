@@ -303,6 +303,8 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
         TextInputType keyboardType = TextInputType.text;
         if (name.toLowerCase().contains('km') ||
             name.toLowerCase().contains('price') ||
+            name.toLowerCase().contains('length') ||
+            name.toLowerCase().contains('height') ||
             type == 'number') {
           keyboardType = TextInputType.number;
         }
@@ -408,6 +410,7 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
           child: TextFormField(
             maxLines: maxLines,
             keyboardType: keyboardType,
+            textCapitalization: TextCapitalization.sentences,
             initialValue: initialValue,
             cursorColor: Colors.grey,
             cursorHeight: 18.0,
@@ -742,6 +745,8 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
       decoration: const BoxDecoration(color: Colors.white),
       child: GestureDetector(
         onTap: () {
+          debugPrint('Collected Values: ${widget.selectedValues}');
+          debugPrint('Car Images: ${widget.carImages}');
           Navigator.push(
             context,
             MaterialPageRoute(

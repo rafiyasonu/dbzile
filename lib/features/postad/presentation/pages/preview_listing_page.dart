@@ -3,7 +3,22 @@ import 'package:dbzile/features/postad/presentation/pages/ad_success_page.dart';
 import '../../../profile/presentation/pages/payment_method_page.dart';
 
 class PreviewListingPage extends StatelessWidget {
-  const PreviewListingPage({super.key});
+  final String? categoryKey;
+  final String? selectedBrandKey;
+  final String? selectedModelKey;
+  final List<dynamic> staticFields;
+  final Map<String, dynamic> selectedValues;
+  final List<dynamic>? carImages;
+
+  const PreviewListingPage({
+    super.key,
+    this.categoryKey,
+    this.selectedBrandKey,
+    this.selectedModelKey,
+    required this.staticFields,
+    required this.selectedValues,
+    this.carImages,
+  });
 
   @override
   Widget build(BuildContext context) {
