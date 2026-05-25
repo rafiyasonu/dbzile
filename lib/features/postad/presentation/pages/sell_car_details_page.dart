@@ -29,6 +29,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
   String _owners = '1st';
   List<dynamic> _staticFields = [];
   Map<String, dynamic> _selectedValues = {};
+  final Map<String, String> _errors = {};
   bool _isLoading = true;
 
   @override
@@ -255,7 +256,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Step 2 of 4',
+              'Step 2 of 5',
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
@@ -514,9 +515,9 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
     final onlyDigits = value.replaceAll(RegExp(r'[^0-9]'), '');
 
     if (onlyDigits.length < 10) {
-      return 'Number should be exactly 10 digits';
+      return 'Number should be 10 digits';
     } else if (onlyDigits.length > 10) {
-      return 'Number should be exactly 10 digits';
+      return 'Number should be 10 digits';
     }
 
     return null;
@@ -554,6 +555,8 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
         lowercaseName.contains('whatsapp') ||
         lowercaseName.contains('phone');
 
+    final hasError = _errors.containsKey(name);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -562,7 +565,10 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
           decoration: BoxDecoration(
             color: const Color(0xFFFBFBFB),
             borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: Colors.grey.shade200),
+            border: Border.all(
+              color: hasError ? Colors.orange : Colors.grey.shade200,
+              width: hasError ? 1.5 : 1.0,
+            ),
           ),
           child: TextFormField(
             maxLines: maxLines,
@@ -573,6 +579,11 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
             cursorHeight: 18.0,
             onChanged: (val) {
               _selectedValues[name] = val;
+              if (_errors.containsKey(name)) {
+                setState(() {
+                  _errors.remove(name);
+                });
+              }
             },
             validator: isPhoneField
                 ? (value) => _validatePhoneNumber(value, name)
@@ -602,6 +613,17 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
             ),
           ),
         ),
+        if (hasError) ...[
+          const SizedBox(height: 5),
+          Text(
+            _errors[name]!,
+            style: const TextStyle(
+              color: Colors.orange,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -698,6 +720,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                       onTap: () {
                         setState(() {
                           _selectedValues[name] = option;
+                          _errors.remove(name);
                         });
                         Navigator.pop(context);
                       },
@@ -808,6 +831,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                       onTap: () {
                         setState(() {
                           _selectedValues[name] = option;
+                          _errors.remove(name);
                         });
                         Navigator.pop(context);
                       },
@@ -829,6 +853,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
     required bool isRequired,
   }) {
     final currentValue = _selectedValues[name];
+    final hasError = _errors.containsKey(name);
 
     // Ensure all options are parsed as Strings
     final List<String> options = values
@@ -851,93 +876,135 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
         label.toLowerCase().contains('posted_as') ||
         name.toLowerCase().contains('posted_as');
 
-    if (isYearField) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildLabel(isRequired ? '$label*' : label),
-          GestureDetector(
-            onTap: () => _showYearBottomSheet(label, name, options),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFBFBFB),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.grey.shade200),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      (currentValue == null || currentValue.toString().isEmpty)
-                          ? label
-                          : currentValue.toString(),
-                      style: TextStyle(
-                        color:
-                            (currentValue == null ||
-                                currentValue.toString().isEmpty)
-                            ? Colors.grey.shade400
-                            : const Color(0xFF2D2F3A),
-                        fontSize: 14,
-                        fontWeight:
-                            (currentValue == null ||
-                                currentValue.toString().isEmpty)
-                            ? FontWeight.w500
-                            : FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  Icon(Icons.keyboard_arrow_down, color: Colors.grey.shade600),
-                ],
-              ),
-            ),
-          ),
-        ],
-      );
-    }
+    Widget fieldWidget;
 
-    if (isPostedAsField) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildLabel(isRequired ? '$label*' : label),
-          GestureDetector(
-            onTap: () => _showPostedAsBottomSheet(label, name, options),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFBFBFB),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.grey.shade200),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      (currentValue == null || currentValue.toString().isEmpty)
-                          ? label
-                          : currentValue.toString(),
-                      style: TextStyle(
-                        color:
-                            (currentValue == null ||
-                                currentValue.toString().isEmpty)
-                            ? Colors.grey.shade400
-                            : const Color(0xFF2D2F3A),
-                        fontSize: 14,
-                        fontWeight:
-                            (currentValue == null ||
-                                currentValue.toString().isEmpty)
-                            ? FontWeight.w500
-                            : FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                  Icon(Icons.keyboard_arrow_down, color: Colors.grey.shade600),
-                ],
-              ),
+    if (isYearField) {
+      fieldWidget = GestureDetector(
+        onTap: () => _showYearBottomSheet(label, name, options),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFBFBFB),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: hasError ? Colors.orange : Colors.grey.shade200,
+              width: hasError ? 1.5 : 1.0,
             ),
           ),
-        ],
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  (currentValue == null || currentValue.toString().isEmpty)
+                      ? label
+                      : currentValue.toString(),
+                  style: TextStyle(
+                    color:
+                        (currentValue == null ||
+                            currentValue.toString().isEmpty)
+                        ? Colors.grey.shade400
+                        : const Color(0xFF2D2F3A),
+                    fontSize: 14,
+                    fontWeight:
+                        (currentValue == null ||
+                            currentValue.toString().isEmpty)
+                        ? FontWeight.w500
+                        : FontWeight.w600,
+                  ),
+                ),
+              ),
+              Icon(Icons.keyboard_arrow_down, color: Colors.grey.shade600),
+            ],
+          ),
+        ),
+      );
+    } else if (isPostedAsField) {
+      fieldWidget = GestureDetector(
+        onTap: () => _showPostedAsBottomSheet(label, name, options),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFBFBFB),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: hasError ? Colors.orange : Colors.grey.shade200,
+              width: hasError ? 1.5 : 1.0,
+            ),
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  (currentValue == null || currentValue.toString().isEmpty)
+                      ? label
+                      : currentValue.toString(),
+                  style: TextStyle(
+                    color:
+                        (currentValue == null ||
+                            currentValue.toString().isEmpty)
+                        ? Colors.grey.shade400
+                        : const Color(0xFF2D2F3A),
+                    fontSize: 14,
+                    fontWeight:
+                        (currentValue == null ||
+                            currentValue.toString().isEmpty)
+                        ? FontWeight.w500
+                        : FontWeight.w600,
+                  ),
+                ),
+              ),
+              Icon(Icons.keyboard_arrow_down, color: Colors.grey.shade600),
+            ],
+          ),
+        ),
+      );
+    } else {
+      fieldWidget = Container(
+        padding: const EdgeInsets.symmetric(horizontal: 15),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFBFBFB),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(
+            color: hasError ? Colors.orange : Colors.grey.shade200,
+            width: hasError ? 1.5 : 1.0,
+          ),
+        ),
+        child: DropdownButtonHideUnderline(
+          child: DropdownButtonFormField<String>(
+            value: options.contains(currentValue) ? currentValue : null,
+            hint: Text(
+              label,
+              style: TextStyle(
+                color: Colors.grey.shade400,
+                fontSize: 14,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            items: options.map((option) {
+              return DropdownMenuItem<String>(
+                value: option,
+                child: Text(
+                  option,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    color: Color(0xFF2D2F3A),
+                  ),
+                ),
+              );
+            }).toList(),
+            onChanged: (val) {
+              setState(() {
+                _selectedValues[name] = val ?? '';
+                _errors.remove(name);
+              });
+            },
+            decoration: const InputDecoration(
+              border: InputBorder.none,
+              contentPadding: EdgeInsets.zero,
+            ),
+            icon: Icon(Icons.keyboard_arrow_down, color: Colors.grey.shade600),
+          ),
+        ),
       );
     }
 
@@ -945,52 +1012,18 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildLabel(isRequired ? '$label*' : label),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 15),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFBFBFB),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: Colors.grey.shade200),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButtonFormField<String>(
-              value: options.contains(currentValue) ? currentValue : null,
-              hint: Text(
-                label,
-                style: TextStyle(
-                  color: Colors.grey.shade400,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              items: options.map((option) {
-                return DropdownMenuItem<String>(
-                  value: option,
-                  child: Text(
-                    option,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      color: Color(0xFF2D2F3A),
-                    ),
-                  ),
-                );
-              }).toList(),
-              onChanged: (val) {
-                setState(() {
-                  _selectedValues[name] = val ?? '';
-                });
-              },
-              decoration: const InputDecoration(
-                border: InputBorder.none,
-                contentPadding: EdgeInsets.zero,
-              ),
-              icon: Icon(
-                Icons.keyboard_arrow_down,
-                color: Colors.grey.shade600,
-              ),
+        fieldWidget,
+        if (hasError) ...[
+          const SizedBox(height: 5),
+          Text(
+            _errors[name]!,
+            style: const TextStyle(
+              color: Colors.orange,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
             ),
           ),
-        ),
+        ],
       ],
     );
   }
@@ -1002,6 +1035,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
     required bool isRequired,
   }) {
     final currentValue = _selectedValues[name] ?? '';
+    final hasError = _errors.containsKey(name);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1029,6 +1063,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                 onTap: () {
                   setState(() {
                     _selectedValues[name] = optKey;
+                    _errors.remove(name);
                   });
                 },
                 child: Container(
@@ -1057,6 +1092,17 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
             }).toList(),
           ),
         ),
+        if (hasError) ...[
+          const SizedBox(height: 5),
+          Text(
+            _errors[name]!,
+            style: const TextStyle(
+              color: Colors.orange,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
       ],
     );
   }
@@ -1218,6 +1264,11 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
   }
 
   bool _validateRequiredFields() {
+    setState(() {
+      _errors.clear();
+    });
+
+    bool isValid = true;
     for (var field in _staticFields) {
       if (field is! Map) continue;
       final mapField = Map<String, dynamic>.from(field);
@@ -1241,13 +1292,10 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
       if (isPhoneField && val != null && val.toString().trim().isNotEmpty) {
         final onlyDigits = val.toString().replaceAll(RegExp(r'[^0-9]'), '');
         if (onlyDigits.length != 10) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('$label should be exactly 10 digits'),
-              backgroundColor: const Color(0xFFFF3B3B),
-            ),
-          );
-          return false;
+          setState(() {
+            _errors[name] = 'Number should be 10 digits';
+          });
+          isValid = false;
         }
       }
 
@@ -1258,17 +1306,29 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
 
       if (isRequired) {
         if (val == null || val.toString().trim().isEmpty) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Please select or enter $label'),
-              backgroundColor: Colors.red,
-            ),
-          );
-          return false;
+          final lowercaseName = name.toLowerCase();
+          final lowercaseLabel = label.toLowerCase();
+
+          final bool isSelectType =
+              lowercaseName.contains('fuel') ||
+              lowercaseLabel.contains('fuel') ||
+              lowercaseName.contains('transmission') ||
+              lowercaseLabel.contains('transmission') ||
+              lowercaseName.contains('owner') ||
+              lowercaseLabel.contains('owner') ||
+              lowercaseName.contains('posted') ||
+              lowercaseLabel.contains('posted');
+
+          setState(() {
+            _errors[name] = isSelectType
+                ? 'Please select $label'
+                : 'Please enter $label';
+          });
+          isValid = false;
         }
       }
     }
-    return true;
+    return isValid;
   }
 
   Widget _buildBottomSection() {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:dbzile/features/postad/presentation/pages/preview_listing_page.dart';
+import 'package:dbzile/features/postad/presentation/pages/sell_car_features_page.dart';
 
 class SellCarSpecificationsPage extends StatefulWidget {
   final String? categoryKey;
@@ -58,8 +59,6 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
       'noofdoors',
       'wheelsizerear',
       'fueltankcapacity',
-      'safety',
-      'interior',
     ];
 
     return specKeywords.any(
@@ -159,7 +158,7 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Step 3 of 4',
+              'Step 3 of 5',
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
@@ -415,6 +414,116 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
     );
   }
 
+  void _showSelectBottomSheet(String label, String name, List<String> options) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        return Container(
+          height: MediaQuery.of(context).size.height * 0.6,
+          child: Column(
+            children: [
+              const SizedBox(height: 12),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  children: [
+                    Text(
+                      'Select $label',
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFF2D2F3A),
+                      ),
+                    ),
+                    const Spacer(),
+                    GestureDetector(
+                      onTap: () => Navigator.pop(context),
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade100,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.close, size: 18),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Divider(height: 1, color: Colors.grey.shade200),
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  itemCount: options.length,
+                  separatorBuilder: (_, __) => Divider(
+                    height: 1,
+                    indent: 20,
+                    endIndent: 20,
+                    color: Colors.grey.shade100,
+                  ),
+                  itemBuilder: (context, index) {
+                    final option = options[index];
+                    final isSelected = widget.selectedValues[name] == option;
+                    return ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 4,
+                      ),
+                      title: Text(
+                        option,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: isSelected
+                              ? FontWeight.w800
+                              : FontWeight.w600,
+                          color: isSelected
+                              ? const Color(0xFF2D2F3A)
+                              : Colors.grey.shade700,
+                        ),
+                      ),
+                      trailing: isSelected
+                          ? const Icon(
+                              Icons.check_circle,
+                              color: Colors.green,
+                              size: 20,
+                            )
+                          : Icon(
+                              Icons.radio_button_unchecked,
+                              color: Colors.grey.shade300,
+                              size: 20,
+                            ),
+                      onTap: () {
+                        setState(() {
+                          widget.selectedValues[name] = option;
+                        });
+                        Navigator.pop(context);
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildDynamicSelectField({
     required String label,
     required String name,
@@ -438,49 +547,39 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildLabel(isRequired ? '$label*' : label),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 15),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFBFBFB),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: Colors.grey.shade200),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButtonFormField<String>(
-              value: options.contains(currentValue) ? currentValue : null,
-              hint: Text(
-                'Select $label',
-                style: TextStyle(
-                  color: Colors.grey.shade400,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w500,
-                ),
-              ),
-              items: options.map((option) {
-                return DropdownMenuItem<String>(
-                  value: option,
+        GestureDetector(
+          onTap: () => _showSelectBottomSheet(label, name, options),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFBFBFB),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: Colors.grey.shade200),
+            ),
+            child: Row(
+              children: [
+                Expanded(
                   child: Text(
-                    option,
-                    style: const TextStyle(
+                    (currentValue == null || currentValue.toString().isEmpty)
+                        ? 'Select $label'
+                        : currentValue.toString(),
+                    style: TextStyle(
+                      color:
+                          (currentValue == null ||
+                              currentValue.toString().isEmpty)
+                          ? Colors.grey.shade400
+                          : const Color(0xFF2D2F3A),
                       fontSize: 14,
-                      color: Color(0xFF2D2F3A),
+                      fontWeight:
+                          (currentValue == null ||
+                              currentValue.toString().isEmpty)
+                          ? FontWeight.w500
+                          : FontWeight.w600,
                     ),
                   ),
-                );
-              }).toList(),
-              onChanged: (val) {
-                setState(() {
-                  widget.selectedValues[name] = val ?? '';
-                });
-              },
-              decoration: const InputDecoration(
-                border: InputBorder.none,
-                contentPadding: EdgeInsets.zero,
-              ),
-              icon: Icon(
-                Icons.keyboard_arrow_down,
-                color: Colors.grey.shade600,
-              ),
+                ),
+                Icon(Icons.keyboard_arrow_down, color: Colors.grey.shade600),
+              ],
             ),
           ),
         ),
@@ -560,13 +659,22 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
 
   Widget _buildBottomSection() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(15, 20, 15, 28),
+      padding: const EdgeInsets.fromLTRB(15, 18, 15, 24),
       decoration: const BoxDecoration(color: Colors.white),
       child: GestureDetector(
         onTap: () {
           Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => const PreviewListingPage()),
+            MaterialPageRoute(
+              builder: (context) => SellCarFeaturesPage(
+                categoryKey: widget.categoryKey,
+                selectedBrandKey: widget.selectedBrandKey,
+                selectedModelKey: widget.selectedModelKey,
+                staticFields: widget.staticFields,
+                selectedValues: widget.selectedValues,
+                carImages: widget.carImages,
+              ),
+            ),
           );
         },
         child: Container(
