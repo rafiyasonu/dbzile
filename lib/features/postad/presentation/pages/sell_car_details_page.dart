@@ -327,14 +327,56 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
     );
   }
 
+  bool _isSpecificationField(Map<String, dynamic> field) {
+    final label = (field['label']?.toString() ?? '').toLowerCase().replaceAll(
+      RegExp(r'[^a-z0-9]'),
+      '',
+    );
+    final name = (field['name']?.toString() ?? '').toLowerCase().replaceAll(
+      RegExp(r'[^a-z0-9]'),
+      '',
+    );
+
+    final List<String> specKeywords = [
+      'gearbox',
+      'acceleration',
+      'supercharge',
+      'steeringcolumn',
+      'length',
+      'height',
+      'seatingcapacity',
+      'width',
+      'groundclearanceunladen',
+      'noofdoors',
+      'wheelsizerear',
+      'fueltankcapacity',
+      'safety',
+      'interior',
+    ];
+
+    return specKeywords.any(
+      (keyword) => label.contains(keyword) || name.contains(keyword),
+    );
+  }
+
   // Dynamically build fields based on API static fields
   Widget _buildDynamicFields() {
     if (_staticFields.isEmpty) {
       return const SizedBox.shrink();
     }
+
+    final detailsFields = _staticFields.where((field) {
+      if (field is! Map) return false;
+      return !_isSpecificationField(Map<String, dynamic>.from(field));
+    }).toList();
+
+    if (detailsFields.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: _staticFields.map<Widget>((field) {
+      children: detailsFields.map<Widget>((field) {
         if (field is! Map) return const SizedBox.shrink();
 
         final String label = field['label']?.toString() ?? '';
@@ -444,6 +486,8 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
             maxLines: maxLines,
             keyboardType: keyboardType,
             initialValue: initialValue,
+            cursorColor: Colors.grey,
+            cursorHeight: 18.0,
             onChanged: (val) {
               _selectedValues[name] = val;
             },
@@ -471,6 +515,112 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
     );
   }
 
+  void _showYearBottomSheet(String label, String name, List<String> options) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        return Container(
+          height: MediaQuery.of(context).size.height * 0.6,
+          child: Column(
+            children: [
+              const SizedBox(height: 12),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  children: [
+                    Text(
+                      label,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFF2D2F3A),
+                      ),
+                    ),
+                    const Spacer(),
+                    GestureDetector(
+                      onTap: () => Navigator.pop(context),
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade100,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.close, size: 18),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Divider(height: 1, color: Colors.grey.shade200),
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  itemCount: options.length,
+                  separatorBuilder: (_, __) => Divider(
+                    height: 1,
+                    indent: 20,
+                    endIndent: 20,
+                    color: Colors.grey.shade100,
+                  ),
+                  itemBuilder: (context, index) {
+                    final option = options[index];
+                    final isSelected = _selectedValues[name] == option;
+                    return ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 4,
+                      ),
+                      title: Text(
+                        option,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: isSelected
+                              ? FontWeight.w800
+                              : FontWeight.w600,
+                          color: isSelected
+                              ? const Color(0xFF2D2F3A)
+                              : Colors.grey.shade700,
+                        ),
+                      ),
+                      trailing: isSelected
+                          ? const Icon(
+                              Icons.check_circle,
+                              color: Color(0xFFFF3B3B),
+                              size: 20,
+                            )
+                          : null,
+                      onTap: () {
+                        setState(() {
+                          _selectedValues[name] = option;
+                        });
+                        Navigator.pop(context);
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
   Widget _buildDynamicSelectField({
     required String label,
     required String name,
@@ -489,6 +639,55 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
         })
         .where((s) => s.isNotEmpty)
         .toList();
+
+    final isYearField =
+        label.toLowerCase().contains('year') ||
+        name.toLowerCase().contains('year');
+
+    if (isYearField) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _buildLabel(isRequired ? '$label*' : label),
+          GestureDetector(
+            onTap: () => _showYearBottomSheet(label, name, options),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFBFBFB),
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.grey.shade200),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      (currentValue == null || currentValue.toString().isEmpty)
+                          ? 'Select $label'
+                          : currentValue.toString(),
+                      style: TextStyle(
+                        color:
+                            (currentValue == null ||
+                                currentValue.toString().isEmpty)
+                            ? Colors.grey.shade400
+                            : const Color(0xFF2D2F3A),
+                        fontSize: 14,
+                        fontWeight:
+                            (currentValue == null ||
+                                currentValue.toString().isEmpty)
+                            ? FontWeight.w500
+                            : FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Icon(Icons.keyboard_arrow_down, color: Colors.grey.shade600),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -761,14 +960,20 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
 
   Widget _buildBottomSection() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(15, 20, 15, 28),
+      padding: const EdgeInsets.fromLTRB(15, 18, 15, 24),
       decoration: const BoxDecoration(color: Colors.white),
       child: GestureDetector(
         onTap: () {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => const SellCarSpecificationsPage(),
+              builder: (context) => SellCarSpecificationsPage(
+                categoryKey: widget.categoryKey,
+                selectedBrandKey: widget.selectedBrandKey,
+                selectedModelKey: widget.selectedModelKey,
+                staticFields: _staticFields,
+                selectedValues: _selectedValues,
+              ),
             ),
           );
         },
