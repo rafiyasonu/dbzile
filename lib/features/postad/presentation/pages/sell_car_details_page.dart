@@ -859,7 +859,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
           GestureDetector(
             onTap: () => _showYearBottomSheet(label, name, options),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
               decoration: BoxDecoration(
                 color: const Color(0xFFFBFBFB),
                 borderRadius: BorderRadius.circular(10),
