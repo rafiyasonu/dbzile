@@ -50,6 +50,10 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
       'gearbox',
       'acceleration',
       'supercharge',
+      'supericharge',
+      'supercharger',
+      'superi',
+      'super',
       'steeringcolumn',
       'length',
       'height',
@@ -301,6 +305,26 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
             name.toLowerCase().contains('price') ||
             type == 'number') {
           keyboardType = TextInputType.number;
+        }
+
+        final lowercaseName = name.toLowerCase();
+        final lowercaseLabel = label.toLowerCase();
+        final bool isSupercharge =
+            lowercaseName.contains('super') ||
+            lowercaseLabel.contains('super') ||
+            lowercaseName.contains('charge') ||
+            lowercaseLabel.contains('charge');
+
+        if (isSupercharge) {
+          return Column(
+            children: [
+              _buildDynamicCheckboxField(
+                label: label,
+                name: name,
+                isRequired: isRequired,
+              ),
+            ],
+          );
         }
 
         switch (type) {
@@ -651,6 +675,61 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
                 ),
               );
             }).toList(),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDynamicCheckboxField({
+    required String label,
+    required String name,
+    required bool isRequired,
+  }) {
+    final currentValue = widget.selectedValues[name];
+    final bool isChecked =
+        currentValue == true ||
+        currentValue?.toString().toLowerCase() == 'yes' ||
+        currentValue?.toString() == '1';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        GestureDetector(
+          onTap: () {
+            setState(() {
+              if (isChecked) {
+                widget.selectedValues[name] = 'No';
+              } else {
+                widget.selectedValues[name] = 'Yes';
+              }
+            });
+          },
+          child: Row(
+            children: [
+              Checkbox(
+                value: isChecked,
+                activeColor: Colors.green,
+                onChanged: (bool? checked) {
+                  setState(() {
+                    widget.selectedValues[name] = (checked == true)
+                        ? 'Yes'
+                        : 'No';
+                  });
+                },
+              ),
+              const SizedBox(width: 0),
+              Expanded(
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF2D2F3A),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ],
