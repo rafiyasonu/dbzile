@@ -500,6 +500,28 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
     );
   }
 
+  String? _validatePhoneNumber(String? value, String name) {
+    final lowercaseName = name.toLowerCase();
+    final isPhoneField =
+        lowercaseName.contains('mobile') ||
+        lowercaseName.contains('whatsapp') ||
+        lowercaseName.contains('phone');
+
+    if (!isPhoneField) return null;
+
+    if (value == null || value.isEmpty) return null;
+
+    final onlyDigits = value.replaceAll(RegExp(r'[^0-9]'), '');
+
+    if (onlyDigits.length < 10) {
+      return 'Number should be exactly 10 digits';
+    } else if (onlyDigits.length > 10) {
+      return 'Number should be exactly 10 digits';
+    }
+
+    return null;
+  }
+
   Widget _buildDynamicTextField({
     required String label,
     required String name,
@@ -527,6 +549,11 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
       textCapitalization = TextCapitalization.sentences;
     }
 
+    final isPhoneField =
+        lowercaseName.contains('mobile') ||
+        lowercaseName.contains('whatsapp') ||
+        lowercaseName.contains('phone');
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -547,6 +574,9 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
             onChanged: (val) {
               _selectedValues[name] = val;
             },
+            validator: isPhoneField
+                ? (value) => _validatePhoneNumber(value, name)
+                : null,
             decoration: InputDecoration(
               hintText: 'Enter $label',
               hintStyle: TextStyle(
@@ -564,6 +594,11 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                 vertical: 12,
               ),
               border: InputBorder.none,
+              errorStyle: const TextStyle(
+                color: Color(0xFFFF3B3B),
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ),
         ),
@@ -1192,15 +1227,36 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
         continue;
       }
 
+      final String name = mapField['name']?.toString() ?? '';
+      final String label = mapField['label']?.toString() ?? 'Required field';
+      final val = _selectedValues[name];
+
+      // Check phone/mobile/whatsapp fields validation (even if not required)
+      final lowercaseName = name.toLowerCase();
+      final isPhoneField =
+          lowercaseName.contains('mobile') ||
+          lowercaseName.contains('whatsapp') ||
+          lowercaseName.contains('phone');
+
+      if (isPhoneField && val != null && val.toString().trim().isNotEmpty) {
+        final onlyDigits = val.toString().replaceAll(RegExp(r'[^0-9]'), '');
+        if (onlyDigits.length != 10) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('$label should be exactly 10 digits'),
+              backgroundColor: const Color(0xFFFF3B3B),
+            ),
+          );
+          return false;
+        }
+      }
+
       final bool isRequired =
           mapField['is_required'] == 1 ||
           mapField['is_required'] == '1' ||
           mapField['is_required'] == true;
 
       if (isRequired) {
-        final String name = mapField['name']?.toString() ?? '';
-        final String label = mapField['label']?.toString() ?? 'Required field';
-        final val = _selectedValues[name];
         if (val == null || val.toString().trim().isEmpty) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
