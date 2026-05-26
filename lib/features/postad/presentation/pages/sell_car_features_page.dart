@@ -24,8 +24,8 @@ class SellCarFeaturesPage extends StatefulWidget {
 }
 
 class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
-  Map<String, String> _errors = {};
-  String _selectedTab = 'Features';
+  final Map<String, String> _errors = {};
+  final String _selectedTab = 'Features';
   final List<String> _tabs = [
     'Car Info',
     'Details',
@@ -317,7 +317,7 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
           case 'checkbox_group':
             return Column(
               children: [
-                _buildDynamicRadioField(
+                _buildCheckboxGroupField(
                   label: label,
                   name: name,
                   values: values,
@@ -444,7 +444,9 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButtonFormField<String>(
-              value: options.contains(currentValue) ? currentValue : null,
+              initialValue: options.contains(currentValue)
+                  ? currentValue
+                  : null,
               hint: Text(
                 'Select $label',
                 style: TextStyle(
@@ -550,6 +552,112 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
               );
             }).toList(),
           ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildCheckboxGroupField({
+    required String label,
+    required String name,
+    required List<dynamic> values,
+    required bool isRequired,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildLabel(isRequired ? '$label*' : label),
+        GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            childAspectRatio: 4.2,
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
+          ),
+          itemCount: values.length,
+          itemBuilder: (context, index) {
+            final val = values[index];
+            String optKey = '';
+            String optDisplay = '';
+            if (val is Map) {
+              optKey = val['key']?.toString() ?? val['field']?.toString() ?? '';
+              optDisplay =
+                  val['name']?.toString() ?? val['value']?.toString() ?? '';
+              optDisplay = optDisplay.replaceAll('&amp;', '&');
+            } else {
+              optKey = val.toString();
+              optDisplay = val.toString();
+            }
+
+            final isChecked = widget.selectedValues[optKey] == 'yes';
+
+            return GestureDetector(
+              onTap: () {
+                setState(() {
+                  if (isChecked) {
+                    widget.selectedValues.remove(optKey);
+                  } else {
+                    widget.selectedValues[optKey] = 'yes';
+                  }
+                });
+              },
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFBFBFB),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: isChecked ? Colors.green : Colors.grey.shade200,
+                    width: isChecked ? 1.5 : 1,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 20,
+                      height: 20,
+                      decoration: BoxDecoration(
+                        color: isChecked ? Colors.green : Colors.white,
+                        borderRadius: BorderRadius.circular(5),
+                        border: Border.all(
+                          color: isChecked
+                              ? Colors.green
+                              : Colors.grey.shade300,
+                          width: 1.5,
+                        ),
+                      ),
+                      child: isChecked
+                          ? const Icon(
+                              Icons.check,
+                              color: Colors.white,
+                              size: 13,
+                            )
+                          : null,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        optDisplay,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: isChecked
+                              ? Colors.green
+                              : Colors.grey.shade700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
         ),
       ],
     );
