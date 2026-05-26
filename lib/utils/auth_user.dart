@@ -10,8 +10,7 @@ class AuthUser {
   final String baseURL = ApiConfig.baseUrl;
 
   bool get isLoggedIn {
-    return userSession.authToken != null &&
-        userSession.authToken!.isNotEmpty;
+    return userSession.authToken != null && userSession.authToken!.isNotEmpty;
   }
 
   Future<Map<String, dynamic>?> getMemberData() async {
@@ -39,9 +38,7 @@ class AuthUser {
     final prefs = await SharedPreferences.getInstance();
     final currentLang = prefs.getString("app_language") ?? "en";
 
-    Map<String, String> headers = {
-      "Accept": "application/json",
-    };
+    Map<String, String> headers = {"Accept": "application/json"};
 
     /// 🔥 LANGUAGE NOW DYNAMIC
     Map<String, String> queryParams = {
@@ -66,11 +63,11 @@ class AuthUser {
     Uri url;
 
     if (method == "GET") {
-      url = Uri.parse(baseURL + api)
-          .replace(queryParameters: {...queryParams, ...data});
+      url = Uri.parse(
+        baseURL + api,
+      ).replace(queryParameters: {...queryParams, ...data});
     } else {
-      url = Uri.parse(baseURL + api)
-          .replace(queryParameters: queryParams);
+      url = Uri.parse(baseURL + api).replace(queryParameters: queryParams);
     }
 
     try {
@@ -112,7 +109,6 @@ class AuthUser {
       print("📥 Body: ${response.body}");
 
       return jsonDecode(response.body);
-
     } catch (e) {
       print("❌ API ERROR: $e");
       return {"status": 0, "message": "Unexpected error occurred"};
@@ -120,8 +116,10 @@ class AuthUser {
   }
 
   Future<http.Response> _sendMultipartRequest(
-      Uri url, Map<String, String> headers, Map<String, dynamic> data) async {
-
+    Uri url,
+    Map<String, String> headers,
+    Map<String, dynamic> data,
+  ) async {
     var request = http.MultipartRequest("POST", url);
     request.headers.addAll(headers);
 

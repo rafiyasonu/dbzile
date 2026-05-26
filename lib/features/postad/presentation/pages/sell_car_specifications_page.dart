@@ -575,7 +575,10 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
       children: [
         _buildLabel(isRequired ? '$label*' : label),
         GestureDetector(
-          onTap: () => _showSelectBottomSheet(label, name, options),
+          onTap: () {
+            FocusScope.of(context).unfocus();
+            _showSelectBottomSheet(label, name, options);
+          },
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
             decoration: BoxDecoration(

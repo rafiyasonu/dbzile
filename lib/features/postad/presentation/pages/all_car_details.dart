@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'preview_listing_page.dart';
 
 class AllCarDetailsPage extends StatefulWidget {
   final String? categoryKey;
@@ -1555,7 +1556,19 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
       ),
       child: GestureDetector(
         onTap: () {
-          debugPrint('Post Advertisement tapped');
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => PreviewListingPage(
+                categoryKey: categoryKey,
+                selectedBrandKey: selectedBrandKey,
+                selectedModelKey: selectedModelKey,
+                staticFields: staticFields,
+                selectedValues: selectedValues,
+                carImages: carImages,
+              ),
+            ),
+          );
         },
         child: Container(
           width: double.infinity,
@@ -1577,7 +1590,7 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
           ),
           child: const Center(
             child: Text(
-              'Post Advertisement',
+              'Preview Ad',
               style: TextStyle(
                 color: Colors.white,
                 fontSize: 16,
