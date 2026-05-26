@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:dbzile/features/postad/presentation/pages/preview_listing_page.dart';
+import 'package:dbzile/features/postad/presentation/pages/all_car_details.dart';
 
 class SellCarFeaturesPage extends StatefulWidget {
   final String? categoryKey;
@@ -601,7 +601,7 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) => PreviewListingPage(
+              builder: (context) => AllCarDetailsPage(
                 categoryKey: widget.categoryKey,
                 selectedBrandKey: widget.selectedBrandKey,
                 selectedModelKey: widget.selectedModelKey,
