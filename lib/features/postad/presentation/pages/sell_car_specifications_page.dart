@@ -28,6 +28,9 @@ class SellCarSpecificationsPage extends StatefulWidget {
 class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
   String _selectedTab = 'Specifications';
 
+  // Store focus nodes in a map to have one per field
+  final Map<String, FocusNode> _focusNodes = {};
+
   final List<String> _tabs = [
     'Car Info',
     'Details',
@@ -70,52 +73,73 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
     );
   }
 
+  // Helper method to get or create a focus node for a field
+  FocusNode _getFocusNode(String fieldName) {
+    if (!_focusNodes.containsKey(fieldName)) {
+      _focusNodes[fieldName] = FocusNode();
+    }
+    return _focusNodes[fieldName]!;
+  }
+
+  // Unfocus all focus nodes
+  void _unfocusAll() {
+    for (var node in _focusNodes.values) {
+      node.unfocus();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FB),
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            _buildHeader(),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 15),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 10),
-                    _buildProgressIndicator(),
-                    const SizedBox(height: 20),
-                    _buildTabs(),
-                    const SizedBox(height: 20),
-                    const Text(
-                      'Car Specifications',
-                      style: TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w900,
-                        color: Color(0xFF2D2F3A),
+      body: GestureDetector(
+        onTap: () {
+          // Dismiss keyboard when tapping outside
+          _unfocusAll();
+        },
+        child: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              _buildHeader(),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 15),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 10),
+                      _buildProgressIndicator(),
+                      const SizedBox(height: 20),
+                      _buildTabs(),
+                      const SizedBox(height: 20),
+                      const Text(
+                        'Car Specifications',
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF2D2F3A),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Enter your car specifications for sell',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.grey.shade600,
+                      const SizedBox(height: 4),
+                      Text(
+                        'Enter your car specifications for sell',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.grey.shade600,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 10),
-                    _buildDynamicFields(),
-                    const SizedBox(height: 20),
-                  ],
+                      const SizedBox(height: 10),
+                      _buildDynamicFields(),
+                      const SizedBox(height: 20),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            _buildBottomSection(),
-          ],
+              _buildBottomSection(),
+            ],
+          ),
         ),
       ),
     );
@@ -408,6 +432,7 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
             border: Border.all(color: Colors.grey.shade200),
           ),
           child: TextFormField(
+            focusNode: _getFocusNode(name), // Use unique focus node per field
             maxLines: maxLines,
             keyboardType: keyboardType,
             textCapitalization: TextCapitalization.sentences,
@@ -442,6 +467,9 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
   }
 
   void _showSelectBottomSheet(String label, String name, List<String> options) {
+    // Unfocus all fields before showing bottom sheet
+    _unfocusAll();
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -450,6 +478,9 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (context) {
+        // Check if options are available
+        final hasOptions = options.isNotEmpty;
+
         return Container(
           height: MediaQuery.of(context).size.height * 0.6,
           child: Column(
@@ -493,62 +524,100 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
               ),
               const SizedBox(height: 12),
               Divider(height: 1, color: Colors.grey.shade200),
-              Expanded(
-                child: ListView.separated(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  itemCount: options.length,
-                  separatorBuilder: (_, __) => Divider(
-                    height: 1,
-                    indent: 20,
-                    endIndent: 20,
-                    color: Colors.grey.shade100,
-                  ),
-                  itemBuilder: (context, index) {
-                    final option = options[index];
-                    final isSelected = widget.selectedValues[name] == option;
-                    return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 4,
-                      ),
-                      title: Text(
-                        option,
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: isSelected
-                              ? FontWeight.w800
-                              : FontWeight.w600,
-                          color: isSelected
-                              ? const Color(0xFF2D2F3A)
-                              : Colors.grey.shade700,
+
+              // Show appropriate content based on whether options exist
+              if (hasOptions)
+                Expanded(
+                  child: ListView.separated(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    itemCount: options.length,
+                    separatorBuilder: (_, __) => Divider(
+                      height: 1,
+                      indent: 20,
+                      endIndent: 20,
+                      color: Colors.grey.shade100,
+                    ),
+                    itemBuilder: (context, index) {
+                      final option = options[index];
+                      final isSelected = widget.selectedValues[name] == option;
+                      return ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 4,
                         ),
-                      ),
-                      trailing: isSelected
-                          ? const Icon(
-                              Icons.check_circle,
-                              color: Colors.green,
-                              size: 20,
-                            )
-                          : Icon(
-                              Icons.radio_button_unchecked,
-                              color: Colors.grey.shade300,
-                              size: 20,
-                            ),
-                      onTap: () {
-                        setState(() {
-                          widget.selectedValues[name] = option;
-                        });
-                        Navigator.pop(context);
-                      },
-                    );
-                  },
+                        title: Text(
+                          option,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: isSelected
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                            color: isSelected
+                                ? const Color(0xFF2D2F3A)
+                                : Colors.grey.shade700,
+                          ),
+                        ),
+                        trailing: isSelected
+                            ? const Icon(
+                                Icons.check_circle,
+                                color: Colors.green,
+                                size: 20,
+                              )
+                            : Icon(
+                                Icons.radio_button_unchecked,
+                                color: Colors.grey.shade300,
+                                size: 20,
+                              ),
+                        onTap: () {
+                          setState(() {
+                            widget.selectedValues[name] = option;
+                          });
+                          Navigator.pop(context);
+                        },
+                      );
+                    },
+                  ),
+                )
+              else
+                Expanded(
+                  child: Center(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.info_outline,
+                          size: 64,
+                          color: Colors.grey.shade400,
+                        ),
+                        const SizedBox(height: 16),
+                        Text(
+                          'Options are not available',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.grey.shade600,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Please try again later',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Colors.grey.shade500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-              ),
             ],
           ),
         );
       },
-    );
+    ).then((_) {
+      // Ensure all fields remain unfocused after bottom sheet closes
+      _unfocusAll();
+    });
   }
 
   Widget _buildDynamicSelectField({
@@ -576,7 +645,8 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
         _buildLabel(isRequired ? '$label*' : label),
         GestureDetector(
           onTap: () {
-            FocusScope.of(context).unfocus();
+            // Unfocus all fields before showing bottom sheet
+            _unfocusAll();
             _showSelectBottomSheet(label, name, options);
           },
           child: Container(
@@ -788,5 +858,15 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    // Dispose all focus nodes to prevent memory leaks
+    for (var node in _focusNodes.values) {
+      node.dispose();
+    }
+    _focusNodes.clear();
+    super.dispose();
   }
 }
