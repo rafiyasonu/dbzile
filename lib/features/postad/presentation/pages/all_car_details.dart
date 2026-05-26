@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-class AllCarDetailsPage extends StatelessWidget {
+class AllCarDetailsPage extends StatefulWidget {
   final String? categoryKey;
   final String? selectedBrandKey;
   final String? selectedModelKey;
@@ -17,6 +17,18 @@ class AllCarDetailsPage extends StatelessWidget {
     required this.selectedValues,
     this.carImages,
   });
+
+  @override
+  State<AllCarDetailsPage> createState() => _AllCarDetailsPageState();
+}
+
+class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
+  String? get categoryKey => widget.categoryKey;
+  String? get selectedBrandKey => widget.selectedBrandKey;
+  String? get selectedModelKey => widget.selectedModelKey;
+  List<dynamic> get staticFields => widget.staticFields;
+  Map<String, dynamic> get selectedValues => widget.selectedValues;
+  List<dynamic>? get carImages => widget.carImages;
 
   String _getValue(List<String> keywords, {required String defaultValue}) {
     for (var field in staticFields) {
@@ -125,11 +137,11 @@ class AllCarDetailsPage extends StatelessWidget {
                     const SizedBox(height: 24),
                     _buildTabs(),
                     const SizedBox(height: 24),
-                    _buildCarInfoSection(),
+                    _buildCarInfoSection(context),
                     const SizedBox(height: 24),
-                    _buildEngineTransmissionSection(),
+                    _buildEngineTransmissionSection(context),
                     const SizedBox(height: 24),
-                    _buildFuelPerformanceSection(),
+                    _buildFuelPerformanceSection(context),
 
                     const SizedBox(height: 30),
                   ],
@@ -274,6 +286,586 @@ class AllCarDetailsPage extends StatelessWidget {
     );
   }
 
+  void _showEditBottomSheet(
+    BuildContext context, {
+    required String title,
+    required List<dynamic> fields,
+    bool includePrice = false,
+  }) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setBottomSheetState) {
+            return Padding(
+              padding: EdgeInsets.only(
+                bottom: MediaQuery.of(context).viewInsets.bottom,
+              ),
+              child: Container(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.75,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const SizedBox(height: 12),
+                    Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Colors.grey.shade300,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      child: Row(
+                        children: [
+                          Text(
+                            'Edit $title',
+                            style: const TextStyle(
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFF2D2F3A),
+                            ),
+                          ),
+                          const Spacer(),
+                          IconButton(
+                            icon: const Icon(Icons.close),
+                            onPressed: () => Navigator.pop(context),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Divider(),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (includePrice) ...[
+                              _buildBottomSheetPriceField(setBottomSheetState),
+                              const SizedBox(height: 20),
+                            ],
+                            ...fields.map((field) {
+                              if (field is! Map) return const SizedBox.shrink();
+                              final String label =
+                                  field['label']?.toString() ?? '';
+                              final String name =
+                                  field['name']?.toString() ?? '';
+                              final String type =
+                                  field['type']?.toString() ?? 'text';
+                              final List<dynamic> values =
+                                  field['values'] is List
+                                  ? field['values']
+                                  : [];
+
+                              return Padding(
+                                padding: const EdgeInsets.only(bottom: 20),
+                                child: _buildBottomSheetField(
+                                  label: label,
+                                  name: name,
+                                  type: type,
+                                  values: values,
+                                  setBottomSheetState: setBottomSheetState,
+                                ),
+                              );
+                            }).toList(),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: GestureDetector(
+                        onTap: () {
+                          // Save changes & refresh the main screen
+                          setState(() {});
+                          Navigator.pop(context);
+                        },
+                        child: Container(
+                          width: double.infinity,
+                          height: 52,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(30),
+                            gradient: const LinearGradient(
+                              colors: [Color(0xFFFF3B3B), Color(0xFFFF6B00)],
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
+                            ),
+                          ),
+                          child: const Center(
+                            child: Text(
+                              'Save Changes',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildBottomSheetPriceField(
+    void Function(void Function()) setBottomSheetState,
+  ) {
+    final priceVal = selectedValues['price']?.toString() ?? '';
+    final currencyVal = selectedValues['price_currency']?.toString() ?? '';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Price',
+          style: TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF2D2F3A),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            if (currencyVal.isNotEmpty) ...[
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 14,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFBFBFB),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.grey.shade200),
+                ),
+                child: Text(
+                  currencyVal,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF2D2F3A),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+            ],
+            Expanded(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFBFBFB),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Colors.grey.shade200),
+                ),
+                child: TextFormField(
+                  initialValue: priceVal,
+                  keyboardType: TextInputType.number,
+                  onChanged: (val) {
+                    setBottomSheetState(() {
+                      selectedValues['price'] = val;
+                    });
+                  },
+                  decoration: const InputDecoration(
+                    hintText: 'Enter Price',
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 15,
+                      vertical: 12,
+                    ),
+                    border: InputBorder.none,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildBottomSheetField({
+    required String label,
+    required String name,
+    required String type,
+    required List<dynamic> values,
+    required void Function(void Function()) setBottomSheetState,
+  }) {
+    final currentValue = selectedValues[name]?.toString() ?? '';
+    final lowercaseLabel = label.toLowerCase();
+    final lowercaseName = name.toLowerCase();
+
+    final bool isCheckbox =
+        type == 'checkbox' ||
+        lowercaseName.contains('super') ||
+        lowercaseLabel.contains('super') ||
+        lowercaseName.contains('charge') ||
+        lowercaseLabel.contains('charge');
+
+    if (isCheckbox) {
+      final bool isChecked =
+          currentValue.toLowerCase() == 'yes' ||
+          currentValue == 'true' ||
+          currentValue == '1';
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          GestureDetector(
+            onTap: () {
+              setBottomSheetState(() {
+                if (isChecked) {
+                  selectedValues[name] = 'No';
+                } else {
+                  selectedValues[name] = 'Yes';
+                }
+              });
+            },
+            child: Row(
+              children: [
+                Checkbox(
+                  value: isChecked,
+                  activeColor: Colors.green,
+                  onChanged: (bool? checked) {
+                    setBottomSheetState(() {
+                      selectedValues[name] = (checked == true) ? 'Yes' : 'No';
+                    });
+                  },
+                ),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: Color(0xFF2D2F3A),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    final bool isRadio =
+        type == 'radio' ||
+        type == 'checkbox_group' ||
+        lowercaseLabel.contains('fuel') ||
+        lowercaseName.contains('fuel') ||
+        lowercaseLabel.contains('transmission') ||
+        lowercaseName.contains('transmission') ||
+        lowercaseLabel.contains('owner') ||
+        lowercaseName.contains('owner') ||
+        lowercaseLabel.contains('posted as') ||
+        lowercaseName.contains('posted as') ||
+        lowercaseLabel.contains('posted_as') ||
+        lowercaseName.contains('posted_as') ||
+        lowercaseLabel.contains('safety') ||
+        lowercaseName.contains('safety') ||
+        lowercaseLabel.contains('interior') ||
+        lowercaseName.contains('interior') ||
+        lowercaseLabel.contains('feature') ||
+        lowercaseName.contains('feature');
+
+    if (isRadio) {
+      final List<Map<String, String>> options = [];
+      for (var val in values) {
+        String optKey = '';
+        String optDisplay = '';
+        if (val is Map) {
+          optKey =
+              val['key']?.toString() ??
+              val['value']?.toString() ??
+              val['name']?.toString() ??
+              '';
+          optDisplay =
+              val['name']?.toString() ?? val['value']?.toString() ?? '';
+          optDisplay = optDisplay.replaceAll('&amp;', '&');
+        } else {
+          optKey = val.toString();
+          optDisplay = val.toString();
+        }
+        if (optKey.isNotEmpty) {
+          options.add({'key': optKey, 'value': optDisplay});
+        }
+      }
+
+      if (options.isEmpty) {
+        if (lowercaseLabel.contains('fuel') || lowercaseName.contains('fuel')) {
+          options.addAll([
+            {'key': 'Petrol', 'value': 'Petrol'},
+            {'key': 'Diesel', 'value': 'Diesel'},
+            {'key': 'CNG', 'value': 'CNG'},
+            {'key': 'Electric', 'value': 'Electric'},
+            {'key': 'Hybrid', 'value': 'Hybrid'},
+          ]);
+        } else if (lowercaseLabel.contains('transmission') ||
+            lowercaseName.contains('transmission')) {
+          options.addAll([
+            {'key': 'Manual', 'value': 'Manual'},
+            {'key': 'Automatic', 'value': 'Automatic'},
+          ]);
+        } else if (lowercaseLabel.contains('owner') ||
+            lowercaseName.contains('owner')) {
+          options.addAll([
+            {'key': '1st', 'value': '1st'},
+            {'key': '2nd', 'value': '2nd'},
+            {'key': '3rd', 'value': '3rd'},
+            {'key': '4th', 'value': '4th'},
+            {'key': '4+', 'value': '4+'},
+          ]);
+        } else if (lowercaseLabel.contains('posted') ||
+            lowercaseName.contains('posted')) {
+          options.addAll([
+            {'key': 'Individual', 'value': 'Individual'},
+            {'key': 'Dealer', 'value': 'Dealer'},
+          ]);
+        }
+      }
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF2D2F3A),
+            ),
+          ),
+          const SizedBox(height: 10),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: Row(
+              children: options.map<Widget>((opt) {
+                final optKey = opt['key']!;
+                final optDisplay = opt['value']!;
+                final isSelected = currentValue == optKey;
+
+                return GestureDetector(
+                  onTap: () {
+                    setBottomSheetState(() {
+                      selectedValues[name] = optKey;
+                    });
+                  },
+                  child: Container(
+                    margin: const EdgeInsets.only(right: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? Colors.white
+                          : const Color(0xFFFBFBFB),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: isSelected
+                            ? const Color(0xFFFF4B2B)
+                            : Colors.grey.shade200,
+                        width: isSelected ? 1.5 : 1.0,
+                      ),
+                    ),
+                    child: Text(
+                      optDisplay,
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: isSelected
+                            ? const Color(0xFFFF4B2B)
+                            : Colors.grey.shade600,
+                      ),
+                    ),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+        ],
+      );
+    }
+
+    if (type == 'select') {
+      final List<String> options = values
+          .map((val) {
+            if (val is Map) {
+              return val['name']?.toString() ?? val['value']?.toString() ?? '';
+            }
+            return val.toString();
+          })
+          .where((s) => s.isNotEmpty)
+          .toList();
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF2D2F3A),
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 15),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFBFBFB),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: Colors.grey.shade200),
+            ),
+            child: DropdownButtonHideUnderline(
+              child: DropdownButtonFormField<String>(
+                value: options.contains(currentValue) ? currentValue : null,
+                hint: Text(
+                  'Select $label',
+                  style: TextStyle(
+                    color: Colors.grey.shade400,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
+                icon: Icon(
+                  Icons.keyboard_arrow_down,
+                  color: Colors.grey.shade600,
+                ),
+                items: options.map((option) {
+                  return DropdownMenuItem<String>(
+                    value: option,
+                    child: Text(
+                      option,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        color: Color(0xFF2D2F3A),
+                      ),
+                    ),
+                  );
+                }).toList(),
+                onChanged: (val) {
+                  setBottomSheetState(() {
+                    selectedValues[name] = val ?? '';
+                  });
+                },
+                decoration: const InputDecoration(
+                  border: InputBorder.none,
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF2D2F3A),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFFFBFBFB),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(color: Colors.grey.shade200),
+          ),
+          child: TextFormField(
+            initialValue: currentValue,
+            keyboardType:
+                (name.toLowerCase().contains('km') ||
+                    name.toLowerCase().contains('price'))
+                ? TextInputType.number
+                : TextInputType.text,
+            onChanged: (val) {
+              setBottomSheetState(() {
+                selectedValues[name] = val;
+              });
+            },
+            decoration: InputDecoration(
+              hintText: 'Enter $label',
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 15,
+                vertical: 12,
+              ),
+              border: InputBorder.none,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  IconData _getIconForField(String name, String label) {
+    final n = name.toLowerCase();
+    final l = label.toLowerCase();
+
+    if (n.contains('price')) return Icons.attach_money;
+    if (n.contains('km') ||
+        l.contains('km') ||
+        n.contains('mile') ||
+        l.contains('mile'))
+      return Icons.speed;
+    if (n.contains('year') ||
+        l.contains('year') ||
+        n.contains('reg') ||
+        l.contains('reg'))
+      return Icons.calendar_today;
+    if (n.contains('owner') || l.contains('owner')) return Icons.people_outline;
+    if (n.contains('fuel') || l.contains('fuel'))
+      return Icons.local_gas_station;
+    if (n.contains('transmission') ||
+        l.contains('transmission') ||
+        n.contains('gear') ||
+        l.contains('gear'))
+      return Icons.settings;
+    if (n.contains('color') || l.contains('color')) return Icons.color_lens;
+    if (n.contains('engine') ||
+        l.contains('engine') ||
+        n.contains('cc') ||
+        l.contains('cc'))
+      return Icons.bolt;
+    if (n.contains('phone') ||
+        l.contains('phone') ||
+        n.contains('mobile') ||
+        l.contains('mobile') ||
+        n.contains('whatsapp') ||
+        l.contains('whatsapp'))
+      return Icons.phone;
+    if (n.contains('location') ||
+        l.contains('location') ||
+        n.contains('city') ||
+        l.contains('city') ||
+        n.contains('address') ||
+        l.contains('address'))
+      return Icons.location_on;
+
+    return Icons.drive_eta;
+  }
+
   Widget _buildDetailItem({
     required IconData icon,
     required String label,
@@ -322,7 +914,7 @@ class AllCarDetailsPage extends StatelessWidget {
     );
   }
 
-  Widget _buildCarInfoSection() {
+  Widget _buildCarInfoSection(BuildContext context) {
     final detailsFields = staticFields.where((field) {
       if (field is! Map) return false;
       final mapField = Map<String, dynamic>.from(field);
@@ -362,7 +954,7 @@ class AllCarDetailsPage extends StatelessWidget {
 
       items.add(
         _buildDetailItem(
-          icon: Icons.info_outline,
+          icon: _getIconForField(name, label),
           label: label,
           value: displayVal,
         ),
@@ -416,6 +1008,20 @@ class AllCarDetailsPage extends StatelessWidget {
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF1A1C2B),
+                  ),
+                ),
+                const Spacer(),
+                GestureDetector(
+                  onTap: () => _showEditBottomSheet(
+                    context,
+                    title: 'Basic Details',
+                    fields: detailsFields,
+                    includePrice: true,
+                  ),
+                  child: const Icon(
+                    Icons.edit_outlined,
+                    size: 18,
+                    color: Color(0xFFFF4B2B),
                   ),
                 ),
               ],
@@ -479,158 +1085,292 @@ class AllCarDetailsPage extends StatelessWidget {
     );
   }
 
-  Widget _buildEngineTransmissionSection() {
+  Widget _buildEngineTransmissionSection(BuildContext context) {
+    final specFields = staticFields.where((field) {
+      if (field is! Map) return false;
+      final mapField = Map<String, dynamic>.from(field);
+
+      final label = (mapField['label']?.toString() ?? '')
+          .toLowerCase()
+          .replaceAll(RegExp(r'[^a-z0-9]'), '');
+      final name = (mapField['name']?.toString() ?? '')
+          .toLowerCase()
+          .replaceAll(RegExp(r'[^a-z0-9]'), '');
+
+      final List<String> specKeywords = [
+        'gearbox',
+        'acceleration',
+        'supercharge',
+        'supericharge',
+        'supercharger',
+        'superi',
+        'super',
+        'steeringcolumn',
+        'length',
+        'height',
+        'seatingcapacity',
+        'width',
+        'groundclearanceunladen',
+        'noofdoors',
+        'wheelsizerear',
+        'fueltankcapacity',
+      ];
+
+      return specKeywords.any(
+        (keyword) => label.contains(keyword) || name.contains(keyword),
+      );
+    }).toList();
+
+    final List<Widget> items = [];
+
+    for (var field in specFields) {
+      if (field is! Map) continue;
+      final String label = field['label']?.toString() ?? '';
+      final String name = field['name']?.toString() ?? '';
+      final val = selectedValues[name]?.toString() ?? '';
+
+      if (val.trim().isNotEmpty) {
+        items.add(
+          _buildDetailItem(
+            icon: _getIconForField(name, label),
+            label: label,
+            value: val,
+          ),
+        );
+      }
+    }
+
+    if (items.isEmpty) {
+      // Fallback
+      items.add(
+        _buildDetailItem(
+          icon: Icons.bolt,
+          label: 'Engine',
+          value: _getValue(['engine', 'cc'], defaultValue: '999cc'),
+        ),
+      );
+      items.add(
+        _buildDetailItem(
+          icon: Icons.offline_bolt,
+          label: 'Max Power',
+          value: _getValue(['power', 'bhp'], defaultValue: '67 bhp @ 5500 rpm'),
+        ),
+      );
+    }
+
+    final List<Widget> rows = [];
+    for (int i = 0; i < items.length; i += 2) {
+      final isLastSingle = (i + 1) == items.length;
+      rows.add(
+        Row(
+          children: [
+            Expanded(child: items[i]),
+            const SizedBox(width: 16),
+            Expanded(
+              child: isLastSingle ? const SizedBox.shrink() : items[i + 1],
+            ),
+          ],
+        ),
+      );
+      if (i + 2 < items.length) {
+        rows.add(const SizedBox(height: 16));
+      }
+    }
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.grey.shade100),
       ),
-      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Engine & Transmission',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: Colors.grey.shade700,
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Container(
+                  width: 4,
+                  height: 20,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFF4B2B),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                const Text(
+                  'Specifications',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF1A1C2B),
+                  ),
+                ),
+                const Spacer(),
+                GestureDetector(
+                  onTap: () => _showEditBottomSheet(
+                    context,
+                    title: 'Specifications',
+                    fields: specFields,
+                  ),
+                  child: const Icon(
+                    Icons.edit_outlined,
+                    size: 18,
+                    color: Color(0xFFFF4B2B),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Engine',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.grey.shade500,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _getValue(['engine', 'cc'], defaultValue: '999cc'),
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF1A1C2B),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Max Power',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.grey.shade500,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _getValue([
-                        'power',
-                        'bhp',
-                      ], defaultValue: '67 bhp @ 5500 rpm'),
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF1A1C2B),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          const Divider(height: 1, color: Color(0xFFF0F0F0)),
+          const SizedBox(height: 5),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: rows,
+            ),
           ),
+          const SizedBox(height: 10),
         ],
       ),
     );
   }
 
-  Widget _buildFuelPerformanceSection() {
+  Widget _buildFuelPerformanceSection(BuildContext context) {
+    final featuresFields = staticFields.where((field) {
+      if (field is! Map) return false;
+      final mapField = Map<String, dynamic>.from(field);
+
+      final label = (mapField['label']?.toString() ?? '')
+          .toLowerCase()
+          .replaceAll(RegExp(r'[^a-z0-9]'), '');
+      final name = (mapField['name']?.toString() ?? '')
+          .toLowerCase()
+          .replaceAll(RegExp(r'[^a-z0-9]'), '');
+
+      final List<String> featureKeywords = ['safety', 'interior'];
+
+      return featureKeywords.any(
+        (keyword) => label.contains(keyword) || name.contains(keyword),
+      );
+    }).toList();
+
+    final List<Widget> items = [];
+
+    for (var field in featuresFields) {
+      if (field is! Map) continue;
+      final String label = field['label']?.toString() ?? '';
+      final String name = field['name']?.toString() ?? '';
+      final val = selectedValues[name]?.toString() ?? '';
+
+      if (val.trim().isNotEmpty) {
+        items.add(
+          _buildDetailItem(
+            icon: _getIconForField(name, label),
+            label: label,
+            value: val,
+          ),
+        );
+      }
+    }
+
+    final bool hasFeatures = items.isNotEmpty;
+
+    if (items.isEmpty) {
+      // Fallback to Fuel Type and Mileage
+      items.add(
+        _buildDetailItem(
+          icon: Icons.local_gas_station,
+          label: 'Fuel Type',
+          value: _getValue(['fuel'], defaultValue: 'Petrol'),
+        ),
+      );
+      items.add(
+        _buildDetailItem(
+          icon: Icons.speed,
+          label: 'Mileage',
+          value: _getValue(['mileage', 'kmpl'], defaultValue: '19 kmpl'),
+        ),
+      );
+    }
+
+    final List<Widget> rows = [];
+    for (int i = 0; i < items.length; i += 2) {
+      final isLastSingle = (i + 1) == items.length;
+      rows.add(
+        Row(
+          children: [
+            Expanded(child: items[i]),
+            const SizedBox(width: 16),
+            Expanded(
+              child: isLastSingle ? const SizedBox.shrink() : items[i + 1],
+            ),
+          ],
+        ),
+      );
+      if (i + 2 < items.length) {
+        rows.add(const SizedBox(height: 16));
+      }
+    }
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: Colors.grey.shade100),
       ),
-      padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Fuel & Performance',
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: Colors.grey.shade700,
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                Container(
+                  width: 4,
+                  height: 20,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFF4B2B),
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  hasFeatures ? 'Features' : 'Fuel & Performance',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF1A1C2B),
+                  ),
+                ),
+                const Spacer(),
+                GestureDetector(
+                  onTap: () => _showEditBottomSheet(
+                    context,
+                    title: 'Features',
+                    fields: featuresFields,
+                  ),
+                  child: const Icon(
+                    Icons.edit_outlined,
+                    size: 18,
+                    color: Color(0xFFFF4B2B),
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Fuel Type',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.grey.shade500,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _getValue(['fuel'], defaultValue: 'Petrol'),
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF1A1C2B),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Mileage',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: Colors.grey.shade500,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _getValue(['mileage', 'kmpl'], defaultValue: '19 kmpl'),
-                      style: const TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF1A1C2B),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          const Divider(height: 1, color: Color(0xFFF0F0F0)),
+          const SizedBox(height: 5),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: rows,
+            ),
           ),
+          const SizedBox(height: 10),
         ],
       ),
     );
