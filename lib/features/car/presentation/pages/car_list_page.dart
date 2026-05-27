@@ -157,7 +157,7 @@ class _CarListPageState extends State<CarListPage> {
     if (project['price'] != null) {
       final priceValue = double.tryParse(project['price'].toString()) ?? 0;
       final currency = project['price_currency'] ?? 'AED';
-      price = '$currency ${_formatPrice(priceValue)}';
+      price = '${_formatPrice(priceValue)} $currency';
     }
 
     String location = project['location_locality'] ?? '';
@@ -174,7 +174,6 @@ class _CarListPageState extends State<CarListPage> {
       imageUrl = images[0]['image_url'];
     }
 
-    // Get brand and model from category fields
     String brand = project['category_subchild_name'] ?? '';
     String model = project['category_sub_subchild_name'] ?? '';
 
@@ -214,7 +213,7 @@ class _CarListPageState extends State<CarListPage> {
     } else if (price >= 1000) {
       return '${(price / 1000).toStringAsFixed(2)} K';
     }
-    return price.toStringAsFixed(0);
+    return price.toStringAsFixed(2);
   }
 
   void _toggleCompare(Map<String, dynamic> car, bool isSelected) {
@@ -235,102 +234,126 @@ class _CarListPageState extends State<CarListPage> {
       backgroundColor: const Color(0xFFF8F9FB),
       body: Stack(
         children: [
-          RefreshIndicator(
-            onRefresh: () async {
-              _currentPage = 1;
-              _hasMore = true;
-              await _fetchCarList();
-            },
-            child: SingleChildScrollView(
-              controller: _scrollController,
-              physics: const AlwaysScrollableScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const ListHeader(),
-                  const FilterBar(),
-                  const SizedBox(height: 0),
-
-                  if (_isLoading && _carList.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 50),
-                      child: Center(child: CircularProgressIndicator()),
-                    ),
-
-                  if (_errorMessage != null && _carList.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 50),
-                      child: Center(
-                        child: Column(
-                          children: [
-                            Icon(
-                              Icons.error_outline,
-                              size: 64,
-                              color: Colors.grey.shade400,
+          Column(
+            children: [
+              // Sticky Header Section
+              const ListHeader(),
+              // Sticky Filter Bar Section
+              const FilterBar(),
+              // Scrollable Car List Section
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: () async {
+                    _currentPage = 1;
+                    _hasMore = true;
+                    await _fetchCarList();
+                  },
+                  child: CustomScrollView(
+                    controller: _scrollController,
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      if (_isLoading && _carList.isEmpty)
+                        const SliverFillRemaining(
+                          child: Center(
+                            child: CircularProgressIndicator(
+                              color: Colors.orange,
                             ),
-                            const SizedBox(height: 16),
-                            Text(
-                              _errorMessage!,
-                              style: TextStyle(
-                                color: Colors.grey.shade600,
-                                fontSize: 16,
-                              ),
-                              textAlign: TextAlign.center,
-                            ),
-                            const SizedBox(height: 16),
-                            ElevatedButton(
-                              onPressed: () {
-                                _currentPage = 1;
-                                _fetchCarList();
-                              },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFFFF3B3B),
-                              ),
-                              child: const Text('Retry'),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-
-                  if (!_isLoading || _carList.isNotEmpty)
-                    ..._carList.map(
-                      (car) => CarListCard(
-                        key: ValueKey(car['id']),
-                        carData: car,
-                        isSelected: _selectedCars.any(
-                          (c) => c['id'] == car['id'],
-                        ),
-                        onCompareChanged: (selected) =>
-                            _toggleCompare(car, selected),
-                      ),
-                    ),
-
-                  if (_isLoadingMore)
-                    const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 20),
-                      child: Center(child: CircularProgressIndicator()),
-                    ),
-
-                  if (!_hasMore && _carList.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 20),
-                      child: Center(
-                        child: Text(
-                          'No more cars to load',
-                          style: TextStyle(
-                            color: Colors.grey.shade500,
-                            fontSize: 14,
                           ),
                         ),
-                      ),
-                    ),
 
-                  // const BrandSection(),
-                  const SizedBox(height: 50),
-                ],
+                      if (_errorMessage != null && _carList.isEmpty)
+                        SliverFillRemaining(
+                          child: Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.error_outline,
+                                  size: 64,
+                                  color: Colors.grey.shade400,
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  _errorMessage!,
+                                  style: TextStyle(
+                                    color: Colors.grey.shade600,
+                                    fontSize: 16,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: 16),
+                                ElevatedButton(
+                                  onPressed: () {
+                                    _currentPage = 1;
+                                    _fetchCarList();
+                                  },
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: const Color(0xFFFF3B3B),
+                                  ),
+                                  child: const Text('Retry'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+
+                      if (!_isLoading || _carList.isNotEmpty)
+                        SliverList(
+                          delegate: SliverChildBuilderDelegate(
+                            (context, index) {
+                              if (index < _carList.length) {
+                                final car = _carList[index];
+                                return CarListCard(
+                                  key: ValueKey(car['id']),
+                                  carData: car,
+                                  isSelected: _selectedCars.any(
+                                    (c) => c['id'] == car['id'],
+                                  ),
+                                  onCompareChanged: (selected) =>
+                                      _toggleCompare(car, selected),
+                                );
+                              } else if (_isLoadingMore) {
+                                return const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 20),
+                                  child: Center(
+                                    child: CircularProgressIndicator(
+                                      color: Colors.orange,
+                                    ),
+                                  ),
+                                );
+                              } else if (!_hasMore && _carList.isNotEmpty) {
+                                return Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 20,
+                                  ),
+                                  child: Center(
+                                    child: Text(
+                                      'No more cars to load',
+                                      style: TextStyle(
+                                        color: Colors.grey.shade500,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              }
+                              return const SizedBox.shrink();
+                            },
+                            childCount:
+                                _carList.length +
+                                (_isLoadingMore ||
+                                        (!_hasMore && _carList.isNotEmpty)
+                                    ? 1
+                                    : 0),
+                          ),
+                        ),
+
+                      const SliverToBoxAdapter(child: SizedBox(height: 50)),
+                    ],
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
           if (_selectedCars.isNotEmpty)
             Positioned(
@@ -394,11 +417,7 @@ class _CarListPageState extends State<CarListPage> {
             onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => ComparePage(
-                    // selectedCars: _selectedCars
-                  ),
-                ),
+                MaterialPageRoute(builder: (context) => const ComparePage()),
               );
             },
             child: Container(
@@ -444,6 +463,18 @@ class CarListCard extends StatefulWidget {
 }
 
 class _CarListCardState extends State<CarListCard> {
+  String _extractPriceValue(String price) {
+    final parts = price.split(' ');
+    if (parts.isEmpty) return price;
+    return parts.sublist(0, parts.length - 1).join(' ');
+  }
+
+  String _extractCurrency(String price) {
+    final parts = price.split(' ');
+    if (parts.isEmpty) return '';
+    return parts.last;
+  }
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -452,9 +483,7 @@ class _CarListCardState extends State<CarListCard> {
           context,
           PageRouteBuilder(
             pageBuilder: (context, animation, secondaryAnimation) =>
-                CarDetailsPage(
-                  // carData: widget.carData,
-                ),
+                const CarDetailsPage(),
             transitionsBuilder:
                 (context, animation, secondaryAnimation, child) {
                   const begin = Offset(1.0, 0.0);
@@ -523,7 +552,9 @@ class _CarListCardState extends State<CarListCard> {
                               width: double.infinity,
                               color: Colors.grey.shade200,
                               child: const Center(
-                                child: CircularProgressIndicator(),
+                                child: CircularProgressIndicator(
+                                  color: Colors.orange,
+                                ),
                               ),
                             );
                           },
@@ -644,13 +675,27 @@ class _CarListCardState extends State<CarListCard> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Text(
-                    widget.carData['price'],
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF2D2F3A),
-                    ),
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        _extractPriceValue(widget.carData['price']),
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w900,
+                          color: Color(0xFF2D2F3A),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        _extractCurrency(widget.carData['price']),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.grey.shade600,
+                        ),
+                      ),
+                    ],
                   ),
                   const SizedBox(height: 12),
                   const Divider(height: 1, color: Color(0xFFF2F2F2)),
@@ -728,9 +773,7 @@ class _CarListCardState extends State<CarListCard> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => ContactSellerPage(
-                                  // carData: widget.carData,
-                                ),
+                                builder: (context) => const ContactSellerPage(),
                               ),
                             );
                           },
@@ -764,9 +807,7 @@ class _CarListCardState extends State<CarListCard> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => BookTestDrivePage(
-                                  // carData: widget.carData,
-                                ),
+                                builder: (context) => const BookTestDrivePage(),
                               ),
                             );
                           },
@@ -819,8 +860,8 @@ class ListHeader extends StatelessWidget {
           end: Alignment.bottomRight,
         ),
         borderRadius: const BorderRadius.only(
-          bottomLeft: Radius.circular(20),
-          bottomRight: Radius.circular(20),
+          bottomLeft: Radius.circular(15),
+          bottomRight: Radius.circular(15),
         ),
       ),
       child: Column(
@@ -933,117 +974,120 @@ class FilterBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 20),
-      child: Row(
-        children: [
-          _buildFilterChip(
-            context,
-            'Filter',
-            Icons.tune,
-            hasIcon: true,
-            onTap: () {
-              Navigator.push(
-                context,
-                PageRouteBuilder(
-                  pageBuilder: (context, animation, secondaryAnimation) =>
-                      const FilterPage(),
-                  transitionsBuilder:
-                      (context, animation, secondaryAnimation, child) {
-                        const begin = Offset(0.0, 1.0);
-                        const end = Offset.zero;
-                        const curve = Curves.easeOutCubic;
-                        var tween = Tween(
-                          begin: begin,
-                          end: end,
-                        ).chain(CurveTween(curve: curve));
-                        return SlideTransition(
-                          position: animation.drive(tween),
-                          child: child,
-                        );
-                      },
-                  transitionDuration: const Duration(milliseconds: 400),
-                ),
-              );
-            },
-          ),
-          const SizedBox(width: 10),
-          _buildFilterChip(
-            context,
-            'Sort',
-            Icons.sort,
-            hasIcon: true,
-            onTap: () {
-              showModalBottomSheet(
-                context: context,
-                isScrollControlled: true,
-                backgroundColor: Colors.transparent,
-                builder: (context) => const SortBottomSheet(),
-              );
-            },
-          ),
-          const SizedBox(width: 10),
-          _buildFilterChip(
-            context,
-            'Budget',
-            Icons.keyboard_arrow_down,
-            onTap: () {
-              Navigator.push(
-                context,
-                PageRouteBuilder(
-                  pageBuilder: (context, animation, secondaryAnimation) =>
-                      const FilterPage(initialCategoryIndex: 0),
-                  transitionsBuilder:
-                      (context, animation, secondaryAnimation, child) {
-                        const begin = Offset(0.0, 1.0);
-                        const end = Offset.zero;
-                        const curve = Curves.easeOutCubic;
-                        var tween = Tween(
-                          begin: begin,
-                          end: end,
-                        ).chain(CurveTween(curve: curve));
-                        return SlideTransition(
-                          position: animation.drive(tween),
-                          child: child,
-                        );
-                      },
-                  transitionDuration: const Duration(milliseconds: 400),
-                ),
-              );
-            },
-          ),
-          const SizedBox(width: 10),
-          _buildFilterChip(
-            context,
-            'Brand & Model',
-            Icons.keyboard_arrow_down,
-            onTap: () {
-              Navigator.push(
-                context,
-                PageRouteBuilder(
-                  pageBuilder: (context, animation, secondaryAnimation) =>
-                      const FilterPage(initialCategoryIndex: 1),
-                  transitionsBuilder:
-                      (context, animation, secondaryAnimation, child) {
-                        const begin = Offset(0.0, 1.0);
-                        const end = Offset.zero;
-                        const curve = Curves.easeOutCubic;
-                        var tween = Tween(
-                          begin: begin,
-                          end: end,
-                        ).chain(CurveTween(curve: curve));
-                        return SlideTransition(
-                          position: animation.drive(tween),
-                          child: child,
-                        );
-                      },
-                  transitionDuration: const Duration(milliseconds: 400),
-                ),
-              );
-            },
-          ),
-        ],
+    return Container(
+      color: const Color(0xFFF8F9FB),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 20),
+        child: Row(
+          children: [
+            _buildFilterChip(
+              context,
+              'Filter',
+              Icons.tune,
+              hasIcon: true,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  PageRouteBuilder(
+                    pageBuilder: (context, animation, secondaryAnimation) =>
+                        const FilterPage(),
+                    transitionsBuilder:
+                        (context, animation, secondaryAnimation, child) {
+                          const begin = Offset(0.0, 1.0);
+                          const end = Offset.zero;
+                          const curve = Curves.easeOutCubic;
+                          var tween = Tween(
+                            begin: begin,
+                            end: end,
+                          ).chain(CurveTween(curve: curve));
+                          return SlideTransition(
+                            position: animation.drive(tween),
+                            child: child,
+                          );
+                        },
+                    transitionDuration: const Duration(milliseconds: 400),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(width: 10),
+            _buildFilterChip(
+              context,
+              'Sort',
+              Icons.sort,
+              hasIcon: true,
+              onTap: () {
+                showModalBottomSheet(
+                  context: context,
+                  isScrollControlled: true,
+                  backgroundColor: Colors.transparent,
+                  builder: (context) => const SortBottomSheet(),
+                );
+              },
+            ),
+            const SizedBox(width: 10),
+            _buildFilterChip(
+              context,
+              'Budget',
+              Icons.keyboard_arrow_down,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  PageRouteBuilder(
+                    pageBuilder: (context, animation, secondaryAnimation) =>
+                        const FilterPage(initialCategoryIndex: 0),
+                    transitionsBuilder:
+                        (context, animation, secondaryAnimation, child) {
+                          const begin = Offset(0.0, 1.0);
+                          const end = Offset.zero;
+                          const curve = Curves.easeOutCubic;
+                          var tween = Tween(
+                            begin: begin,
+                            end: end,
+                          ).chain(CurveTween(curve: curve));
+                          return SlideTransition(
+                            position: animation.drive(tween),
+                            child: child,
+                          );
+                        },
+                    transitionDuration: const Duration(milliseconds: 400),
+                  ),
+                );
+              },
+            ),
+            const SizedBox(width: 10),
+            _buildFilterChip(
+              context,
+              'Brand & Model',
+              Icons.keyboard_arrow_down,
+              onTap: () {
+                Navigator.push(
+                  context,
+                  PageRouteBuilder(
+                    pageBuilder: (context, animation, secondaryAnimation) =>
+                        const FilterPage(initialCategoryIndex: 1),
+                    transitionsBuilder:
+                        (context, animation, secondaryAnimation, child) {
+                          const begin = Offset(0.0, 1.0);
+                          const end = Offset.zero;
+                          const curve = Curves.easeOutCubic;
+                          var tween = Tween(
+                            begin: begin,
+                            end: end,
+                          ).chain(CurveTween(curve: curve));
+                          return SlideTransition(
+                            position: animation.drive(tween),
+                            child: child,
+                          );
+                        },
+                    transitionDuration: const Duration(milliseconds: 400),
+                  ),
+                );
+              },
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1104,68 +1148,6 @@ class FilterBar extends StatelessWidget {
     );
   }
 }
-
-// class BrandSection extends StatelessWidget {
-//   const BrandSection({super.key});
-
-//   @override
-//   Widget build(BuildContext context) {
-//     return Container(
-//       width: double.infinity,
-//       margin: const EdgeInsets.symmetric(vertical: 20),
-//       decoration: BoxDecoration(
-//         gradient: const LinearGradient(
-//           colors: [Color(0xFF991C22), Color(0xFFFF2E39)],
-//           stops: [0, 1],
-//           begin: Alignment.topLeft,
-//           end: Alignment.bottomRight,
-//         ),
-//       ),
-//       child: Column(
-//         crossAxisAlignment: CrossAxisAlignment.start,
-//         children: [
-//           const Padding(
-//             padding: EdgeInsets.all(15),
-//             child: Text(
-//               'Filter by Brands',
-//               style: TextStyle(
-//                 color: Colors.white,
-//                 fontSize: 16,
-//                 fontWeight: FontWeight.w900,
-//               ),
-//             ),
-//           ),
-//           SingleChildScrollView(
-//             scrollDirection: Axis.horizontal,
-//             padding: const EdgeInsets.only(left: 15, bottom: 20),
-//             child: Row(
-//               children: [
-//                 _buildBrandCard('assets/images/Maruti Suzuki.png'),
-//                 _buildBrandCard('assets/images/hyundai.png'),
-//                 _buildBrandCard('assets/images/tata.png'),
-//                 _buildBrandCard('assets/images/honda.png'),
-//               ],
-//             ),
-//           ),
-//         ],
-//       ),
-//     );
-//   }
-
-//   Widget _buildBrandCard(String image) {
-//     return Container(
-//       width: 100,
-//       height: 70,
-//       margin: const EdgeInsets.only(right: 12),
-//       decoration: BoxDecoration(
-//         color: Colors.white,
-//         borderRadius: BorderRadius.circular(12),
-//       ),
-//       padding: const EdgeInsets.all(10),
-//       child: Image.asset(image, fit: BoxFit.contain),
-//     );
-//   }
-// }
 
 class SortBottomSheet extends StatefulWidget {
   const SortBottomSheet({super.key});
