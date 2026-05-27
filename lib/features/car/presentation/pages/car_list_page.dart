@@ -662,6 +662,19 @@ class _CarListCardState extends State<CarListCard> {
     );
   }
 
+  void _showReportBottomSheet() {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => ReportBottomSheet(
+        carId: widget.carData['id'].toString(),
+        carTitle: widget.carData['title'],
+        memberId: widget.carData['memberId'] ?? '',
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
@@ -784,6 +797,33 @@ class _CarListCardState extends State<CarListCard> {
                               color: Colors.red,
                               size: 20,
                             ),
+                    ),
+                  ),
+                ),
+                // Report Icon - Added here
+                Positioned(
+                  bottom: 80,
+                  right: 12,
+                  child: GestureDetector(
+                    onTap: _showReportBottomSheet,
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.1),
+                            blurRadius: 4,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: const Icon(
+                        Icons.bug_report,
+                        color: Colors.red,
+                        size: 18,
+                      ),
                     ),
                   ),
                 ),
@@ -1038,6 +1078,364 @@ class _CarListCardState extends State<CarListCard> {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+// Report Bottom Sheet Widget
+class ReportBottomSheet extends StatefulWidget {
+  final String carId;
+  final String carTitle;
+  final String memberId;
+
+  const ReportBottomSheet({
+    super.key,
+    required this.carId,
+    required this.carTitle,
+    required this.memberId,
+  });
+
+  @override
+  State<ReportBottomSheet> createState() => _ReportBottomSheetState();
+}
+
+class _ReportBottomSheetState extends State<ReportBottomSheet> {
+  final List<String> _reportReasons = [
+    'Misleading Information',
+    'Fraud / Scam',
+    'Already Sold',
+    'Wrong Price',
+    'Duplicate Listing',
+    'Inappropriate Content',
+    'Spam',
+    'Other',
+  ];
+
+  String? _selectedReason;
+  final TextEditingController _descriptionController = TextEditingController();
+  bool _isSubmitting = false;
+  final AuthUser _authUser = AuthUser();
+
+  @override
+  void dispose() {
+    _descriptionController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submitReport() async {
+    if (_selectedReason == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please select a reason'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    if (_descriptionController.text.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Please provide a description'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      _isSubmitting = true;
+    });
+
+    try {
+      // Get member_id if user is logged in
+      final memberData = await _authUser.getMemberData();
+      final memberId = memberData?['member_id']?.toString() ?? '';
+
+      // Prepare request data
+      final requestData = {
+        "project_id": widget.carId,
+        "reason": _selectedReason,
+        "description": _descriptionController.text.trim(),
+        "reported_member_id": widget.memberId,
+        "car_title": widget.carTitle,
+      };
+
+      Map<String, dynamic> extraQuery = {};
+      if (memberId.isNotEmpty) {
+        extraQuery['member_id'] = memberId;
+      }
+
+      print("📤 Submitting report - Car ID: ${widget.carId}");
+      print("📤 Request Data: $requestData");
+
+      // Call API - update the API endpoint as per your backend
+      final response = await _authUser.callApi(
+        method: "POST",
+        api: "report_ad/", // Update this to your actual API endpoint
+        data: requestData,
+        extraQuery: extraQuery,
+        requireAuth: false,
+      );
+
+      if (response != null && response['status'] == 1) {
+        // Success
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Report submitted successfully'),
+              backgroundColor: Colors.green,
+            ),
+          );
+          Navigator.pop(context); // Close the bottom sheet
+        }
+      } else {
+        // Error
+        final errorMsg = response?['message'] ?? 'Failed to submit report';
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(errorMsg), backgroundColor: Colors.red),
+          );
+        }
+      }
+    } catch (e) {
+      print("❌ Report submission error: $e");
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Network error: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(20),
+          topRight: Radius.circular(20),
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Drag handle
+          Container(
+            margin: const EdgeInsets.only(top: 12),
+            width: 40,
+            height: 4,
+            decoration: BoxDecoration(
+              color: Colors.grey.shade300,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          // Header
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 16, 20, 16),
+            child: Row(
+              children: [
+                Icon(Icons.bug_report, color: Colors.red, size: 24),
+                SizedBox(width: 4),
+                Text(
+                  'Report Listing',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF2D2F3A),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          // Car info
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade50,
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.grey.shade200),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      widget.carTitle,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF2D2F3A),
+                      ),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade200,
+                      borderRadius: BorderRadius.circular(4),
+                    ),
+                    child: Text(
+                      'ID: ${widget.carId}',
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: Colors.grey.shade600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+          // Reason Dropdown
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Reason for reporting',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF2D2F3A),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  decoration: BoxDecoration(
+                    border: Border.all(color: Colors.grey.shade300),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: _selectedReason,
+                      hint: const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 12),
+                        child: Text(
+                          'Select a reason',
+                          style: TextStyle(color: Colors.grey),
+                        ),
+                      ),
+                      isExpanded: true,
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      items: _reportReasons.map((reason) {
+                        return DropdownMenuItem(
+                          value: reason,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            child: Text(reason),
+                          ),
+                        );
+                      }).toList(),
+                      onChanged: (value) {
+                        setState(() {
+                          _selectedReason = value;
+                        });
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
+          // Description Field
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Description',
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF2D2F3A),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Container(
+                  decoration: BoxDecoration(
+                    border: Border.all(color: Colors.grey.shade300),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: TextFormField(
+                    controller: _descriptionController,
+                    maxLines: 4,
+                    decoration: const InputDecoration(
+                      hintText:
+                          'Please provide detailed information about your concern...',
+                      hintStyle: TextStyle(color: Colors.grey),
+                      border: InputBorder.none,
+                      contentPadding: EdgeInsets.all(12),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 24),
+          // Submit Button
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 30),
+            child: GestureDetector(
+              onTap: _isSubmitting ? null : _submitReport,
+              child: Container(
+                height: 50,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(12),
+                  gradient: _isSubmitting
+                      ? null
+                      : const LinearGradient(
+                          colors: [Color(0xFFFF3B3B), Color(0xFFFF6B00)],
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                        ),
+                  color: _isSubmitting ? Colors.grey : null,
+                ),
+                child: Center(
+                  child: _isSubmitting
+                      ? const SizedBox(
+                          width: 24,
+                          height: 24,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Text(
+                          'Submit Report',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
