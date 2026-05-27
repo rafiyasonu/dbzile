@@ -1,7 +1,207 @@
-import 'package:flutter/material.dart';
+import 'dart:convert';
 
-class MyAdsPage extends StatelessWidget {
+import 'package:dbzile/features/profile/presentation/pages/plans_page.dart';
+import 'package:dbzile/utils/auth_user.dart';
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+class MyAdsPage extends StatefulWidget {
   const MyAdsPage({super.key});
+
+  @override
+  State<MyAdsPage> createState() => _MyAdsPageState();
+}
+
+class _MyAdsPageState extends State<MyAdsPage> {
+  final AuthUser _authUser = AuthUser();
+
+  List<dynamic> allAds = [];
+  List<dynamic> filteredAds = [];
+  String selectedTab = 'All';
+  bool isLoading = true;
+  String? errorMessage;
+
+  int totalAds = 0;
+  int currentPage = 1;
+  int totalPage = 1;
+  bool isLoadingMore = false;
+
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadAds();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+            _scrollController.position.maxScrollExtent - 200 &&
+        !isLoadingMore &&
+        currentPage < totalPage) {
+      _loadMoreAds();
+    }
+  }
+
+  Future<void> _loadAds({bool reset = true}) async {
+    if (reset) {
+      setState(() {
+        isLoading = true;
+        errorMessage = null;
+        allAds = [];
+        currentPage = 1;
+      });
+    }
+
+    try {
+      // Check if user is logged in
+      if (!_authUser.isLoggedIn) {
+        setState(() {
+          errorMessage = 'Please login to view your ads';
+          isLoading = false;
+        });
+        return;
+      }
+
+      // Get member data
+      final memberData = await _authUser.getMemberData();
+      final memberId = memberData?['member_id']?.toString() ?? '1';
+
+      // Call API using AuthUser's callApi method
+      final response = await _authUser.callApi(
+        method: 'GET',
+        api: 'my_ads',
+        extraQuery: {'member_id': memberId, 'page': currentPage.toString()},
+        requireAuth: true,
+      );
+
+      if (response['status'] == 1) {
+        final data = response['data'];
+        final List<dynamic> newAds = data['all_projects'] ?? [];
+
+        setState(() {
+          if (reset) {
+            allAds = newAds;
+          } else {
+            allAds.addAll(newAds);
+          }
+          totalAds = data['total_ads'] ?? 0;
+          totalPage = data['total_page'] ?? 1;
+          _applyFilter();
+          isLoading = false;
+          isLoadingMore = false;
+        });
+      } else {
+        setState(() {
+          errorMessage = response['message'] ?? 'Failed to load ads';
+          isLoading = false;
+        });
+      }
+    } catch (e) {
+      setState(() {
+        errorMessage = 'Error: $e';
+        isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _loadMoreAds() async {
+    if (currentPage >= totalPage) return;
+
+    setState(() {
+      isLoadingMore = true;
+      currentPage++;
+    });
+
+    await _loadAds(reset: false);
+  }
+
+  void _applyFilter() {
+    if (selectedTab == 'All') {
+      filteredAds = List.from(allAds);
+    } else {
+      filteredAds = allAds.where((ad) {
+        final status = _getAdStatusText(ad['project_status']);
+        return status == selectedTab;
+      }).toList();
+    }
+    setState(() {});
+  }
+
+  void _onTabSelected(String tab) {
+    setState(() {
+      selectedTab = tab;
+      _applyFilter();
+    });
+  }
+
+  String _getAdStatusText(String? statusCode) {
+    switch (statusCode) {
+      case '1':
+        return 'Active';
+      case '2':
+        return 'Sold';
+      case '3':
+        return 'Expired';
+      default:
+        return 'Pending';
+    }
+  }
+
+  Color _getStatusColor(String status) {
+    switch (status) {
+      case 'Active':
+        return const Color(0xFF4CAF50);
+      case 'Pending':
+        return const Color(0xFFBC9C31);
+      case 'Expired':
+        return const Color(0xFFFF5252);
+      default:
+        return Colors.grey;
+    }
+  }
+
+  String _formatDate(String? dateStr) {
+    if (dateStr == null || dateStr.isEmpty) return '';
+    try {
+      final date = DateTime.parse(dateStr);
+      return '${date.day} ${_getMonthAbbr(date.month)} ${date.year}';
+    } catch (e) {
+      return dateStr;
+    }
+  }
+
+  String _getMonthAbbr(int month) {
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
+    return months[month - 1];
+  }
+
+  int _getTabCount(String status) {
+    if (status == 'All') return allAds.length;
+    return allAds
+        .where((ad) => _getAdStatusText(ad['project_status']) == status)
+        .length;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -13,37 +213,100 @@ class MyAdsPage extends StatelessWidget {
             _buildHeader(context),
             _buildFilterTabs(),
             Expanded(
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    _buildBoostBanner(),
-                    _buildAdCard(
-                      context,
-                      status: 'Active',
-                      statusColor: const Color(0xFF4CAF50),
-                      headerText: 'FROM: 18 FEB 2026 TO 20 MAY 2026',
+              child: isLoading
+                  ? const Center(
+                      child: CircularProgressIndicator(color: Colors.orange),
+                    )
+                  : errorMessage != null
+                  ? _buildErrorWidget()
+                  : RefreshIndicator(
+                      onRefresh: () => _loadAds(),
+                      child: SingleChildScrollView(
+                        controller: _scrollController,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        child: Column(
+                          children: [
+                            _buildBoostBanner(context),
+                            if (filteredAds.isEmpty && !isLoading)
+                              _buildEmptyState(),
+                            ...filteredAds.map(
+                              (ad) => _buildAdCard(context, ad),
+                            ),
+                            if (isLoadingMore)
+                              const Padding(
+                                padding: EdgeInsets.all(16),
+                                child: Center(
+                                  child: CircularProgressIndicator(
+                                    color: Colors.orange,
+                                  ),
+                                ),
+                              ),
+                            const SizedBox(height: 20),
+                          ],
+                        ),
+                      ),
                     ),
-                    _buildAdCard(
-                      context,
-                      status: 'Pending',
-                      statusColor: const Color(0xFFBC9C31),
-                      headerText: 'Your ad expired on 10May,2026',
-                    ),
-                    _buildAdCard(
-                      context,
-                      status: 'Expired',
-                      statusColor: const Color(0xFFFF5252),
-                      headerText: 'Your ad has been expired',
-                      isExpired: true,
-                    ),
-                    const SizedBox(height: 20),
-                  ],
-                ),
-              ),
             ),
             _buildPostAdButton(context),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Container(
+      margin: const EdgeInsets.all(50),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.inbox_outlined, size: 80, color: Colors.grey),
+          const SizedBox(height: 16),
+          const Text(
+            'No Ads Found',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w600,
+              color: Colors.grey,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            selectedTab == 'All'
+                ? "You haven't posted any ads yet"
+                : "No ${selectedTab.toLowerCase()} ads found",
+            style: const TextStyle(fontSize: 14, color: Colors.grey),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildErrorWidget() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.error_outline, size: 64, color: Colors.grey),
+          const SizedBox(height: 16),
+          Text(
+            errorMessage ?? 'Something went wrong',
+            style: const TextStyle(fontSize: 16, color: Colors.grey),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton(
+            onPressed: () => _loadAds(),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFFF5252),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(25),
+              ),
+            ),
+            child: const Text('Retry'),
+          ),
+        ],
       ),
     );
   }
@@ -77,13 +340,35 @@ class MyAdsPage extends StatelessWidget {
               color: Color(0xFF2D2F3A),
             ),
           ),
+          const Spacer(),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFF5252).withOpacity(0.1),
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: Text(
+              'Total: $totalAds',
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: Color(0xFFFF5252),
+              ),
+            ),
+          ),
         ],
       ),
     );
   }
 
   Widget _buildFilterTabs() {
-    final tabs = ['All', 'Active (3)', 'Pending (1)', 'Sold (2)', 'Expired'];
+    final tabs = [
+      'All',
+      'Active (${_getTabCount('Active')})',
+      'Pending (${_getTabCount('Pending')})',
+      'Expired (${_getTabCount('Expired')})',
+    ];
+
     return SizedBox(
       height: 60,
       child: ListView.builder(
@@ -91,24 +376,28 @@ class MyAdsPage extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
         itemCount: tabs.length,
         itemBuilder: (context, index) {
-          final isSelected = index == 0;
-          return Container(
-            margin: const EdgeInsets.symmetric(horizontal: 4),
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 0),
-            decoration: BoxDecoration(
-              color: isSelected ? const Color(0xFFFF5252) : Colors.white,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: isSelected ? Colors.transparent : Colors.grey.shade200,
+          final tabKey = index == 0 ? 'All' : tabs[index].split(' ')[0];
+          final isSelected = selectedTab == tabKey;
+          return GestureDetector(
+            onTap: () => _onTabSelected(tabKey),
+            child: Container(
+              margin: const EdgeInsets.symmetric(horizontal: 4),
+              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 0),
+              decoration: BoxDecoration(
+                color: isSelected ? const Color(0xFFFF5252) : Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: isSelected ? Colors.transparent : Colors.grey.shade200,
+                ),
               ),
-            ),
-            child: Center(
-              child: Text(
-                tabs[index],
-                style: TextStyle(
-                  color: isSelected ? Colors.white : const Color(0xFF2D2F3A),
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
+              child: Center(
+                child: Text(
+                  tabs[index],
+                  style: TextStyle(
+                    color: isSelected ? Colors.white : const Color(0xFF2D2F3A),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ),
             ),
@@ -118,7 +407,7 @@ class MyAdsPage extends StatelessWidget {
     );
   }
 
-  Widget _buildBoostBanner() {
+  Widget _buildBoostBanner(BuildContext context) {
     return Container(
       margin: const EdgeInsets.all(15),
       padding: const EdgeInsets.all(10),
@@ -152,20 +441,28 @@ class MyAdsPage extends StatelessWidget {
               ],
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFFF5252), Color(0xFFFF6B00)],
+          GestureDetector(
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const PlansPage()),
+              );
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFFF5252), Color(0xFFFF6B00)],
+                ),
+                borderRadius: BorderRadius.circular(20),
               ),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: const Text(
-              'Boost ads',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
+              child: const Text(
+                'Boost ads',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                ),
               ),
             ),
           ),
@@ -174,11 +471,69 @@ class MyAdsPage extends StatelessWidget {
     );
   }
 
-  Widget _buildAdCard(BuildContext context,
-      {required String status,
-      required Color statusColor,
-      required String headerText,
-      bool isExpired = false}) {
+  Widget _buildAdCard(BuildContext context, dynamic ad) {
+    final status = _getAdStatusText(ad['project_status']);
+    final statusColor = _getStatusColor(status);
+    final isExpired = status == 'Expired';
+    final postedDate = ad['project_posted_date'];
+    final expiredDate = ad['project_expired_date'];
+
+    String headerText = '';
+    if (isExpired) {
+      headerText = 'Your ad has been expired';
+    } else if (status == 'Pending') {
+      headerText = 'Your ad is pending review';
+    } else {
+      headerText =
+          'FROM: ${_formatDate(postedDate)} TO ${_formatDate(expiredDate)}';
+    }
+
+    // Parse listing fields for car details
+    String carDetails = '';
+    try {
+      final listingFields = jsonDecode(ad['listing_fields'] ?? '[]');
+      final km = listingFields.firstWhere(
+        (f) => f['component_key'] == 'kilometers-driven',
+        orElse: () => null,
+      );
+      final fuel = listingFields.firstWhere(
+        (f) => f['component_key'] == 'fuel-type',
+        orElse: () => null,
+      );
+      final trans = listingFields.firstWhere(
+        (f) => f['component_key'] == 'transmission-type',
+        orElse: () => null,
+      );
+
+      List<String> details = [];
+      if (km != null &&
+          km['component_value'] != null &&
+          km['component_value'].toString().isNotEmpty) {
+        details.add('${km['component_value']} Kms');
+      }
+      if (trans != null &&
+          trans['component_value'] != null &&
+          trans['component_value'].toString().isNotEmpty) {
+        details.add(trans['component_value'].toString());
+      }
+      if (fuel != null &&
+          fuel['component_value'] != null &&
+          fuel['component_value'].toString().isNotEmpty) {
+        details.add(fuel['component_value'].toString());
+      }
+
+      carDetails = details.join(' • ');
+    } catch (e) {
+      carDetails = '';
+    }
+
+    // Get image URL
+    String imageUrl = ad['project_image'] ?? '';
+    bool hasValidImage =
+        imageUrl.isNotEmpty &&
+        !imageUrl.contains('/default/noimage.jpg') &&
+        !imageUrl.contains('noimage');
+
     return Container(
       margin: const EdgeInsets.fromLTRB(15, 0, 15, 15),
       decoration: BoxDecoration(
@@ -186,9 +541,9 @@ class MyAdsPage extends StatelessWidget {
         borderRadius: BorderRadius.circular(15),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
+            color: Colors.black.withOpacity(0.05),
             blurRadius: 10,
-            offset: const Offset(0, 4),
+            offset: const Offset(0, 2),
           ),
         ],
       ),
@@ -197,7 +552,7 @@ class MyAdsPage extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
             decoration: BoxDecoration(
-              color: Colors.grey.shade100,
+              color: Colors.grey.shade50,
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(15),
                 topRight: Radius.circular(15),
@@ -206,16 +561,23 @@ class MyAdsPage extends StatelessWidget {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  headerText,
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: Colors.grey.shade600,
-                    fontWeight: FontWeight.w800,
+                Expanded(
+                  child: Text(
+                    headerText,
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: Colors.grey.shade600,
+                      fontWeight: FontWeight.w800,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 4,
+                  ),
                   decoration: BoxDecoration(
                     color: statusColor,
                     borderRadius: BorderRadius.circular(6),
@@ -241,124 +603,195 @@ class MyAdsPage extends StatelessWidget {
                   children: [
                     ClipRRect(
                       borderRadius: BorderRadius.circular(10),
-                      child: Image.asset(
-                        'assets/images/list_car1.png',
-                        width: 100,
-                        height: 80,
-                        fit: BoxFit.cover,
-                      ),
+                      child: hasValidImage
+                          ? Image.network(
+                              imageUrl,
+                              width: 100,
+                              height: 80,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Container(
+                                  width: 100,
+                                  height: 80,
+                                  color: Colors.grey.shade200,
+                                  child: const Icon(
+                                    Icons.image_not_supported,
+                                    color: Colors.grey,
+                                    size: 40,
+                                  ),
+                                );
+                              },
+                            )
+                          : Container(
+                              width: 100,
+                              height: 80,
+                              color: Colors.grey.shade200,
+                              child: const Icon(
+                                Icons.directions_car,
+                                color: Colors.grey,
+                                size: 40,
+                              ),
+                            ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            '2017 Tata Tiago 1.2 Revotron',
-                            style: TextStyle(
+                          Text(
+                            ad['project_title'] ?? 'No Title',
+                            style: const TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w900,
                               color: Colors.black,
                             ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
                           ),
                           const SizedBox(height: 4),
-                          Text(
-                            '11,000 Kms • Manul • Petrol',
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: Colors.grey.shade500,
-                              fontWeight: FontWeight.w600,
+                          if (carDetails.isNotEmpty)
+                            Text(
+                              carDetails,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Colors.grey.shade500,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
                             ),
-                          ),
                           const SizedBox(height: 6),
-                          const Text(
-                            '₹3.55 Lakh',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w900,
-                              color: Color(0xFF2D2F3A),
-                            ),
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.visibility_outlined,
+                                size: 15,
+                                color: Colors.grey,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                ad['no_of_views']?.toString() ?? '0',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              const Icon(
+                                Icons.message_outlined,
+                                size: 15,
+                                color: Colors.grey,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '${ad['no_of_contact'] ?? 0} inquiries',
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                  color: Colors.grey,
+                                ),
+                              ),
+                            ],
                           ),
-                                          const SizedBox(height: 6),
-                Row(
-                  children: [
-                    const Icon(Icons.visibility_outlined, size: 15, color: Colors.grey),
-                    const SizedBox(width: 4),
-                    const Text(
-                      '250',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.grey),
-                    ),
-                    const SizedBox(width: 12),
-                    const Icon(Icons.settings_suggest_outlined, size: 15, color: Colors.grey),
-                    const SizedBox(width: 4),
-                    const Text(
-                      '2 Test Ride Requests',
-                      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Colors.grey),
-                    ),
-                  ],
-                ),
                         ],
                       ),
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 15),
                 Row(
                   children: [
-                    Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.grey.shade200),
+                    GestureDetector(
+                      onTap: () {
+                        // Handle edit
+                        if (ad['is_editable'] == 1 && ad['edit_url'] != null) {
+                          // TODO: Navigate to edit page
+                          print('Edit ad: ${ad['edit_url']}');
+                        }
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.grey.shade200),
+                        ),
+                        child: const Icon(
+                          Icons.edit,
+                          size: 18,
+                          color: Colors.grey,
+                        ),
                       ),
-                      child: const Icon(Icons.edit, size: 18, color: Colors.grey),
                     ),
                     const SizedBox(width: 12),
                     if (isExpired)
                       Expanded(
-                        child: Container(
-                          height: 42,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(25),
-                            border: Border.all(color: const Color(0xFFFF5252)),
-                          ),
-                          child: const Center(
-                            child: Text(
-                              'Relist Now',
-                              style: TextStyle(
-                                color: Color(0xFFFF5252),
-                                fontSize: 12,
-                                fontWeight: FontWeight.w900,
+                        child: GestureDetector(
+                          onTap: () {
+                            // Handle relist
+                            print('Relist ad: ${ad['project_id']}');
+                          },
+                          child: Container(
+                            height: 42,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(25),
+                              border: Border.all(
+                                color: const Color(0xFFFF5252),
+                              ),
+                            ),
+                            child: const Center(
+                              child: Text(
+                                'Relist Now',
+                                style: TextStyle(
+                                  color: Color(0xFFFF5252),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w900,
+                                ),
                               ),
                             ),
                           ),
                         ),
                       )
-                    else ...[
+                    else if (status == 'Active')
                       Expanded(
-                        child: Container(
-                          padding: const EdgeInsetsDirectional.fromSTEB(0, 0, 0, 0),
-                          height: 42,
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(25),
-                            border: Border.all(color: const Color(0xFFFF5252)),
-                          ),
-                          child: const Center(
-                            child: Text(
-                              'Mark as Sold',
-                              style: TextStyle(
-                                color: Color(0xFFFF5252),
-                                fontSize: 12,
-                                fontWeight: FontWeight.w900,
+                        child: GestureDetector(
+                          onTap: () {
+                            // Handle mark as sold
+                            print('Mark as sold: ${ad['project_id']}');
+                          },
+                          child: Container(
+                            height: 42,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(25),
+                              border: Border.all(
+                                color: const Color(0xFFFF5252),
+                              ),
+                            ),
+                            child: const Center(
+                              child: Text(
+                                'Mark as Sold',
+                                style: TextStyle(
+                                  color: Color(0xFFFF5252),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w900,
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () {
+                          // Handle sale faster / manage contact
+                          final action = ad['action'];
+                          if (action != null && action['url'] != null) {
+                            // TODO: Navigate to action URL
+                            print('Action: ${action['url']}');
+                          }
+                        },
                         child: Container(
                           height: 42,
                           decoration: BoxDecoration(
@@ -367,10 +800,12 @@ class MyAdsPage extends StatelessWidget {
                               colors: [Color(0xFFFF5252), Color(0xFFFF6B00)],
                             ),
                           ),
-                          child: const Center(
+                          child: Center(
                             child: Text(
-                              'Sale Faster Now',
-                              style: TextStyle(
+                              status == 'Active'
+                                  ? 'Sale Faster Now'
+                                  : (ad['action']?['text'] ?? 'View Details'),
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w900,
@@ -379,7 +814,7 @@ class MyAdsPage extends StatelessWidget {
                           ),
                         ),
                       ),
-                    ],
+                    ),
                   ],
                 ),
               ],
@@ -394,22 +829,28 @@ class MyAdsPage extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.fromLTRB(15, 10, 15, 20),
       color: Colors.white,
-      child: Container(
-        width: double.infinity,
-        height: 52,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(30),
-          gradient: const LinearGradient(
-            colors: [Color(0xFFFF5252), Color(0xFFFF6B00)],
+      child: GestureDetector(
+        onTap: () {
+          // TODO: Handle post new ad
+          print('Post new ad');
+        },
+        child: Container(
+          width: double.infinity,
+          height: 52,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(30),
+            gradient: const LinearGradient(
+              colors: [Color(0xFFFF5252), Color(0xFFFF6B00)],
+            ),
           ),
-        ),
-        child: const Center(
-          child: Text(
-            'Post New Ad',
-            style: TextStyle(
-              color: Colors.white,
-              fontSize: 16,
-              fontWeight: FontWeight.w900,
+          child: const Center(
+            child: Text(
+              'Post New Ad',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.w900,
+              ),
             ),
           ),
         ),

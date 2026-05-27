@@ -1,3 +1,4 @@
+import 'package:dbzile/utils/auth_user.dart';
 import 'package:flutter/material.dart';
 import 'filter_page.dart';
 import 'contact_seller_page.dart';
@@ -16,16 +17,214 @@ class CarListPage extends StatefulWidget {
 }
 
 class _CarListPageState extends State<CarListPage> {
-  final List<String> _selectedCars = [];
+  final List<Map<String, dynamic>> _selectedCars = [];
+  List<Map<String, dynamic>> _carList = [];
+  bool _isLoading = true;
+  String? _errorMessage;
+  int _currentPage = 1;
+  int _totalPages = 1;
+  bool _hasMore = true;
+  bool _isLoadingMore = false;
+  final ScrollController _scrollController = ScrollController();
+  final AuthUser _authUser = AuthUser();
 
-  void _toggleCompare(String carTitle, bool isSelected) {
+  @override
+  void initState() {
+    super.initState();
+    _fetchCarList();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      if (!_isLoadingMore && _hasMore) {
+        _loadMoreCars();
+      }
+    }
+  }
+
+  Future<void> _fetchCarList({bool isLoadMore = false}) async {
+    if (isLoadMore) {
+      setState(() {
+        _isLoadingMore = true;
+      });
+    } else {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+      });
+    }
+
+    try {
+      final response = await _authUser.callApi(
+        method: "GET",
+        api: "get_ads_list/",
+        extraQuery: {"page": _currentPage.toString()},
+        requireAuth: false,
+      );
+
+      if (response != null && response['status'] == 1) {
+        final data = response['data'];
+        final List<dynamic> projects = data['all_projects'] ?? [];
+        _totalPages = data['total_page'] ?? 1;
+
+        List<Map<String, dynamic>> newCars = [];
+        for (var project in projects) {
+          newCars.add(_parseCarData(project));
+        }
+
+        setState(() {
+          if (isLoadMore) {
+            _carList.addAll(newCars);
+          } else {
+            _carList = newCars;
+          }
+          _isLoading = false;
+          _isLoadingMore = false;
+          _hasMore = _currentPage < _totalPages;
+        });
+      } else {
+        setState(() {
+          _errorMessage = response?['message'] ?? 'Failed to load car list';
+          _isLoading = false;
+          _isLoadingMore = false;
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _errorMessage = 'Network error: $e';
+        _isLoading = false;
+        _isLoadingMore = false;
+      });
+    }
+  }
+
+  Future<void> _loadMoreCars() async {
+    if (_currentPage < _totalPages) {
+      _currentPage++;
+      await _fetchCarList(isLoadMore: true);
+    }
+  }
+
+  Map<String, dynamic> _parseCarData(Map<String, dynamic> project) {
+    final highlights = project['highlight_fields_data'] ?? [];
+
+    String kms = '';
+    String transmission = '';
+    String fuelType = '';
+    String modelYear = '';
+    String registrationYear = '';
+    String owner = '';
+    String seatingCapacity = '';
+    String displacement = '';
+
+    for (var field in highlights) {
+      final name = field['name'] ?? '';
+      final value = field['value'] ?? '';
+
+      if (name == 'Kilometers Driven') {
+        kms = value;
+      } else if (name == 'Transmission Type') {
+        transmission = value.replaceAll(' Transmission', '');
+      } else if (name == 'Fuel Type') {
+        fuelType = value;
+      } else if (name == 'Model Year') {
+        modelYear = value;
+      } else if (name == 'Registration Year') {
+        registrationYear = value;
+      } else if (name == 'Owner') {
+        owner = value;
+      } else if (name == 'Seating Capacity') {
+        seatingCapacity = value;
+      } else if (name == 'Displacement') {
+        displacement = value;
+      }
+    }
+
+    String title = project['project_title'] ?? '';
+    if (modelYear.isNotEmpty && !title.contains(modelYear)) {
+      title = '$modelYear $title';
+    }
+
+    String price = '';
+    if (project['price'] != null) {
+      final priceValue = double.tryParse(project['price'].toString()) ?? 0;
+      final currency = project['price_currency'] ?? 'AED';
+      price = '$currency ${_formatPrice(priceValue)}';
+    }
+
+    String location = project['location_locality'] ?? '';
+    if (location.isEmpty && project['state_name'] != null) {
+      location = project['state_name'];
+    }
+    if (location.isEmpty && project['country_name'] != null) {
+      location = project['country_name'];
+    }
+
+    String imageUrl = '';
+    final images = project['images'] ?? [];
+    if (images.isNotEmpty && images[0]['image_url'] != null) {
+      imageUrl = images[0]['image_url'];
+    }
+
+    // Get brand and model from category fields
+    String brand = project['category_subchild_name'] ?? '';
+    String model = project['category_sub_subchild_name'] ?? '';
+
+    return {
+      'id': project['project_id'] ?? '',
+      'title': title,
+      'kms': kms.isNotEmpty ? kms : 'N/A',
+      'transmission': transmission.isNotEmpty ? transmission : 'N/A',
+      'fuelType': fuelType.isNotEmpty ? fuelType : 'N/A',
+      'price': price.isNotEmpty ? price : 'Price on request',
+      'priceValue': double.tryParse(project['price'].toString()) ?? 0,
+      'currency': project['price_currency'] ?? 'AED',
+      'imageUrl': imageUrl,
+      'location': location.isNotEmpty ? location : 'Location not specified',
+      'modelYear': modelYear,
+      'registrationYear': registrationYear,
+      'owner': owner,
+      'seatingCapacity': seatingCapacity,
+      'displacement': displacement,
+      'brand': brand,
+      'model': model,
+      'projectData': project,
+      'adsDetailsUrl': project['ads_details_url'] ?? '',
+      'adsShareUrl': project['ads_share_url'] ?? '',
+      'isFeatured': project['is_featured'] == 1,
+      'postedTime': project['posted_time'] ?? '',
+      'memberId': project['member_id'] ?? '',
+      'categoryId': project['category_id'] ?? '',
+    };
+  }
+
+  String _formatPrice(double price) {
+    if (price >= 10000000) {
+      return '${(price / 10000000).toStringAsFixed(2)} Cr';
+    } else if (price >= 100000) {
+      return '${(price / 100000).toStringAsFixed(2)} Lakh';
+    } else if (price >= 1000) {
+      return '${(price / 1000).toStringAsFixed(2)} K';
+    }
+    return price.toStringAsFixed(0);
+  }
+
+  void _toggleCompare(Map<String, dynamic> car, bool isSelected) {
     setState(() {
       if (isSelected) {
-        if (!_selectedCars.contains(carTitle)) {
-          _selectedCars.add(carTitle);
+        if (!_selectedCars.any((c) => c['id'] == car['id'])) {
+          _selectedCars.add(car);
         }
       } else {
-        _selectedCars.remove(carTitle);
+        _selectedCars.removeWhere((c) => c['id'] == car['id']);
       }
     });
   }
@@ -36,49 +235,101 @@ class _CarListPageState extends State<CarListPage> {
       backgroundColor: const Color(0xFFF8F9FB),
       body: Stack(
         children: [
-          SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const ListHeader(),
-                const FilterBar(),
-                const SizedBox(height: 0),
-                CarListCard(
-                  title: '2017 Tata Tiago 1.2 Revotron',
-                  kms: '11,000 Kms',
-                  transmission: 'Manual',
-                  fuelType: 'Petrol',
-                  price: '₹3.55 Lakh',
-                  image: 'assets/images/recommended_car1.png',
-                  location: 'Gurgaon',
-                  isSelected: _selectedCars.contains('2017 Tata Tiago 1.2 Revotron (1)'), // Unique ID logic if needed, using names for now
-                  onCompareChanged: (selected) => _toggleCompare('2017 Tata Tiago 1.2 Revotron', selected),
-                ),
-                CarListCard(
-                  title: '2017 Tata Tiago 1.2 Revotron',
-                  kms: '11,000 Kms',
-                  transmission: 'Manual',
-                  fuelType: 'Petrol',
-                  price: '₹3.55 Lakh',
-                  image: 'assets/images/list_car1.png',
-                  location: 'Gurgaon',
-                  isSelected: _selectedCars.contains('2017 Tata Tiago 1.2 Revotron (2)'),
-                  onCompareChanged: (selected) => _toggleCompare('2017 Tata Tiago 1.2 Revotron (2)', selected),
-                ),
-                const BrandSection(),
-                CarListCard(
-                  title: '2017 Tata Tiago 1.2 Revotron',
-                  kms: '11,000 Kms',
-                  transmission: 'Manual',
-                  fuelType: 'Petrol',
-                  price: '₹3.55 Lakh',
-                  image: 'assets/images/recommended_car1.png',
-                  location: 'Gurgaon',
-                  isSelected: _selectedCars.contains('2017 Tata Tiago 1.2 Revotron (3)'),
-                  onCompareChanged: (selected) => _toggleCompare('2017 Tata Tiago 1.2 Revotron (3)', selected),
-                ),
-                const SizedBox(height: 120), // Space for bottom bar
-              ],
+          RefreshIndicator(
+            onRefresh: () async {
+              _currentPage = 1;
+              _hasMore = true;
+              await _fetchCarList();
+            },
+            child: SingleChildScrollView(
+              controller: _scrollController,
+              physics: const AlwaysScrollableScrollPhysics(),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const ListHeader(),
+                  const FilterBar(),
+                  const SizedBox(height: 0),
+
+                  if (_isLoading && _carList.isEmpty)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 50),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+
+                  if (_errorMessage != null && _carList.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 50),
+                      child: Center(
+                        child: Column(
+                          children: [
+                            Icon(
+                              Icons.error_outline,
+                              size: 64,
+                              color: Colors.grey.shade400,
+                            ),
+                            const SizedBox(height: 16),
+                            Text(
+                              _errorMessage!,
+                              style: TextStyle(
+                                color: Colors.grey.shade600,
+                                fontSize: 16,
+                              ),
+                              textAlign: TextAlign.center,
+                            ),
+                            const SizedBox(height: 16),
+                            ElevatedButton(
+                              onPressed: () {
+                                _currentPage = 1;
+                                _fetchCarList();
+                              },
+                              style: ElevatedButton.styleFrom(
+                                backgroundColor: const Color(0xFFFF3B3B),
+                              ),
+                              child: const Text('Retry'),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+
+                  if (!_isLoading || _carList.isNotEmpty)
+                    ..._carList.map(
+                      (car) => CarListCard(
+                        key: ValueKey(car['id']),
+                        carData: car,
+                        isSelected: _selectedCars.any(
+                          (c) => c['id'] == car['id'],
+                        ),
+                        onCompareChanged: (selected) =>
+                            _toggleCompare(car, selected),
+                      ),
+                    ),
+
+                  if (_isLoadingMore)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 20),
+                      child: Center(child: CircularProgressIndicator()),
+                    ),
+
+                  if (!_hasMore && _carList.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      child: Center(
+                        child: Text(
+                          'No more cars to load',
+                          style: TextStyle(
+                            color: Colors.grey.shade500,
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                    ),
+
+                  // const BrandSection(),
+                  const SizedBox(height: 50),
+                ],
+              ),
             ),
           ),
           if (_selectedCars.isNotEmpty)
@@ -106,33 +357,48 @@ class _CarListPageState extends State<CarListPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: _selectedCars.map((car) => Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Row(
-                  children: [
-                    GestureDetector(
-                      onTap: () => _toggleCompare(car, false),
-                      child: const Icon(Icons.close, size: 14, color: Color(0xFF2D2F3A)),
-                    ),
-                    const SizedBox(width: 10),
-                    Text(
-                      car.split(' (')[0], // Remove unique ID for display
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                        color: Color(0xFF2D2F3A),
+              children: _selectedCars
+                  .map(
+                    (car) => Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Row(
+                        children: [
+                          GestureDetector(
+                            onTap: () => _toggleCompare(car, false),
+                            child: const Icon(
+                              Icons.close,
+                              size: 14,
+                              color: Color(0xFF2D2F3A),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              car['title'] ?? '',
+                              style: const TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFF2D2F3A),
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
-              )).toList(),
+                  )
+                  .toList(),
             ),
           ),
           GestureDetector(
             onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const ComparePage()),
+                MaterialPageRoute(
+                  builder: (context) => ComparePage(
+                    // selectedCars: _selectedCars
+                  ),
+                ),
               );
             },
             child: Container(
@@ -161,6 +427,379 @@ class _CarListPageState extends State<CarListPage> {
   }
 }
 
+class CarListCard extends StatefulWidget {
+  final Map<String, dynamic> carData;
+  final bool isSelected;
+  final ValueChanged<bool> onCompareChanged;
+
+  const CarListCard({
+    super.key,
+    required this.carData,
+    required this.isSelected,
+    required this.onCompareChanged,
+  });
+
+  @override
+  State<CarListCard> createState() => _CarListCardState();
+}
+
+class _CarListCardState extends State<CarListCard> {
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          PageRouteBuilder(
+            pageBuilder: (context, animation, secondaryAnimation) =>
+                CarDetailsPage(
+                  // carData: widget.carData,
+                ),
+            transitionsBuilder:
+                (context, animation, secondaryAnimation, child) {
+                  const begin = Offset(1.0, 0.0);
+                  const end = Offset.zero;
+                  const curve = Curves.easeOutCubic;
+                  var tween = Tween(
+                    begin: begin,
+                    end: end,
+                  ).chain(CurveTween(curve: curve));
+                  return SlideTransition(
+                    position: animation.drive(tween),
+                    child: child,
+                  );
+                },
+            transitionDuration: const Duration(milliseconds: 400),
+          ),
+        );
+      },
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(15),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 10,
+              offset: const Offset(0, 5),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: const BorderRadius.only(
+                    topLeft: Radius.circular(15),
+                    topRight: Radius.circular(15),
+                  ),
+                  child:
+                      widget.carData['imageUrl'] != null &&
+                          widget.carData['imageUrl'].isNotEmpty
+                      ? Image.network(
+                          widget.carData['imageUrl'],
+                          height: 180,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return Container(
+                              height: 180,
+                              width: double.infinity,
+                              color: Colors.grey.shade200,
+                              child: const Icon(
+                                Icons.directions_car,
+                                size: 50,
+                                color: Colors.grey,
+                              ),
+                            );
+                          },
+                          loadingBuilder: (context, child, loadingProgress) {
+                            if (loadingProgress == null) return child;
+                            return Container(
+                              height: 180,
+                              width: double.infinity,
+                              color: Colors.grey.shade200,
+                              child: const Center(
+                                child: CircularProgressIndicator(),
+                              ),
+                            );
+                          },
+                        )
+                      : Container(
+                          height: 180,
+                          width: double.infinity,
+                          color: Colors.grey.shade200,
+                          child: const Icon(
+                            Icons.directions_car,
+                            size: 50,
+                            color: Colors.grey,
+                          ),
+                        ),
+                ),
+                Positioned(
+                  top: 12,
+                  right: 12,
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.favorite_border,
+                      color: Colors.red,
+                      size: 20,
+                    ),
+                  ),
+                ),
+                if (widget.carData['isFeatured'] == true)
+                  Positioned(
+                    top: 12,
+                    left: 12,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFF3B3B),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: const Text(
+                        'Featured',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+                Positioned(
+                  bottom: 0,
+                  left: 0,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.only(
+                        topRight: Radius.circular(10),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.location_on_outlined,
+                          color: Colors.grey,
+                          size: 14,
+                        ),
+                        const SizedBox(width: 4),
+                        SizedBox(
+                          width: MediaQuery.of(context).size.width - 100,
+                          child: Text(
+                            widget.carData['location'],
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: Colors.grey,
+                              fontWeight: FontWeight.w700,
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                            maxLines: 1,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(15, 12, 15, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    widget.carData['title'],
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFF2D2F3A),
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    '${widget.carData['kms']} • ${widget.carData['transmission']} • ${widget.carData['fuelType']}',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Colors.grey.shade500,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    widget.carData['price'],
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFF2D2F3A),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  const Divider(height: 1, color: Color(0xFFF2F2F2)),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      const Icon(
+                        Icons.location_on_outlined,
+                        color: Colors.grey,
+                        size: 18,
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          widget.carData['location'],
+                          style: const TextStyle(
+                            fontSize: 13,
+                            color: Colors.grey,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                          maxLines: 1,
+                        ),
+                      ),
+                      const Spacer(),
+                      GestureDetector(
+                        onTap: () {
+                          widget.onCompareChanged(!widget.isSelected);
+                        },
+                        child: Row(
+                          children: [
+                            Container(
+                              width: 18,
+                              height: 18,
+                              decoration: BoxDecoration(
+                                color: widget.isSelected
+                                    ? Colors.red
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(4),
+                                border: Border.all(
+                                  color: widget.isSelected
+                                      ? Colors.red
+                                      : Colors.grey.shade300,
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: widget.isSelected
+                                  ? const Icon(
+                                      Icons.check,
+                                      color: Colors.white,
+                                      size: 14,
+                                    )
+                                  : null,
+                            ),
+                            const SizedBox(width: 6),
+                            const Text(
+                              'Compare',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: Color(0xFF2D2F3A),
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 15),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => ContactSellerPage(
+                                  // carData: widget.carData,
+                                ),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            height: 48,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(24),
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFFFF3B3B), Color(0xFFFF6B00)],
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                              ),
+                            ),
+                            child: const Center(
+                              child: Text(
+                                'Contact Now',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => BookTestDrivePage(
+                                  // carData: widget.carData,
+                                ),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            height: 48,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(24),
+                              color: const Color(0xFFB3261E),
+                            ),
+                            child: const Center(
+                              child: Text(
+                                'Free Test Drive',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
 
 class ListHeader extends StatelessWidget {
   const ListHeader({super.key});
@@ -193,7 +832,9 @@ class ListHeader extends StatelessWidget {
                 onTap: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => const LocationSelectionPage()),
+                    MaterialPageRoute(
+                      builder: (context) => const LocationSelectionPage(),
+                    ),
                   );
                 },
                 child: Row(
@@ -211,7 +852,11 @@ class ListHeader extends StatelessWidget {
                           ),
                         ],
                       ),
-                      child: const Icon(Icons.location_on, color: Colors.white, size: 20),
+                      child: const Icon(
+                        Icons.location_on,
+                        color: Colors.white,
+                        size: 20,
+                      ),
                     ),
                     const SizedBox(width: 8),
                     const Text(
@@ -226,51 +871,55 @@ class ListHeader extends StatelessWidget {
                   ],
                 ),
               ),
-
-         Row(
-           children: [
-             GestureDetector(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => const SearchPage()),
-                  );
-                },
-                child: Container(
-             padding: const EdgeInsets.all(7),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.2),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Icon(Icons.search, color: Colors.white70, size: 24),
-                ),
-              ),
-      const SizedBox(width: 12),
-              Stack(
+              Row(
                 children: [
-              GestureDetector(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => const WishlistPage()),
-                  );
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(7),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const SearchPage(),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(7),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Icon(
+                        Icons.search,
+                        color: Colors.white70,
+                        size: 24,
+                      ),
+                    ),
                   ),
-                  child: const Icon(Icons.favorite_border, color: Colors.black, size: 20),
-                ),
-              ),
+                  const SizedBox(width: 12),
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const WishlistPage(),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(7),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(
+                        Icons.favorite_border,
+                        color: Colors.black,
+                        size: 20,
+                      ),
+                    ),
+                  ),
                 ],
               ),
-
-           ],
-         ),
-
-
             ],
           ),
         ],
@@ -298,14 +947,22 @@ class FilterBar extends StatelessWidget {
               Navigator.push(
                 context,
                 PageRouteBuilder(
-                  pageBuilder: (context, animation, secondaryAnimation) => const FilterPage(),
-                  transitionsBuilder: (context, animation, secondaryAnimation, child) {
-                    const begin = Offset(0.0, 1.0); // Slide from bottom
-                    const end = Offset.zero;
-                    const curve = Curves.easeOutCubic;
-                    var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
-                    return SlideTransition(position: animation.drive(tween), child: child);
-                  },
+                  pageBuilder: (context, animation, secondaryAnimation) =>
+                      const FilterPage(),
+                  transitionsBuilder:
+                      (context, animation, secondaryAnimation, child) {
+                        const begin = Offset(0.0, 1.0);
+                        const end = Offset.zero;
+                        const curve = Curves.easeOutCubic;
+                        var tween = Tween(
+                          begin: begin,
+                          end: end,
+                        ).chain(CurveTween(curve: curve));
+                        return SlideTransition(
+                          position: animation.drive(tween),
+                          child: child,
+                        );
+                      },
                   transitionDuration: const Duration(milliseconds: 400),
                 ),
               );
@@ -335,14 +992,22 @@ class FilterBar extends StatelessWidget {
               Navigator.push(
                 context,
                 PageRouteBuilder(
-                  pageBuilder: (context, animation, secondaryAnimation) => const FilterPage(initialCategoryIndex: 0),
-                  transitionsBuilder: (context, animation, secondaryAnimation, child) {
-                    const begin = Offset(0.0, 1.0);
-                    const end = Offset.zero;
-                    const curve = Curves.easeOutCubic;
-                    var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
-                    return SlideTransition(position: animation.drive(tween), child: child);
-                  },
+                  pageBuilder: (context, animation, secondaryAnimation) =>
+                      const FilterPage(initialCategoryIndex: 0),
+                  transitionsBuilder:
+                      (context, animation, secondaryAnimation, child) {
+                        const begin = Offset(0.0, 1.0);
+                        const end = Offset.zero;
+                        const curve = Curves.easeOutCubic;
+                        var tween = Tween(
+                          begin: begin,
+                          end: end,
+                        ).chain(CurveTween(curve: curve));
+                        return SlideTransition(
+                          position: animation.drive(tween),
+                          child: child,
+                        );
+                      },
                   transitionDuration: const Duration(milliseconds: 400),
                 ),
               );
@@ -357,14 +1022,22 @@ class FilterBar extends StatelessWidget {
               Navigator.push(
                 context,
                 PageRouteBuilder(
-                  pageBuilder: (context, animation, secondaryAnimation) => const FilterPage(initialCategoryIndex: 1),
-                  transitionsBuilder: (context, animation, secondaryAnimation, child) {
-                    const begin = Offset(0.0, 1.0);
-                    const end = Offset.zero;
-                    const curve = Curves.easeOutCubic;
-                    var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
-                    return SlideTransition(position: animation.drive(tween), child: child);
-                  },
+                  pageBuilder: (context, animation, secondaryAnimation) =>
+                      const FilterPage(initialCategoryIndex: 1),
+                  transitionsBuilder:
+                      (context, animation, secondaryAnimation, child) {
+                        const begin = Offset(0.0, 1.0);
+                        const end = Offset.zero;
+                        const curve = Curves.easeOutCubic;
+                        var tween = Tween(
+                          begin: begin,
+                          end: end,
+                        ).chain(CurveTween(curve: curve));
+                        return SlideTransition(
+                          position: animation.drive(tween),
+                          child: child,
+                        );
+                      },
                   transitionDuration: const Duration(milliseconds: 400),
                 ),
               );
@@ -375,7 +1048,13 @@ class FilterBar extends StatelessWidget {
     );
   }
 
-  Widget _buildFilterChip(BuildContext context, String label, IconData icon, {bool hasIcon = false, VoidCallback? onTap}) {
+  Widget _buildFilterChip(
+    BuildContext context,
+    String label,
+    IconData icon, {
+    bool hasIcon = false,
+    VoidCallback? onTap,
+  }) {
     return InkWell(
       onTap: onTap,
       splashColor: Colors.transparent,
@@ -426,345 +1105,67 @@ class FilterBar extends StatelessWidget {
   }
 }
 
-class CarListCard extends StatefulWidget {
-  final String title;
-  final String kms;
-  final String transmission;
-  final String fuelType;
-  final String price;
-  final String image;
-  final String location;
-  final bool isSelected;
-  final ValueChanged<bool> onCompareChanged;
+// class BrandSection extends StatelessWidget {
+//   const BrandSection({super.key});
 
-  const CarListCard({
-    super.key,
-    required this.title,
-    required this.kms,
-    required this.transmission,
-    required this.fuelType,
-    required this.price,
-    required this.image,
-    required this.location,
-    required this.isSelected,
-    required this.onCompareChanged,
-  });
+//   @override
+//   Widget build(BuildContext context) {
+//     return Container(
+//       width: double.infinity,
+//       margin: const EdgeInsets.symmetric(vertical: 20),
+//       decoration: BoxDecoration(
+//         gradient: const LinearGradient(
+//           colors: [Color(0xFF991C22), Color(0xFFFF2E39)],
+//           stops: [0, 1],
+//           begin: Alignment.topLeft,
+//           end: Alignment.bottomRight,
+//         ),
+//       ),
+//       child: Column(
+//         crossAxisAlignment: CrossAxisAlignment.start,
+//         children: [
+//           const Padding(
+//             padding: EdgeInsets.all(15),
+//             child: Text(
+//               'Filter by Brands',
+//               style: TextStyle(
+//                 color: Colors.white,
+//                 fontSize: 16,
+//                 fontWeight: FontWeight.w900,
+//               ),
+//             ),
+//           ),
+//           SingleChildScrollView(
+//             scrollDirection: Axis.horizontal,
+//             padding: const EdgeInsets.only(left: 15, bottom: 20),
+//             child: Row(
+//               children: [
+//                 _buildBrandCard('assets/images/Maruti Suzuki.png'),
+//                 _buildBrandCard('assets/images/hyundai.png'),
+//                 _buildBrandCard('assets/images/tata.png'),
+//                 _buildBrandCard('assets/images/honda.png'),
+//               ],
+//             ),
+//           ),
+//         ],
+//       ),
+//     );
+//   }
 
-  @override
-  State<CarListCard> createState() => _CarListCardState();
-}
-
-class _CarListCardState extends State<CarListCard> {
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          PageRouteBuilder(
-            pageBuilder: (context, animation, secondaryAnimation) => const CarDetailsPage(),
-            transitionsBuilder: (context, animation, secondaryAnimation, child) {
-              const begin = Offset(1.0, 0.0);
-              const end = Offset.zero;
-              const curve = Curves.easeOutCubic;
-              var tween = Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
-              return SlideTransition(position: animation.drive(tween), child: child);
-            },
-            transitionDuration: const Duration(milliseconds: 400),
-          ),
-        );
-      },
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(15),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 10,
-              offset: const Offset(0, 5),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Stack(
-              children: [
-                ClipRRect(
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(15),
-                    topRight: Radius.circular(15),
-                  ),
-                  child: Image.asset(
-                    widget.image,
-                    height: 180,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-                Positioned(
-                  top: 12,
-                  right: 12,
-                  child: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.favorite_border, color: Colors.red, size: 20),
-                  ),
-                ),
-                Positioned(
-                  bottom: 0,
-                  left: 0,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.only(
-                        topRight: Radius.circular(10),
-                      ),
-                    ),
-                    child: Row(
-                      children: [
-                        const Icon(Icons.location_on_outlined, color: Colors.grey, size: 14),
-                        const SizedBox(width: 4),
-                        Text(
-                          widget.location,
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: Colors.grey,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(15, 12, 15, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    widget.title,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF2D2F3A),
-                    ),
-                  ),
-                  const SizedBox(height: 5),
-                  Text(
-                    '${widget.kms} • ${widget.transmission} • ${widget.fuelType}',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Colors.grey.shade500,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    widget.price,
-                    style: const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF2D2F3A),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  const Divider(height: 1, color: Color(0xFFF2F2F2)),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      const Icon(Icons.location_on_outlined, color: Colors.grey, size: 18),
-                      const SizedBox(width: 6),
-                      Text(
-                        widget.location,
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: Colors.grey,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const Spacer(),
-                      GestureDetector(
-                        onTap: () {
-                          widget.onCompareChanged(!widget.isSelected);
-                        },
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 18,
-                              height: 18,
-                              decoration: BoxDecoration(
-                                color: widget.isSelected ? Colors.red : Colors.transparent,
-                                borderRadius: BorderRadius.circular(4),
-                                border: Border.all(
-                                  color: widget.isSelected ? Colors.red : Colors.grey.shade300,
-                                  width: 1.5,
-                                ),
-                              ),
-                              child: widget.isSelected
-                                  ? const Icon(Icons.check, color: Colors.white, size: 14)
-                                  : null,
-                            ),
-                            const SizedBox(width: 6),
-                            const Text(
-                              'Compare',
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: Color(0xFF2D2F3A),
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 15),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(builder: (context) => const ContactSellerPage()),
-                            );
-                          },
-                          child: Container(
-                            height: 48,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(24),
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFFF3B3B), Color(0xFFFF6B00)],
-                                begin: Alignment.centerLeft,
-                                end: Alignment.centerRight,
-                              ),
-                            ),
-                            child: const Center(
-                              child: Text(
-                                'Contact Now',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(builder: (context) => const BookTestDrivePage()),
-                            );
-                          },
-                          child: Container(
-                            height: 48,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(24),
-                              color: const Color(0xFFB3261E),
-                            ),
-                            child: const Center(
-                              child: Text(
-                                'Free Test Drive',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class BrandSection extends StatelessWidget {
-  const BrandSection({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: double.infinity,
-      margin: const EdgeInsets.symmetric(vertical: 20),
-          decoration: BoxDecoration(
-        gradient: LinearGradient(
-          colors: [
-            const Color(0xFF991C22),
-            const Color(0xFFFF2E39),
-          ],
-          stops: const [0, 1],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Padding(
-            padding: EdgeInsets.all(15),
-            child: Text(
-              'Filter by Brands',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 16,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.only(left: 15, bottom: 20),
-            child: Row(
-              children: [
-                _buildBrandCard('assets/images/Maruti Suzuki.png'),
-                _buildBrandCard('assets/images/hyundai.png'),
-                _buildBrandCard('assets/images/tata.png'),
-                _buildBrandCard('assets/images/honda.png'),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildBrandCard(String image) {
-    return Container(
-      width: 100,
-      height: 70,
-      margin: const EdgeInsets.only(right: 12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      padding: const EdgeInsets.all(10),
-      child: Image.asset(image, fit: BoxFit.contain),
-    );
-  }
-}
+//   Widget _buildBrandCard(String image) {
+//     return Container(
+//       width: 100,
+//       height: 70,
+//       margin: const EdgeInsets.only(right: 12),
+//       decoration: BoxDecoration(
+//         color: Colors.white,
+//         borderRadius: BorderRadius.circular(12),
+//       ),
+//       padding: const EdgeInsets.all(10),
+//       child: Image.asset(image, fit: BoxFit.contain),
+//     );
+//   }
+// }
 
 class SortBottomSheet extends StatefulWidget {
   const SortBottomSheet({super.key});
@@ -840,7 +1241,7 @@ class _SortBottomSheetState extends State<SortBottomSheet> {
 
   Widget _buildDivider() {
     return Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       child: Divider(height: 1, color: Colors.grey.shade200),
     );
   }
@@ -868,7 +1269,9 @@ class _SortBottomSheetState extends State<SortBottomSheet> {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                color: isSelected ? const Color(0xFF2D2F3A) : const Color(0xFF2D2F3A).withValues(alpha: 0.7),
+                color: isSelected
+                    ? const Color(0xFF2D2F3A)
+                    : const Color(0xFF2D2F3A).withValues(alpha: 0.7),
               ),
             ),
             Container(

@@ -1,7 +1,97 @@
+import 'package:dbzile/utils/auth_user.dart';
 import 'package:flutter/material.dart';
 
-class WishlistPage extends StatelessWidget {
+class WishlistPage extends StatefulWidget {
   const WishlistPage({super.key});
+
+  @override
+  State<WishlistPage> createState() => _WishlistPageState();
+}
+
+class _WishlistPageState extends State<WishlistPage> {
+  final AuthUser _authUser = AuthUser();
+  List<dynamic> _wishlistItems = [];
+  bool _isLoading = true;
+  String? _errorMessage;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchWishlist();
+  }
+
+  Future<void> _fetchWishlist() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      // Get member data to retrieve member_id
+      final memberData = await _authUser.getMemberData();
+      final memberId =
+          memberData?['member_id'] ?? '1'; // Fallback to 1 if not found
+
+      // Make API call using your AuthUser class
+      final response = await _authUser.callApi(
+        method: "GET",
+        api: "my_favorites",
+        extraQuery: {"member_id": memberId.toString()},
+        requireAuth: true,
+      );
+
+      if (response['status'] == 1 && response['data'] != null) {
+        setState(() {
+          _wishlistItems = response['data']['all_projects'] ?? [];
+          _isLoading = false;
+        });
+      } else {
+        setState(() {
+          _errorMessage = response['message'] ?? "Failed to load wishlist";
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _errorMessage = "Error loading wishlist: $e";
+        _isLoading = false;
+      });
+    }
+  }
+
+  Future<void> _removeFromWishlist(String projectId) async {
+    try {
+      final memberData = await _authUser.getMemberData();
+      final memberId = memberData?['member_id'] ?? '1';
+
+      // You'll need to implement the remove API endpoint
+      // This is a placeholder - adjust according to your actual API
+      final response = await _authUser.callApi(
+        method: "POST",
+        api: "car-classified-static/app/remove_favorite",
+        data: {"member_id": memberId.toString(), "project_id": projectId},
+        requireAuth: true,
+      );
+
+      if (response['status'] == 1) {
+        // Remove from local list
+        setState(() {
+          _wishlistItems.removeWhere((item) => item['project_id'] == projectId);
+        });
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text("Removed from wishlist")));
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(response['message'] ?? "Failed to remove")),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text("Error removing item: $e")));
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -11,21 +101,86 @@ class WishlistPage extends StatelessWidget {
         child: Column(
           children: [
             _buildHeader(context),
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 15),
-                child: Column(
-                  children: [
-                    const SizedBox(height: 20),
-                    _buildWishlistItem(),
-                    const SizedBox(height: 15),
-                    _buildWishlistItem(),
-                  ],
+            Expanded(child: _buildBody()),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_isLoading) {
+      return const Center(
+        child: CircularProgressIndicator(color: Colors.orange),
+      );
+    }
+
+    if (_errorMessage != null) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.error_outline, size: 64, color: Colors.grey.shade400),
+            const SizedBox(height: 16),
+            Text(
+              _errorMessage!,
+              style: TextStyle(fontSize: 16, color: Colors.grey.shade600),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            ElevatedButton(
+              onPressed: _fetchWishlist,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF2D2F3A),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
                 ),
               ),
+              child: const Text("Retry"),
             ),
           ],
         ),
+      );
+    }
+
+    if (_wishlistItems.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.favorite_border, size: 64, color: Colors.grey.shade400),
+            const SizedBox(height: 16),
+            Text(
+              "Your wishlist is empty",
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
+                color: Colors.grey.shade600,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              "Add items to your wishlist to see them here",
+              style: TextStyle(fontSize: 14, color: Colors.grey.shade500),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.symmetric(horizontal: 15),
+      child: Column(
+        children: [
+          const SizedBox(height: 20),
+          ..._wishlistItems.map(
+            (item) => Padding(
+              padding: const EdgeInsets.only(bottom: 15),
+              child: _buildWishlistItem(item),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -59,12 +214,33 @@ class WishlistPage extends StatelessWidget {
               color: Color(0xFF2D2F3A),
             ),
           ),
+          const Spacer(),
+          if (_wishlistItems.isNotEmpty)
+            Text(
+              '${_wishlistItems.length} items',
+              style: TextStyle(
+                fontSize: 13,
+                color: Colors.grey.shade500,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
         ],
       ),
     );
   }
 
-  Widget _buildWishlistItem() {
+  Widget _buildWishlistItem(dynamic item) {
+    // Extract image URL - you may need to adjust the base URL
+    final imageUrl = item['project_file'] != null
+        ? "https://stranger-bristle-reference.ngrok-free.dev/uploads/${item['project_file']}"
+        : null;
+
+    // Extract car details from title and other fields
+    final String title = item['project_title'] ?? 'Unknown Car';
+    final String category = item['category_name'] ?? 'Used Car';
+    final String location = item['state_name'] ?? 'Unknown Location';
+    final String postedAgo = item['posted_ago'] ?? 'Recently';
+
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -88,23 +264,65 @@ class WishlistPage extends StatelessWidget {
                   topLeft: Radius.circular(15),
                   topRight: Radius.circular(15),
                 ),
-                child: Image.asset(
-                  'assets/images/list_car1.png',
-                  height: 140,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                ),
+                child: imageUrl != null
+                    ? Image.network(
+                        imageUrl,
+                        height: 140,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            height: 140,
+                            width: double.infinity,
+                            color: Colors.grey.shade200,
+                            child: const Icon(
+                              Icons.image_not_supported,
+                              size: 40,
+                              color: Colors.grey,
+                            ),
+                          );
+                        },
+                        loadingBuilder: (context, child, loadingProgress) {
+                          if (loadingProgress == null) return child;
+                          return Container(
+                            height: 140,
+                            width: double.infinity,
+                            color: Colors.grey.shade200,
+                            child: const Center(
+                              child: CircularProgressIndicator(),
+                            ),
+                          );
+                        },
+                      )
+                    : Container(
+                        height: 140,
+                        width: double.infinity,
+                        color: Colors.grey.shade200,
+                        child: const Icon(
+                          Icons.directions_car,
+                          size: 40,
+                          color: Colors.grey,
+                        ),
+                      ),
               ),
               Positioned(
                 top: 10,
                 right: 10,
-                child: Container(
-                  padding: const EdgeInsets.all(6),
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
+                child: GestureDetector(
+                  onTap: () =>
+                      _removeFromWishlist(item['project_id'].toString()),
+                  child: Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: const BoxDecoration(
+                      color: Colors.white,
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.favorite,
+                      color: Color(0xFFFF5252),
+                      size: 18,
+                    ),
                   ),
-                  child: const Icon(Icons.favorite, color: Color(0xFFFF5252), size: 18),
                 ),
               ),
             ],
@@ -114,30 +332,23 @@ class WishlistPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  '2017 Tata Tiago 1.2 Revotron',
-                  style: TextStyle(
+                Text(
+                  title,
+                  style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w900,
                     color: Color(0xFF2D2F3A),
                   ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  '11,000 Kms • Manul • Petrol',
+                  '$category • $location • $postedAgo',
                   style: TextStyle(
                     fontSize: 13,
                     color: Colors.grey.shade600,
                     fontWeight: FontWeight.w600,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                const Text(
-                  '₹3.55 Lakh',
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFF2D2F3A),
                   ),
                 ),
               ],
