@@ -79,7 +79,6 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
             padding: const EdgeInsetsGeometry.fromSTEB(0, 10, 0, 0),
             child: Row(
               children: [
-                  
                 // Contact Now Button
                 Expanded(
                   child: GestureDetector(
@@ -96,10 +95,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(30),
                         gradient: const LinearGradient(
-                          colors: [
-                            Color(0xFFFF3B3B),
-                            Color(0xFFFF6B00),
-                          ],
+                          colors: [Color(0xFFFF3B3B), Color(0xFFFF6B00)],
                           begin: Alignment.centerLeft,
                           end: Alignment.centerRight,
                         ),
@@ -134,11 +130,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(30),
                         gradient: const LinearGradient(
-                          colors: [
-                      
-                            Color(0xFF991C22),
-                            Color(0xFFFF2E39),
-                          ],
+                          colors: [Color(0xFF991C22), Color(0xFFFF2E39)],
                           begin: Alignment.centerLeft,
                           end: Alignment.centerRight,
                         ),
@@ -213,7 +205,9 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
                     onTap: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (context) => const WishlistPage()),
+                        MaterialPageRoute(
+                          builder: (context) => const WishlistPage(),
+                        ),
                       );
                     },
                   ),
@@ -239,7 +233,9 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
                 onTap: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => const GalleryPage()),
+                    MaterialPageRoute(
+                      builder: (context) => const GalleryPage(),
+                    ),
                   );
                 },
               ),
@@ -249,7 +245,9 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
                 onTap: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => const GalleryPage()),
+                    MaterialPageRoute(
+                      builder: (context) => const GalleryPage(),
+                    ),
                   );
                 },
               ),
@@ -259,7 +257,9 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
                 onTap: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => const GalleryPage()),
+                    MaterialPageRoute(
+                      builder: (context) => const GalleryPage(),
+                    ),
                   );
                 },
               ),
@@ -269,7 +269,9 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
                 onTap: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => const GalleryPage()),
+                    MaterialPageRoute(
+                      builder: (context) => const GalleryPage(),
+                    ),
                   );
                 },
               ),
@@ -279,7 +281,9 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
                 onTap: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (context) => const GalleryPage()),
+                    MaterialPageRoute(
+                      builder: (context) => const GalleryPage(),
+                    ),
                   );
                 },
               ),
@@ -322,45 +326,44 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
       child: Column(
         children: [
           Container(
-          width: 56,
-          height: 56,
-          padding: const EdgeInsets.all(2),
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(
-              color: Colors.white,
-              width: 2,
-            ),
-          ),
-          child: Container(
-            decoration: const BoxDecoration(
-              color: Colors.white10,
+            width: 56,
+            height: 56,
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
+              border: Border.all(color: Colors.white, width: 2),
             ),
-            child: ClipOval(
-              child: iconData is IconData
-                  ? Container(
-                      color: Colors.white,
-                      child: Icon(iconData, color: Colors.orange, size: 30),
-                    )
-                  : Image.asset(
-                      iconData,
-                      fit: BoxFit.cover,
-                      errorBuilder: (c, e, s) =>
-                          const Icon(Icons.directions_car, color: Colors.white),
-                    ),
+            child: Container(
+              decoration: const BoxDecoration(
+                color: Colors.white10,
+                shape: BoxShape.circle,
+              ),
+              child: ClipOval(
+                child: iconData is IconData
+                    ? Container(
+                        color: Colors.white,
+                        child: Icon(iconData, color: Colors.orange, size: 30),
+                      )
+                    : Image.asset(
+                        iconData,
+                        fit: BoxFit.cover,
+                        errorBuilder: (c, e, s) => const Icon(
+                          Icons.directions_car,
+                          color: Colors.white,
+                        ),
+                      ),
+              ),
             ),
           ),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          label,
-          style: TextStyle(
-            color: isSelected ? Colors.white : Colors.grey.shade400,
-            fontSize: 12,
-            fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+          const SizedBox(height: 8),
+          Text(
+            label,
+            style: TextStyle(
+              color: isSelected ? Colors.white : Colors.grey.shade400,
+              fontSize: 12,
+              fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
+            ),
           ),
-        ),
         ],
       ),
     );
@@ -445,7 +448,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
                   'Member since Mar 2016',
                   style: TextStyle(
                     fontSize: 14,
-                     color: Color(0xFF2D2F3A),
+                    color: Color(0xFF2D2F3A),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -492,10 +495,10 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
       padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
       child: Container(
         decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(8),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: Colors.grey.shade200),
+        ),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Row(
@@ -543,7 +546,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
               );
             },
           ),
-             const SizedBox(height: 2),
+          const SizedBox(height: 2),
         ],
       ),
     );
@@ -602,7 +605,9 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
           Text(
             'Standard Safety : Lexus Safety System+ Comes Standard On Most Recent Models, Including Features Like Forward Collision Warning, Automatic Emergency Braking, Lane Departure Warning, And Adaptive Cruise Control. Standard Safety : Lexus Safety System+ Comes Standard On Most Recent Models, Including Features Like Forward Collision Warning, Automatic Emergency Braking, Lane Departure Warning, And Adaptive Cruise Control. Standard Safety : Lexus Safety System+ Comes Standard On Most Recent Models, Including Features Like Forward Collision Warning, Automatic Emergency Braking, Lane Departure Warning, And Adaptive Cruise Control.',
             maxLines: _isDescriptionExpanded ? null : 3,
-            overflow: _isDescriptionExpanded ? TextOverflow.visible : TextOverflow.ellipsis,
+            overflow: _isDescriptionExpanded
+                ? TextOverflow.visible
+                : TextOverflow.ellipsis,
             style: const TextStyle(
               fontSize: 13,
               color: Colors.grey,
@@ -633,16 +638,26 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
           const SizedBox(height: 15),
           Row(
             children: [
-              _buildTab('FEATURES', _isFeaturesSelected, onTap: () {
-                setState(() => _isFeaturesSelected = true);
-              }),
-              _buildTab('SPECIFICATIONS', !_isFeaturesSelected, onTap: () {
-                setState(() => _isFeaturesSelected = false);
-              }),
+              _buildTab(
+                'FEATURES',
+                _isFeaturesSelected,
+                onTap: () {
+                  setState(() => _isFeaturesSelected = true);
+                },
+              ),
+              _buildTab(
+                'SPECIFICATIONS',
+                !_isFeaturesSelected,
+                onTap: () {
+                  setState(() => _isFeaturesSelected = false);
+                },
+              ),
             ],
           ),
           const SizedBox(height: 25),
-          _isFeaturesSelected ? _buildFeaturesContent() : _buildSpecificationsContent(),
+          _isFeaturesSelected
+              ? _buildFeaturesContent()
+              : _buildSpecificationsContent(),
           const SizedBox(height: 20),
           _buildOutlineButton(
             'View all features',
@@ -909,7 +924,11 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
                 const Positioned(
                   top: 8,
                   right: 8,
-                  child: Icon(Icons.favorite_border, color: Colors.red, size: 20),
+                  child: Icon(
+                    Icons.favorite_border,
+                    color: Colors.red,
+                    size: 20,
+                  ),
                 ),
               ],
             ),
@@ -1007,7 +1026,11 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
     );
   }
 
-  Widget _buildOutlineButton(String text, {Color? textColor, VoidCallback? onTap}) {
+  Widget _buildOutlineButton(
+    String text, {
+    Color? textColor,
+    VoidCallback? onTap,
+  }) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
