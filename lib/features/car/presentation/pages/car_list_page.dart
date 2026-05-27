@@ -63,10 +63,22 @@ class _CarListPageState extends State<CarListPage> {
     }
 
     try {
+      // Build extra query parameters
+      Map<String, dynamic> extraQuery = {"page": _currentPage.toString()};
+
+      // Add member_id if user is logged in
+      if (_authUser.isLoggedIn) {
+        final memberData = await _authUser.getMemberData();
+        if (memberData != null && memberData['member_id'] != null) {
+          extraQuery["member_id"] = memberData['member_id'].toString();
+          print("✅ Member ID added to query: ${memberData['member_id']}");
+        }
+      }
+
       final response = await _authUser.callApi(
         method: "GET",
         api: "get_ads_list/",
-        extraQuery: {"page": _currentPage.toString()},
+        extraQuery: extraQuery,
         requireAuth: false,
       );
 
@@ -177,6 +189,15 @@ class _CarListPageState extends State<CarListPage> {
     String brand = project['category_subchild_name'] ?? '';
     String model = project['category_sub_subchild_name'] ?? '';
 
+    // Extract is_favorite from the API response
+    bool isFavorite = false;
+    if (project['is_favorite'] != null) {
+      isFavorite =
+          project['is_favorite'] == true || project['is_favorite'] == 1;
+    }
+
+    print("🔖 Car ${project['project_id']} - is_favorite: $isFavorite");
+
     return {
       'id': project['project_id'] ?? '',
       'title': title,
@@ -202,6 +223,7 @@ class _CarListPageState extends State<CarListPage> {
       'postedTime': project['posted_time'] ?? '',
       'memberId': project['member_id'] ?? '',
       'categoryId': project['category_id'] ?? '',
+      'is_favorite': isFavorite,
     };
   }
 
@@ -228,6 +250,16 @@ class _CarListPageState extends State<CarListPage> {
     });
   }
 
+  // Method to update favorite status in the list
+  void updateFavoriteStatus(String carId, bool newFavoriteStatus) {
+    setState(() {
+      final index = _carList.indexWhere((car) => car['id'] == carId);
+      if (index != -1) {
+        _carList[index]['is_favorite'] = newFavoriteStatus;
+      }
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -236,11 +268,8 @@ class _CarListPageState extends State<CarListPage> {
         children: [
           Column(
             children: [
-              // Sticky Header Section
               const ListHeader(),
-              // Sticky Filter Bar Section
               const FilterBar(),
-              // Scrollable Car List Section
               Expanded(
                 child: RefreshIndicator(
                   onRefresh: () async {
@@ -311,6 +340,9 @@ class _CarListPageState extends State<CarListPage> {
                                   ),
                                   onCompareChanged: (selected) =>
                                       _toggleCompare(car, selected),
+                                  onFavoriteToggled: (carId, newStatus) {
+                                    updateFavoriteStatus(carId, newStatus);
+                                  },
                                 );
                               } else if (_isLoadingMore) {
                                 return const Padding(
@@ -450,12 +482,14 @@ class CarListCard extends StatefulWidget {
   final Map<String, dynamic> carData;
   final bool isSelected;
   final ValueChanged<bool> onCompareChanged;
+  final Function(String, bool) onFavoriteToggled;
 
   const CarListCard({
     super.key,
     required this.carData,
     required this.isSelected,
     required this.onCompareChanged,
+    required this.onFavoriteToggled,
   });
 
   @override
@@ -463,6 +497,10 @@ class CarListCard extends StatefulWidget {
 }
 
 class _CarListCardState extends State<CarListCard> {
+  late bool _isFavorite;
+  bool _isFavoriteLoading = false;
+  final AuthUser _authUser = AuthUser();
+
   String _extractPriceValue(String price) {
     final parts = price.split(' ');
     if (parts.isEmpty) return price;
@@ -473,6 +511,155 @@ class _CarListCardState extends State<CarListCard> {
     final parts = price.split(' ');
     if (parts.isEmpty) return '';
     return parts.last;
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _isFavorite = widget.carData['is_favorite'] ?? false;
+    print(
+      "❤️ Car ${widget.carData['id']} - Initial favorite state: $_isFavorite",
+    );
+  }
+
+  @override
+  void didUpdateWidget(CarListCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.carData['is_favorite'] != oldWidget.carData['is_favorite']) {
+      _isFavorite = widget.carData['is_favorite'] ?? false;
+      print(
+        "🔄 Car ${widget.carData['id']} - Favorite state updated: $_isFavorite",
+      );
+    }
+  }
+
+  Future<void> _toggleFavorite() async {
+    if (_isFavoriteLoading) return;
+
+    if (!_authUser.isLoggedIn) {
+      _showLoginRequiredDialog();
+      return;
+    }
+
+    setState(() {
+      _isFavoriteLoading = true;
+    });
+
+    try {
+      // Get member_id for the request
+      final memberData = await _authUser.getMemberData();
+      final memberId = memberData?['member_id']?.toString() ?? '';
+
+      // Prepare the request data exactly like Postman
+      final requestData = {
+        "project_id": widget.carData['id'].toString(),
+        "cmd": _isFavorite ? "remove" : "add",
+        "action_type": "favorite",
+      };
+
+      // Add member_id to query parameters if available
+      Map<String, dynamic> extraQuery = {};
+      if (memberId.isNotEmpty) {
+        extraQuery['member_id'] = memberId;
+      }
+
+      print(
+        "📤 Toggling favorite - Project ID: ${widget.carData['id']}, CMD: ${requestData['cmd']}",
+      );
+      print("📤 Request Data: $requestData");
+      print("📤 Member ID: $memberId");
+
+      final response = await _authUser.callApi(
+        method: "POST",
+        api: "add_remove_fav_search/",
+        data: requestData,
+        extraQuery: extraQuery, // Add member_id to query params
+        requireAuth: true,
+      );
+
+      print("📥 Response: $response");
+
+      if (response != null && response['status'] == 1) {
+        final newFavoriteState = !_isFavorite;
+
+        setState(() {
+          _isFavorite = newFavoriteState;
+        });
+
+        // Notify parent widget to update the list
+        widget.onFavoriteToggled(widget.carData['id'], newFavoriteState);
+
+        // Show success message
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              newFavoriteState
+                  ? 'Added to favorites'
+                  : 'Removed from favorites',
+            ),
+            duration: const Duration(seconds: 2),
+            backgroundColor: Colors.green,
+          ),
+        );
+
+        print("✅ Favorite toggled successfully - New state: $_isFavorite");
+      } else {
+        // Handle error
+        final errorMsg = response?['message'] ?? 'Failed to update favorite';
+        print("❌ Failed to toggle favorite: $errorMsg");
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(errorMsg),
+            duration: const Duration(seconds: 2),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      print("❌ Network error: $e");
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Network error: $e'),
+          duration: const Duration(seconds: 2),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isFavoriteLoading = false;
+        });
+      }
+    }
+  }
+
+  void _showLoginRequiredDialog() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Login Required'),
+          content: const Text('Please login to add cars to your favorites.'),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                // Navigate to login page
+                // Navigator.pushNamed(context, '/login');
+              },
+              child: const Text('Login'),
+            ),
+          ],
+        );
+      },
+    );
   }
 
   @override
@@ -573,16 +760,30 @@ class _CarListCardState extends State<CarListCard> {
                 Positioned(
                   top: 12,
                   right: 12,
-                  child: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.favorite_border,
-                      color: Colors.red,
-                      size: 20,
+                  child: GestureDetector(
+                    onTap: _toggleFavorite,
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: _isFavoriteLoading
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.red,
+                              ),
+                            )
+                          : Icon(
+                              _isFavorite
+                                  ? Icons.favorite
+                                  : Icons.favorite_border,
+                              color: Colors.red,
+                              size: 20,
+                            ),
                     ),
                   ),
                 ),
