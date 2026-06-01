@@ -1161,9 +1161,8 @@ class _ReportBottomSheetState extends State<ReportBottomSheet> {
       final requestData = {
         "project_id": widget.carId,
         "reason": _selectedReason,
-        "description": _descriptionController.text.trim(),
-        "reported_member_id": widget.memberId,
-        "car_title": widget.carTitle,
+        "additional_information": _descriptionController.text.trim(),
+        "cmd": "add",
       };
 
       Map<String, dynamic> extraQuery = {};
@@ -1176,8 +1175,8 @@ class _ReportBottomSheetState extends State<ReportBottomSheet> {
       print("📤 Request Data: $requestData");
 
       final response = await _authUser.callApi(
-        method: "POST",
-        api: "report_ad/",
+        method: "CUSTOM_POST",
+        api: "report_project",
         data: requestData,
         extraQuery: extraQuery,
         requireAuth: false,
