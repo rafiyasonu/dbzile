@@ -632,7 +632,10 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
     final List<String> options = values
         .map((val) {
           if (val is Map) {
-            return val['name']?.toString() ?? val['value']?.toString() ?? '';
+            return val['field_name']?.toString() ??
+                val['name']?.toString() ??
+                val['value']?.toString() ??
+                '';
           }
           return val.toString();
         })
@@ -707,9 +710,15 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
               String optDisplay = '';
               if (val is Map) {
                 optKey =
-                    val['key']?.toString() ?? val['value']?.toString() ?? '';
+                    val['field_id']?.toString() ??
+                    val['key']?.toString() ??
+                    val['value']?.toString() ??
+                    '';
                 optDisplay =
-                    val['name']?.toString() ?? val['value']?.toString() ?? '';
+                    val['field_name']?.toString() ??
+                    val['name']?.toString() ??
+                    val['value']?.toString() ??
+                    '';
                 optDisplay = optDisplay.replaceAll('&amp;', '&');
               } else {
                 optKey = val.toString();
