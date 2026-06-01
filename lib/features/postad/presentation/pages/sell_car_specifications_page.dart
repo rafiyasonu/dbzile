@@ -303,112 +303,244 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: specFields.map<Widget>((field) {
-        if (field is! Map) return const SizedBox.shrink();
+      children: [
+        ...specFields.map<Widget>((field) {
+          if (field is! Map) return const SizedBox.shrink();
 
-        final String label = field['label']?.toString() ?? '';
-        final String name = field['name']?.toString() ?? '';
-        final String type = field['type']?.toString() ?? 'text';
-        final bool isRequired =
-            field['is_required'] == 1 ||
-            field['is_required'] == '1' ||
-            field['is_required'] == true;
-        final List<dynamic> values = field['values'] is List
-            ? field['values']
-            : [];
+          final String label = field['label']?.toString() ?? '';
+          final String name = field['name']?.toString() ?? '';
+          final String type = field['type']?.toString() ?? 'text';
+          final bool isRequired =
+              field['is_required'] == 1 ||
+              field['is_required'] == '1' ||
+              field['is_required'] == true;
+          final List<dynamic> values = field['values'] is List
+              ? field['values']
+              : [];
 
-        // Check for specific suffix needs
-        String? suffix;
-        if (name.toLowerCase().contains('km') ||
-            label.toLowerCase().contains('km')) {
-          suffix = 'km';
-        }
+          // Check for specific suffix needs
+          String? suffix;
+          if (name.toLowerCase().contains('km') ||
+              label.toLowerCase().contains('km')) {
+            suffix = 'km';
+          }
 
-        TextInputType keyboardType = TextInputType.text;
-        if (name.toLowerCase().contains('km') ||
-            name.toLowerCase().contains('price') ||
-            name.toLowerCase().contains('length') ||
-            name.toLowerCase().contains('height') ||
-            type == 'number') {
-          keyboardType = TextInputType.number;
-        }
+          TextInputType keyboardType = TextInputType.text;
+          if (name.toLowerCase().contains('km') ||
+              name.toLowerCase().contains('price') ||
+              name.toLowerCase().contains('length') ||
+              name.toLowerCase().contains('height') ||
+              type == 'number') {
+            keyboardType = TextInputType.number;
+          }
 
-        final lowercaseName = name.toLowerCase();
-        final lowercaseLabel = label.toLowerCase();
-        final bool isSupercharge =
-            lowercaseName.contains('super') ||
-            lowercaseLabel.contains('super') ||
-            lowercaseName.contains('charge') ||
-            lowercaseLabel.contains('charge');
+          final lowercaseName = name.toLowerCase();
+          final lowercaseLabel = label.toLowerCase();
+          final bool isSupercharge =
+              lowercaseName.contains('super') ||
+              lowercaseLabel.contains('super') ||
+              lowercaseName.contains('charge') ||
+              lowercaseLabel.contains('charge');
 
-        if (isSupercharge) {
-          return Column(
-            children: [
-              _buildDynamicCheckboxField(
-                label: label,
-                name: name,
-                isRequired: isRequired,
-              ),
-            ],
-          );
-        }
-
-        switch (type) {
-          case 'select':
+          if (isSupercharge) {
             return Column(
               children: [
-                const SizedBox(height: 20),
-                _buildDynamicSelectField(
+                _buildDynamicCheckboxField(
                   label: label,
                   name: name,
-                  values: values,
                   isRequired: isRequired,
                 ),
-                const SizedBox(height: 15),
               ],
             );
-          case 'radio':
-            return Column(
-              children: [
-                _buildDynamicRadioField(
-                  label: label,
-                  name: name,
-                  values: values,
-                  isRequired: isRequired,
-                ),
-                const SizedBox(height: 15),
-              ],
-            );
-          case 'textarea':
-            return Column(
-              children: [
-                _buildDynamicTextField(
-                  label: label,
-                  name: name,
-                  initialValue: widget.selectedValues[name]?.toString(),
-                  isRequired: isRequired,
-                  maxLines: 4,
-                ),
-                const SizedBox(height: 15),
-              ],
-            );
-          case 'text':
-          default:
-            return Column(
-              children: [
-                _buildDynamicTextField(
-                  label: label,
-                  name: name,
-                  initialValue: widget.selectedValues[name]?.toString(),
-                  isRequired: isRequired,
-                  suffix: suffix,
-                  keyboardType: keyboardType,
-                ),
-                const SizedBox(height: 15),
-              ],
-            );
-        }
-      }).toList(),
+          }
+
+          switch (type) {
+            case 'select':
+              return Column(
+                children: [
+                  const SizedBox(height: 20),
+                  _buildDynamicSelectField(
+                    label: label,
+                    name: name,
+                    values: values,
+                    isRequired: isRequired,
+                  ),
+                  const SizedBox(height: 15),
+                ],
+              );
+            case 'radio':
+              return Column(
+                children: [
+                  _buildDynamicRadioField(
+                    label: label,
+                    name: name,
+                    values: values,
+                    isRequired: isRequired,
+                  ),
+                  const SizedBox(height: 15),
+                ],
+              );
+            case 'textarea':
+              return Column(
+                children: [
+                  _buildDynamicTextField(
+                    label: label,
+                    name: name,
+                    initialValue: widget.selectedValues[name]?.toString(),
+                    isRequired: isRequired,
+                    maxLines: 4,
+                  ),
+                  const SizedBox(height: 15),
+                ],
+              );
+            case 'text':
+            default:
+              return Column(
+                children: [
+                  _buildDynamicTextField(
+                    label: label,
+                    name: name,
+                    initialValue: widget.selectedValues[name]?.toString(),
+                    isRequired: isRequired,
+                    suffix: suffix,
+                    keyboardType: keyboardType,
+                  ),
+                  const SizedBox(height: 15),
+                ],
+              );
+          }
+        }).toList(),
+
+        // --- Static Engine and Transmission Section ---
+        const SizedBox(height: 20),
+        const Text(
+          'Engine and Transmission',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w900,
+            color: Color(0xFF2D2F3A),
+          ),
+        ),
+        const SizedBox(height: 15),
+        _buildDynamicSelectField(
+          label: 'Valves per cylinder',
+          name: 'valves_per_cylinder',
+          values: ['1', '2', '3', '4'],
+          isRequired: false,
+        ),
+        const SizedBox(height: 15),
+        _buildDynamicSelectField(
+          label: 'Valve configuration',
+          name: 'valve_configuration',
+          values: ['DOHC', 'SOHC'],
+          isRequired: false,
+        ),
+        const SizedBox(height: 15),
+        _buildDynamicSelectField(
+          label: 'No. of cylinder',
+          name: 'no_of_cylinder',
+          values: ['1', '2', '3', '4', '5', '6', '8'],
+          isRequired: false,
+        ),
+        const SizedBox(height: 15),
+        _buildDynamicSelectField(
+          label: 'Engine type',
+          name: 'engine_type',
+          values: ['Diesel Engine', 'Petrol Engine'],
+          isRequired: false,
+        ),
+        const SizedBox(height: 15),
+        _buildDynamicSelectField(
+          label: 'Fuel supply system',
+          name: 'fuel_supply_system',
+          values: [
+            'MPFi (Multi-Point Fuel Injection)',
+            'DI (Direct Injection)',
+          ],
+          isRequired: false,
+        ),
+        const SizedBox(height: 15),
+        _buildDynamicTextField(
+          label: 'Displacement',
+          name: 'displacement',
+          initialValue: widget.selectedValues['displacement']?.toString(),
+          isRequired: false,
+        ),
+        const SizedBox(height: 15),
+        _buildDynamicRadioField(
+          label: 'Turbo charger',
+          name: 'turbo_charger',
+          values: ['Yes', 'No'],
+          isRequired: false,
+        ),
+        const SizedBox(height: 15),
+        _buildDynamicTextField(
+          label: 'Max torque',
+          name: 'max_torque',
+          initialValue: widget.selectedValues['max_torque']?.toString(),
+          isRequired: false,
+        ),
+        const SizedBox(height: 15),
+        _buildDynamicSelectField(
+          label: 'Clutch type',
+          name: 'clutch_type',
+          values: ['Single Clutch', 'Double Clutch'],
+          isRequired: false,
+        ),
+
+        // --- Static Suspension, Steering and brakes Section ---
+        const SizedBox(height: 25),
+        const Text(
+          'Suspension, Steering and brakes',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w900,
+            color: Color(0xFF2D2F3A),
+          ),
+        ),
+        const SizedBox(height: 15),
+        _buildDynamicSelectField(
+          label: 'Turning radius',
+          name: 'turning_radius',
+          values: ['10.6 m', '11.2 m'],
+          isRequired: false,
+        ),
+        const SizedBox(height: 15),
+        _buildDynamicSelectField(
+          label: 'Front suspension',
+          name: 'front_suspension',
+          values: ['MacPherson Strut', 'Double Wishbone'],
+          isRequired: false,
+        ),
+        const SizedBox(height: 15),
+        _buildDynamicSelectField(
+          label: 'Rear suspension',
+          name: 'rear_suspension',
+          values: ['Coupled Torsion Beam Axle', 'Multi-Link'],
+          isRequired: false,
+        ),
+        const SizedBox(height: 15),
+        _buildDynamicSelectField(
+          label: 'Front brake type',
+          name: 'front_brake_type',
+          values: ['Disc Brakes', 'Drum Brakes'],
+          isRequired: false,
+        ),
+        const SizedBox(height: 15),
+        _buildDynamicSelectField(
+          label: 'Rear brake type',
+          name: 'rear_brake_type',
+          values: ['Disc Brakes', 'Drum Brakes'],
+          isRequired: false,
+        ),
+        const SizedBox(height: 15),
+        _buildDynamicSelectField(
+          label: 'Shock absorbers type',
+          name: 'shock_absorbers_type',
+          values: ['Gas-Filled', 'Hydraulic'],
+          isRequired: false,
+        ),
+      ],
     );
   }
 
