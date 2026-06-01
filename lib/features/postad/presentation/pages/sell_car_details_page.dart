@@ -89,11 +89,11 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
             flattenedFields.addAll(step['fields']);
           }
         }
-        // Extract currency options from backend response (using all_country as a proxy)
+        // Extract currency options from backend response using all_currency
         List<String> fetchedCurrencies = [];
-        if (data != null && data is Map && data['all_country'] is List) {
-          fetchedCurrencies = (data['all_country'] as List)
-              .map((c) => c['country_code']?.toString() ?? '')
+        if (data != null && data is Map && data['all_currency'] is List) {
+          fetchedCurrencies = (data['all_currency'] as List)
+              .map((c) => c['currency_code']?.toString() ?? '')
               .where((code) => code.isNotEmpty)
               .toList();
         }
@@ -873,7 +873,10 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
     final List<String> options = values
         .map((val) {
           if (val is Map) {
-            return val['name']?.toString() ?? val['value']?.toString() ?? '';
+            return val['field_name']?.toString() ??
+                val['name']?.toString() ??
+                val['value']?.toString() ??
+                '';
           }
           return val.toString();
         })
@@ -1063,9 +1066,15 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
               String optDisplay = '';
               if (val is Map) {
                 optKey =
-                    val['key']?.toString() ?? val['value']?.toString() ?? '';
+                    val['field_id']?.toString() ??
+                    val['key']?.toString() ??
+                    val['value']?.toString() ??
+                    '';
                 optDisplay =
-                    val['name']?.toString() ?? val['value']?.toString() ?? '';
+                    val['field_name']?.toString() ??
+                    val['name']?.toString() ??
+                    val['value']?.toString() ??
+                    '';
                 optDisplay = optDisplay.replaceAll('&amp;', '&');
               } else {
                 optKey = val.toString();
