@@ -1113,9 +1113,14 @@ class _ReportBottomSheetState extends State<ReportBottomSheet> {
   ];
 
   String? _selectedReason;
+
   final TextEditingController _descriptionController = TextEditingController();
+
   bool _isSubmitting = false;
+
   final AuthUser _authUser = AuthUser();
+
+  final GlobalKey _reasonFieldKey = GlobalKey();
 
   @override
   void dispose() {
@@ -1149,11 +1154,10 @@ class _ReportBottomSheetState extends State<ReportBottomSheet> {
     });
 
     try {
-      // Get member_id if user is logged in
       final memberData = await _authUser.getMemberData();
+
       final memberId = memberData?['member_id']?.toString() ?? '';
 
-      // Prepare request data
       final requestData = {
         "project_id": widget.carId,
         "reason": _selectedReason,
@@ -1163,6 +1167,7 @@ class _ReportBottomSheetState extends State<ReportBottomSheet> {
       };
 
       Map<String, dynamic> extraQuery = {};
+
       if (memberId.isNotEmpty) {
         extraQuery['member_id'] = memberId;
       }
@@ -1170,17 +1175,15 @@ class _ReportBottomSheetState extends State<ReportBottomSheet> {
       print("📤 Submitting report - Car ID: ${widget.carId}");
       print("📤 Request Data: $requestData");
 
-      // Call API - update the API endpoint as per your backend
       final response = await _authUser.callApi(
         method: "POST",
-        api: "report_ad/", // Update this to your actual API endpoint
+        api: "report_ad/",
         data: requestData,
         extraQuery: extraQuery,
         requireAuth: false,
       );
 
       if (response != null && response['status'] == 1) {
-        // Success
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
@@ -1188,11 +1191,12 @@ class _ReportBottomSheetState extends State<ReportBottomSheet> {
               backgroundColor: Colors.green,
             ),
           );
-          Navigator.pop(context); // Close the bottom sheet
+
+          Navigator.pop(context);
         }
       } else {
-        // Error
         final errorMsg = response?['message'] ?? 'Failed to submit report';
+
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(errorMsg), backgroundColor: Colors.red),
@@ -1201,6 +1205,7 @@ class _ReportBottomSheetState extends State<ReportBottomSheet> {
       }
     } catch (e) {
       print("❌ Report submission error: $e");
+
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -1220,222 +1225,296 @@ class _ReportBottomSheetState extends State<ReportBottomSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.only(
-          topLeft: Radius.circular(20),
-          topRight: Radius.circular(20),
-        ),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // Drag handle
-          Container(
-            margin: const EdgeInsets.only(top: 12),
-            width: 40,
-            height: 4,
-            decoration: BoxDecoration(
-              color: Colors.grey.shade300,
-              borderRadius: BorderRadius.circular(2),
-            ),
+    return SafeArea(
+      child: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.only(
+            topLeft: Radius.circular(22),
+            topRight: Radius.circular(22),
           ),
-          // Header
-          const Padding(
-            padding: EdgeInsets.fromLTRB(20, 16, 20, 16),
-            child: Row(
-              children: [
-                Icon(Icons.bug_report, color: Colors.red, size: 24),
-                SizedBox(width: 4),
-                Text(
-                  'Report Listing',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Color(0xFF2D2F3A),
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              /// Drag Handle
+              Container(
+                margin: const EdgeInsets.only(top: 12),
+                width: 45,
+                height: 5,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              ),
+
+              /// Header
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 18, 20, 18),
+                child: Row(
+                  children: [
+                    Icon(Icons.bug_report_rounded, color: Colors.red, size: 24),
+                    SizedBox(width: 8),
+                    Text(
+                      'Report Listing',
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.bold,
+                        color: Color(0xFF2D2F3A),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              /// Car Info Card
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.shade50,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: Colors.grey.shade200),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          widget.carTitle,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFF2D2F3A),
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(width: 10),
+
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade200,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          'ID: ${widget.carId}',
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Colors.grey.shade700,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ],
-            ),
-          ),
-          // Car info
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.grey.shade50,
-                borderRadius: BorderRadius.circular(8),
-                border: Border.all(color: Colors.grey.shade200),
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      widget.carTitle,
-                      style: const TextStyle(
+
+              const SizedBox(height: 22),
+
+              /// Reason Dropdown
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Reason for reporting',
+                      style: TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: Color(0xFF2D2F3A),
                       ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade200,
-                      borderRadius: BorderRadius.circular(4),
-                    ),
-                    child: Text(
-                      'ID: ${widget.carId}',
-                      style: TextStyle(
-                        fontSize: 10,
-                        color: Colors.grey.shade600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 20),
-          // Reason Dropdown
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Reason for reporting',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF2D2F3A),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Colors.grey.shade300),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value: _selectedReason,
-                      hint: const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 12),
-                        child: Text(
-                          'Select a reason',
-                          style: TextStyle(color: Colors.grey),
-                        ),
-                      ),
-                      isExpanded: true,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      items: _reportReasons.map((reason) {
-                        return DropdownMenuItem(
-                          value: reason,
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 12),
-                            child: Text(reason),
-                          ),
+
+                    const SizedBox(height: 10),
+
+                    GestureDetector(
+                      onTap: () async {
+                        final RenderBox? renderBox =
+                            _reasonFieldKey.currentContext?.findRenderObject()
+                                as RenderBox?;
+                        if (renderBox == null) return;
+
+                        final Offset offset = renderBox.localToGlobal(
+                          Offset.zero,
                         );
-                      }).toList(),
-                      onChanged: (value) {
-                        setState(() {
-                          _selectedReason = value;
-                        });
+                        final double fieldBottom =
+                            offset.dy + renderBox.size.height;
+                        final double fieldLeft = offset.dx;
+                        final double fieldWidth = renderBox.size.width;
+
+                        final String? selected = await showMenu<String>(
+                          context: context,
+                          color: Colors.white,
+                          elevation: 4,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          position: RelativeRect.fromLTRB(
+                            fieldLeft,
+                            fieldBottom,
+                            fieldLeft + fieldWidth,
+                            fieldBottom + 200,
+                          ),
+                          constraints: BoxConstraints(
+                            minWidth: fieldWidth,
+                            maxWidth: fieldWidth,
+                            maxHeight: 200,
+                          ),
+                          items: _reportReasons.map((reason) {
+                            return PopupMenuItem<String>(
+                              value: reason,
+                              height: 48,
+                              child: Text(
+                                reason,
+                                style: const TextStyle(
+                                  fontSize: 14,
+                                  color: Color(0xFF2D2F3A),
+                                ),
+                              ),
+                            );
+                          }).toList(),
+                        );
+
+                        if (selected != null) {
+                          setState(() {
+                            _selectedReason = selected;
+                          });
+                        }
                       },
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          // Description Field
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Description',
-                  style: TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                    color: Color(0xFF2D2F3A),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Container(
-                  decoration: BoxDecoration(
-                    border: Border.all(color: Colors.grey.shade300),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: TextFormField(
-                    controller: _descriptionController,
-                    maxLines: 4,
-                    decoration: const InputDecoration(
-                      hintText:
-                          'Please provide detailed information about your concern...',
-                      hintStyle: TextStyle(color: Colors.grey),
-                      border: InputBorder.none,
-                      contentPadding: EdgeInsets.all(12),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          // Submit Button
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 30),
-            child: GestureDetector(
-              onTap: _isSubmitting ? null : _submitReport,
-              child: Container(
-                height: 50,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(12),
-                  gradient: _isSubmitting
-                      ? null
-                      : const LinearGradient(
-                          colors: [Color(0xFFFF3B3B), Color(0xFFFF6B00)],
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
+                      child: Container(
+                        key: _reasonFieldKey,
+                        height: 50,
+                        margin: const EdgeInsets.symmetric(horizontal: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          border: Border.all(color: Colors.grey.shade300),
+                          borderRadius: BorderRadius.circular(10),
                         ),
-                  color: _isSubmitting ? Colors.grey : null,
-                ),
-                child: Center(
-                  child: _isSubmitting
-                      ? const SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Text(
-                          'Submit Report',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.bold,
-                          ),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                _selectedReason ?? 'Select a reason',
+                                style: TextStyle(
+                                  fontSize: 14,
+                                  color: _selectedReason != null
+                                      ? const Color(0xFF2D2F3A)
+                                      : Colors.grey,
+                                ),
+                              ),
+                            ),
+                            const Icon(
+                              Icons.keyboard_arrow_down_rounded,
+                              color: Colors.black87,
+                              size: 22,
+                            ),
+                          ],
                         ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ),
+
+              const SizedBox(height: 18),
+
+              /// Description Field
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Description',
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: Color(0xFF2D2F3A),
+                      ),
+                    ),
+
+                    const SizedBox(height: 8),
+
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        border: Border.all(color: Colors.grey.shade300),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: TextFormField(
+                        controller: _descriptionController,
+                        maxLines: 5,
+                        decoration: const InputDecoration(
+                          hintText:
+                              'Please provide detailed information about your concern...',
+                          hintStyle: TextStyle(
+                            color: Colors.grey,
+                            fontSize: 14,
+                          ),
+                          border: InputBorder.none,
+                          contentPadding: EdgeInsets.all(14),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
+              const SizedBox(height: 28),
+
+              /// Submit Button
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 30),
+                child: GestureDetector(
+                  onTap: _isSubmitting ? null : _submitReport,
+                  child: Container(
+                    height: 54,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      gradient: _isSubmitting
+                          ? null
+                          : const LinearGradient(
+                              colors: [Color(0xFFFF3B3B), Color(0xFFFF6B00)],
+                              begin: Alignment.centerLeft,
+                              end: Alignment.centerRight,
+                            ),
+                      color: _isSubmitting ? Colors.grey : null,
+                    ),
+                    child: Center(
+                      child: _isSubmitting
+                          ? const SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text(
+                              'Submit Report',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
