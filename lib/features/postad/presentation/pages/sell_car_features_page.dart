@@ -1293,6 +1293,7 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
                 staticFields: widget.staticFields,
                 selectedValues: widget.selectedValues,
                 carImages: widget.carImages,
+                fieldOptions: widget.fieldOptions,
               ),
             ),
           );

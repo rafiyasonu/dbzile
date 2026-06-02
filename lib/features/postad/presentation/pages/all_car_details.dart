@@ -8,6 +8,7 @@ class AllCarDetailsPage extends StatefulWidget {
   final List<dynamic> staticFields;
   final Map<String, dynamic> selectedValues;
   final List<dynamic>? carImages;
+  final Map<String, dynamic> fieldOptions;
 
   const AllCarDetailsPage({
     super.key,
@@ -17,6 +18,7 @@ class AllCarDetailsPage extends StatefulWidget {
     required this.staticFields,
     required this.selectedValues,
     this.carImages,
+    this.fieldOptions = const {},
   });
 
   @override
@@ -30,6 +32,7 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
   List<dynamic> get staticFields => widget.staticFields;
   Map<String, dynamic> get selectedValues => widget.selectedValues;
   List<dynamic>? get carImages => widget.carImages;
+  Map<String, dynamic> get fieldOptions => widget.fieldOptions;
 
   String _getValue(List<String> keywords, {required String defaultValue}) {
     for (var field in staticFields) {
@@ -1160,6 +1163,26 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
         'noofdoors',
         'wheelsizerear',
         'fueltankcapacity',
+        'valvescylinder',
+        'valveconfiguration',
+        'noofcynlinder',
+        'noofcylinder',
+        'enginetype',
+        'fuelsupplysystem',
+        'displacement',
+        'turbocharger',
+        'maxtorque',
+        'clutchtype',
+        'turningradius',
+        'frontsuspension',
+        'rearsuspension',
+        'frontbraketyp',
+        'frontbraketype',
+        'rearbraketyp',
+        'rearbraketype',
+        'shockabsorberstype',
+        'emissionnormcompliance',
+        'topspeed',
       ];
 
       return specKeywords.any(
@@ -1169,50 +1192,129 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
 
     final List<Widget> items = [];
 
-    for (var field in specFields) {
-      if (field is! Map) continue;
-      final String label = field['label']?.toString() ?? '';
-      final String name = field['name']?.toString() ?? '';
-      final val = selectedValues[name]?.toString() ?? '';
+    final specKeys = [
+      'gearbox',
+      'acceleration',
+      'super_charge',
+      'supercharge',
+      'steering_column',
+      'length',
+      'height',
+      'seating_capacity',
+      'width',
+      'ground_clearance_unladen',
+      'no_of_doors',
+      'wheel_size_rear',
+      'fuel_tank_capacity',
+      'valves_cylinder',
+      'valve_configuration',
+      'no_of_cynlinder',
+      'no_of_cylinder',
+      'engine_type',
+      'fuel_supply_system',
+      'displacement',
+      'turbo_charger',
+      'max_torque',
+      'clutch_type',
+      'turning_radius',
+      'front_suspension',
+      'rear_suspension',
+      'front_brake_typ',
+      'front_brake_type',
+      'rear_brake_typ',
+      'rear_brake_type',
+      'shock_absorbers_type',
+      'emission_norm_compliance',
+      'top_speed',
+    ];
 
-      if (val.trim().isNotEmpty) {
-        String displayVal = val;
-        final dynamic valuesList = field['values'];
-        if (valuesList is List) {
-          final matchedOption = valuesList.firstWhere((item) {
-            if (item is Map) {
-              final itemId =
-                  item['field_id']?.toString() ??
-                  item['key']?.toString() ??
-                  item['value']?.toString() ??
-                  item['id']?.toString() ??
-                  '';
-              return itemId == val;
-            }
-            return item.toString() == val;
-          }, orElse: () => null);
+    for (final key in specKeys) {
+      String foundName = '';
+      String val = '';
+      if (selectedValues.containsKey('basic[$key]')) {
+        foundName = 'basic[$key]';
+        val = selectedValues['basic[$key]']?.toString() ?? '';
+      } else if (selectedValues.containsKey('advance[$key]')) {
+        foundName = 'advance[$key]';
+        val = selectedValues['advance[$key]']?.toString() ?? '';
+      } else if (selectedValues.containsKey(key)) {
+        foundName = key;
+        val = selectedValues[key]?.toString() ?? '';
+      }
 
-          if (matchedOption != null) {
-            if (matchedOption is Map) {
-              displayVal =
-                  matchedOption['field_name']?.toString() ??
-                  matchedOption['name']?.toString() ??
-                  matchedOption['value']?.toString() ??
-                  val;
-            } else {
-              displayVal = matchedOption.toString();
-            }
+      if (val.trim().isEmpty) continue;
+
+      // Determine default label
+      String label = key.replaceAll('_', ' ');
+      label = label
+          .split(' ')
+          .map((word) {
+            if (word.isEmpty) return '';
+            return word[0].toUpperCase() + word.substring(1);
+          })
+          .join(' ');
+
+      if (label.toLowerCase() == 'rto') label = 'RTO';
+      if (label.toLowerCase() == 'km') label = 'KM';
+
+      List<dynamic> valuesList = [];
+
+      final staticField = staticFields.firstWhere(
+        (field) =>
+            field is Map &&
+            (field['name'] == foundName || field['name'] == key),
+        orElse: () => null,
+      );
+      if (staticField is Map) {
+        label = staticField['label']?.toString() ?? label;
+        if (staticField['values'] is List) {
+          valuesList = staticField['values'] as List<dynamic>;
+        }
+      }
+
+      final fieldData =
+          widget.fieldOptions[key] ?? widget.fieldOptions[foundName];
+      if (fieldData is Map) {
+        if (fieldData['values'] is List) {
+          valuesList = fieldData['values'] as List<dynamic>;
+        }
+      }
+
+      String displayVal = val;
+      if (valuesList.isNotEmpty) {
+        final matchedOption = valuesList.firstWhere((item) {
+          if (item is Map) {
+            final itemId =
+                item['field_id']?.toString() ??
+                item['key']?.toString() ??
+                item['value']?.toString() ??
+                item['id']?.toString() ??
+                '';
+            return itemId == val;
+          }
+          return item.toString() == val;
+        }, orElse: () => null);
+
+        if (matchedOption != null) {
+          if (matchedOption is Map) {
+            displayVal =
+                matchedOption['field_name']?.toString() ??
+                matchedOption['name']?.toString() ??
+                matchedOption['value']?.toString() ??
+                val;
+          } else {
+            displayVal = matchedOption.toString();
           }
         }
-
-        items.add(
-          _buildDetailItem(
-            icon: _getIconForField(name, label),
-            label: label,
-            value: displayVal,
-          ),
-        );
       }
+
+      items.add(
+        _buildDetailItem(
+          icon: _getIconForField(foundName.isNotEmpty ? foundName : key, label),
+          label: label,
+          value: displayVal,
+        ),
+      );
     }
 
     if (items.isEmpty) {
@@ -1325,7 +1427,20 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
           .toLowerCase()
           .replaceAll(RegExp(r'[^a-z0-9]'), '');
 
-      final List<String> featureKeywords = ['safety', 'interior'];
+      final List<String> featureKeywords = [
+        'safety',
+        'interior',
+        'exterior',
+        'comfort',
+        'others',
+        'kilodrvn',
+        'insurance',
+        'owner',
+        'warranty',
+        'regyr',
+        'modelyr',
+        'rto',
+      ];
 
       return featureKeywords.any(
         (keyword) => label.contains(keyword) || name.contains(keyword),
@@ -1334,41 +1449,147 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
 
     final List<Widget> items = [];
 
-    for (var field in featuresFields) {
-      if (field is! Map) continue;
-      final String label = field['label']?.toString() ?? '';
-      final String name = field['name']?.toString() ?? '';
-      final val = selectedValues[name]?.toString() ?? '';
+    final featureKeys = [
+      'engine_imoblizr',
+      'side_airbag',
+      'Speed_alert',
+      'seat_belt_wrng',
+      'spd_snsng_ato_dr_lk',
+      'vw_cam',
+      'hill_ast',
+      'chld_sfty_lck',
+      'abs',
+      'isofix_chld_st_mount',
+      'hdlmp_wshrs',
+      'led_drls',
+      'rear_spoiler',
+      'alloy_wheels',
+      'led_hdlmps',
+      'intgrtd_antnne',
+      'led_taillights',
+      'htd_wing_tailer',
+      'color',
+      'dy_nght_rear_vw_mr',
+      'adjustbl_hdlmp',
+      'sun_roof',
+      'elec_multi_trip',
+      'lthr_wrppd_strng',
+      'digital_clock',
+      'tachometer',
+      'srt_stp_btn',
+      'adju_hdset',
+      'cruise_con',
+      'voice_command',
+      'rear_ac_vnt',
+      'pwr_strng',
+      'heater',
+      'cntrl_cnsl_armset',
+      'lumbar_sprt',
+      'vanity_mirr',
+      'auto_climt_cntrl',
+      'keyls_entry',
+      'rer_st_hdst',
+      'hds_fre_tlgt',
+      'accesry_pwr_otlt',
+      'insurance',
+      'warranty',
+      'model_yr',
+      'rto',
+    ];
 
-      if (val.trim().isNotEmpty) {
-        items.add(
-          _buildDetailItem(
-            icon: _getIconForField(name, label),
-            label: label,
-            value: val,
-          ),
-        );
+    for (final key in featureKeys) {
+      String foundName = '';
+      String val = '';
+      if (selectedValues.containsKey('basic[$key]')) {
+        foundName = 'basic[$key]';
+        val = selectedValues['basic[$key]']?.toString() ?? '';
+      } else if (selectedValues.containsKey('advance[$key]')) {
+        foundName = 'advance[$key]';
+        val = selectedValues['advance[$key]']?.toString() ?? '';
+      } else if (selectedValues.containsKey(key)) {
+        foundName = key;
+        val = selectedValues[key]?.toString() ?? '';
       }
+
+      if (val.trim().isEmpty) continue;
+
+      // Determine default label
+      String label = key.replaceAll('_', ' ');
+      label = label
+          .split(' ')
+          .map((word) {
+            if (word.isEmpty) return '';
+            return word[0].toUpperCase() + word.substring(1);
+          })
+          .join(' ');
+
+      if (label.toLowerCase() == 'rto') label = 'RTO';
+      if (label.toLowerCase() == 'km') label = 'KM';
+
+      List<dynamic> valuesList = [];
+
+      final staticField = staticFields.firstWhere(
+        (field) =>
+            field is Map &&
+            (field['name'] == foundName || field['name'] == key),
+        orElse: () => null,
+      );
+      if (staticField is Map) {
+        label = staticField['label']?.toString() ?? label;
+        if (staticField['values'] is List) {
+          valuesList = staticField['values'] as List<dynamic>;
+        }
+      }
+
+      final fieldData =
+          widget.fieldOptions[key] ?? widget.fieldOptions[foundName];
+      if (fieldData is Map) {
+        if (fieldData['values'] is List) {
+          valuesList = fieldData['values'] as List<dynamic>;
+        }
+      }
+
+      String displayVal = val;
+      if (valuesList.isNotEmpty) {
+        final matchedOption = valuesList.firstWhere((item) {
+          if (item is Map) {
+            final itemId =
+                item['field_id']?.toString() ??
+                item['key']?.toString() ??
+                item['value']?.toString() ??
+                item['id']?.toString() ??
+                '';
+            return itemId == val;
+          }
+          return item.toString() == val;
+        }, orElse: () => null);
+
+        if (matchedOption != null) {
+          if (matchedOption is Map) {
+            displayVal =
+                matchedOption['field_name']?.toString() ??
+                matchedOption['name']?.toString() ??
+                matchedOption['value']?.toString() ??
+                val;
+          } else {
+            displayVal = matchedOption.toString();
+          }
+        }
+      }
+
+      items.add(
+        _buildDetailItem(
+          icon: _getIconForField(foundName.isNotEmpty ? foundName : key, label),
+          label: label,
+          value: displayVal,
+        ),
+      );
     }
 
     final bool hasFeatures = items.isNotEmpty;
 
-    if (items.isEmpty) {
-      // Fallback to Fuel Type and Mileage
-      items.add(
-        _buildDetailItem(
-          icon: Icons.local_gas_station,
-          label: 'Fuel Type',
-          value: _getValue(['fuel'], defaultValue: 'Petrol'),
-        ),
-      );
-      items.add(
-        _buildDetailItem(
-          icon: Icons.speed,
-          label: 'Mileage',
-          value: _getValue(['mileage', 'kmpl'], defaultValue: '19 kmpl'),
-        ),
-      );
+    if (!hasFeatures) {
+      return const SizedBox.shrink();
     }
 
     final List<Widget> rows = [];
@@ -1412,9 +1633,9 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
                   ),
                 ),
                 const SizedBox(width: 10),
-                Text(
-                  hasFeatures ? 'Features' : 'Fuel & Performance',
-                  style: const TextStyle(
+                const Text(
+                  'Features',
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
                     color: Color(0xFF1A1C2B),
