@@ -1209,27 +1209,34 @@ class _SellCarPageState extends State<SellCarPage> {
   }
 
   Widget _buildBottomSection() {
+    final bool isModelSelected = _selectedModelKey != null;
+    final bool isBrandAndModelMethod = _selectedMethod != 'Number Plate';
+    final bool isContinueEnabled = !isBrandAndModelMethod || isModelSelected;
+
     return Container(
       padding: const EdgeInsets.fromLTRB(15, 20, 15, 28),
       decoration: const BoxDecoration(color: Colors.white),
       child: GestureDetector(
-        onTap: _handleContinue, // Use the validation method
+        onTap: isContinueEnabled ? _handleContinue : null,
         child: Container(
           width: double.infinity,
           height: 52,
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(30),
-            gradient: const LinearGradient(
-              colors: [Color(0xFFFF3B3B), Color(0xFFFF6B00)],
-              begin: Alignment.centerLeft,
-              end: Alignment.centerRight,
-            ),
+            color: isContinueEnabled ? null : Colors.grey.shade300,
+            gradient: isContinueEnabled
+                ? const LinearGradient(
+                    colors: [Color(0xFFFF3B3B), Color(0xFFFF6B00)],
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                  )
+                : null,
           ),
-          child: const Center(
+          child: Center(
             child: Text(
               'Continue',
               style: TextStyle(
-                color: Colors.white,
+                color: isContinueEnabled ? Colors.white : Colors.grey.shade600,
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
               ),

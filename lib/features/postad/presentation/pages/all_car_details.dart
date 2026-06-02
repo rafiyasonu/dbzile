@@ -515,10 +515,14 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
 
     final bool isCheckbox =
         type == 'checkbox' ||
-        lowercaseName.contains('super') ||
-        lowercaseLabel.contains('super') ||
-        lowercaseName.contains('charge') ||
-        lowercaseLabel.contains('charge');
+        ((lowercaseName.contains('super') ||
+                lowercaseLabel.contains('super') ||
+                lowercaseName.contains('charge') ||
+                lowercaseLabel.contains('charge')) &&
+            !lowercaseName.contains('turbo') &&
+            !lowercaseLabel.contains('turbo') &&
+            !lowercaseName.contains('charger') &&
+            !lowercaseLabel.contains('charger'));
 
     if (isCheckbox) {
       final bool isChecked =
@@ -570,8 +574,16 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
     final bool isRadio =
         type == 'radio' ||
         type == 'checkbox_group' ||
-        lowercaseLabel.contains('fuel') ||
-        lowercaseName.contains('fuel') ||
+        (lowercaseLabel.contains('fuel') &&
+            !lowercaseLabel.contains('capacity') &&
+            !lowercaseLabel.contains('supply') &&
+            !lowercaseLabel.contains('system') &&
+            !lowercaseLabel.contains('tank')) ||
+        (lowercaseName.contains('fuel') &&
+            !lowercaseName.contains('capacity') &&
+            !lowercaseName.contains('supply') &&
+            !lowercaseName.contains('system') &&
+            !lowercaseName.contains('tank')) ||
         lowercaseLabel.contains('transmission') ||
         lowercaseName.contains('transmission') ||
         lowercaseLabel.contains('owner') ||
@@ -591,7 +603,11 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
         lowercaseLabel.contains('clutch') ||
         lowercaseName.contains('clutch') ||
         lowercaseLabel.contains('speed') ||
-        lowercaseName.contains('speed');
+        lowercaseName.contains('speed') ||
+        lowercaseLabel.contains('turbo') ||
+        lowercaseName.contains('turbo') ||
+        lowercaseLabel.contains('charger') ||
+        lowercaseName.contains('charger');
 
     if (isRadio) {
       final List<Map<String, String>> options = [];
@@ -650,6 +666,14 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
           options.addAll([
             {'key': 'Individual', 'value': 'Individual'},
             {'key': 'Dealer', 'value': 'Dealer'},
+          ]);
+        } else if (lowercaseLabel.contains('turbo') ||
+            lowercaseName.contains('turbo') ||
+            lowercaseLabel.contains('charger') ||
+            lowercaseName.contains('charger')) {
+          options.addAll([
+            {'key': 'Yes', 'value': 'Yes'},
+            {'key': 'No', 'value': 'No'},
           ]);
         }
       }
