@@ -1164,63 +1164,6 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
   }
 
   Widget _buildEngineTransmissionSection(BuildContext context) {
-    final specFields = staticFields.where((field) {
-      if (field is! Map) return false;
-      final mapField = Map<String, dynamic>.from(field);
-
-      final label = (mapField['label']?.toString() ?? '')
-          .toLowerCase()
-          .replaceAll(RegExp(r'[^a-z0-9]'), '');
-      final name = (mapField['name']?.toString() ?? '')
-          .toLowerCase()
-          .replaceAll(RegExp(r'[^a-z0-9]'), '');
-
-      final List<String> specKeywords = [
-        'gearbox',
-        'acceleration',
-        'supercharge',
-        'supericharge',
-        'supercharger',
-        'superi',
-        'super',
-        'steeringcolumn',
-        'length',
-        'height',
-        'seatingcapacity',
-        'width',
-        'groundclearanceunladen',
-        'noofdoors',
-        'wheelsizerear',
-        'fueltankcapacity',
-        'valvescylinder',
-        'valveconfiguration',
-        'noofcynlinder',
-        'noofcylinder',
-        'enginetype',
-        'fuelsupplysystem',
-        'displacement',
-        'turbocharger',
-        'maxtorque',
-        'clutchtype',
-        'turningradius',
-        'frontsuspension',
-        'rearsuspension',
-        'frontbraketyp',
-        'frontbraketype',
-        'rearbraketyp',
-        'rearbraketype',
-        'shockabsorberstype',
-        'emissionnormcompliance',
-        'topspeed',
-      ];
-
-      return specKeywords.any(
-        (keyword) => label.contains(keyword) || name.contains(keyword),
-      );
-    }).toList();
-
-    final List<Widget> items = [];
-
     final specKeys = [
       'gearbox',
       'acceleration',
@@ -1256,6 +1199,63 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
       'emission_norm_compliance',
       'top_speed',
     ];
+
+    final List<Map<String, dynamic>> allSpecFields = [];
+    for (final key in specKeys) {
+      String foundName = '';
+      if (selectedValues.containsKey('basic[$key]')) {
+        foundName = 'basic[$key]';
+      } else if (selectedValues.containsKey('advance[$key]')) {
+        foundName = 'advance[$key]';
+      } else if (selectedValues.containsKey(key)) {
+        foundName = key;
+      }
+      if (foundName.isEmpty) {
+        foundName = 'advance[$key]';
+      }
+
+      final staticField = staticFields.firstWhere(
+        (field) =>
+            field is Map &&
+            (field['name'] == foundName ||
+                field['name'] == key ||
+                field['name'] == 'basic[$key]'),
+        orElse: () => null,
+      );
+
+      if (staticField is Map) {
+        allSpecFields.add(Map<String, dynamic>.from(staticField));
+      } else {
+        final fieldData =
+            widget.fieldOptions[key] ?? widget.fieldOptions[foundName];
+        String label = key.replaceAll('_', ' ');
+        label = label
+            .split(' ')
+            .map((word) {
+              if (word.isEmpty) return '';
+              return word[0].toUpperCase() + word.substring(1);
+            })
+            .join(' ');
+
+        if (label.toLowerCase() == 'rto') label = 'RTO';
+        if (label.toLowerCase() == 'km') label = 'KM';
+
+        allSpecFields.add({
+          'name': (fieldData is Map && fieldData['name'] != null)
+              ? fieldData['name'].toString()
+              : foundName,
+          'label': label,
+          'type': (fieldData is Map && fieldData['type'] != null)
+              ? fieldData['type'].toString()
+              : 'text',
+          'values': (fieldData is Map && fieldData['values'] is List)
+              ? fieldData['values'] as List<dynamic>
+              : [],
+        });
+      }
+    }
+
+    final List<Widget> items = [];
 
     for (final key in specKeys) {
       String foundName = '';
@@ -1418,7 +1418,7 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
                   onTap: () => _showEditBottomSheet(
                     context,
                     title: 'Specifications',
-                    fields: specFields,
+                    fields: allSpecFields,
                   ),
                   child: const Icon(
                     Icons.edit_outlined,
