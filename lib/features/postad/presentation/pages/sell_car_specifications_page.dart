@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:dbzile/features/postad/presentation/pages/preview_listing_page.dart';
 import 'package:dbzile/features/postad/presentation/pages/sell_car_features_page.dart';
 
 class SellCarSpecificationsPage extends StatefulWidget {
@@ -9,6 +8,7 @@ class SellCarSpecificationsPage extends StatefulWidget {
   final List<dynamic> staticFields;
   final Map<String, dynamic> selectedValues;
   final List<dynamic>? carImages;
+  final Map<String, dynamic> fieldOptions;
 
   const SellCarSpecificationsPage({
     super.key,
@@ -18,6 +18,7 @@ class SellCarSpecificationsPage extends StatefulWidget {
     required this.staticFields,
     required this.selectedValues,
     this.carImages,
+    this.fieldOptions = const {},
   });
 
   @override
@@ -26,7 +27,7 @@ class SellCarSpecificationsPage extends StatefulWidget {
 }
 
 class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
-  String _selectedTab = 'Specifications';
+  final String _selectedTab = 'Specifications';
 
   // Store focus nodes in a map to have one per field
   final Map<String, FocusNode> _focusNodes = {};
@@ -327,6 +328,7 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
 
           TextInputType keyboardType = TextInputType.text;
           if (name.toLowerCase().contains('km') ||
+              label.toLowerCase().contains('km') ||
               name.toLowerCase().contains('price') ||
               name.toLowerCase().contains('length') ||
               name.toLowerCase().contains('height') ||
@@ -409,136 +411,44 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
                 ],
               );
           }
-        }).toList(),
+        }),
 
-        // --- Static Engine and Transmission Section ---
-        const SizedBox(height: 20),
-        const Text(
-          'Engine and Transmission',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w900,
-            color: Color(0xFF2D2F3A),
-          ),
-        ),
-        const SizedBox(height: 15),
-        _buildDynamicSelectField(
-          label: 'Valves per cylinder',
-          name: 'valves_per_cylinder',
-          values: ['1', '2', '3', '4'],
-          isRequired: false,
-        ),
-        const SizedBox(height: 15),
-        _buildDynamicSelectField(
-          label: 'Valve configuration',
-          name: 'valve_configuration',
-          values: ['DOHC', 'SOHC'],
-          isRequired: false,
-        ),
-        const SizedBox(height: 15),
-        _buildDynamicSelectField(
-          label: 'No. of cylinder',
-          name: 'no_of_cylinder',
-          values: ['1', '2', '3', '4', '5', '6', '8'],
-          isRequired: false,
-        ),
-        const SizedBox(height: 15),
-        _buildDynamicSelectField(
-          label: 'Engine type',
-          name: 'engine_type',
-          values: ['Diesel Engine', 'Petrol Engine'],
-          isRequired: false,
-        ),
-        const SizedBox(height: 15),
-        _buildDynamicSelectField(
-          label: 'Fuel supply system',
-          name: 'fuel_supply_system',
-          values: [
-            'MPFi (Multi-Point Fuel Injection)',
-            'DI (Direct Injection)',
+        // --- Dynamic Engine and Transmission Section ---
+        ..._buildFieldOptionsSection(
+          sectionTitle: 'Engine and Transmission',
+          fieldKeys: [
+            _FieldKeyMeta(key: 'valves_cylinder', label: 'Valves per cylinder'),
+            _FieldKeyMeta(
+              key: 'valve_configuration',
+              label: 'Valve configuration',
+            ),
+            _FieldKeyMeta(key: 'no_of_cynlinder', label: 'No. of cylinder'),
+            _FieldKeyMeta(key: 'engine_type', label: 'Engine type'),
+            _FieldKeyMeta(
+              key: 'fuel_supply_system',
+              label: 'Fuel supply system',
+            ),
+            _FieldKeyMeta(key: 'displacement', label: 'Displacement'),
+            _FieldKeyMeta(key: 'turbo_charger', label: 'Turbo charger'),
+            _FieldKeyMeta(key: 'max_torque', label: 'Max torque'),
+            _FieldKeyMeta(key: 'clutch_type', label: 'Clutch type'),
           ],
-          isRequired: false,
-        ),
-        const SizedBox(height: 15),
-        _buildDynamicTextField(
-          label: 'Displacement',
-          name: 'displacement',
-          initialValue: widget.selectedValues['displacement']?.toString(),
-          isRequired: false,
-        ),
-        const SizedBox(height: 15),
-        _buildDynamicRadioField(
-          label: 'Turbo charger',
-          name: 'turbo_charger',
-          values: ['Yes', 'No'],
-          isRequired: false,
-        ),
-        const SizedBox(height: 15),
-        _buildDynamicTextField(
-          label: 'Max torque',
-          name: 'max_torque',
-          initialValue: widget.selectedValues['max_torque']?.toString(),
-          isRequired: false,
-        ),
-        const SizedBox(height: 15),
-        _buildDynamicSelectField(
-          label: 'Clutch type',
-          name: 'clutch_type',
-          values: ['Single Clutch', 'Double Clutch'],
-          isRequired: false,
         ),
 
-        // --- Static Suspension, Steering and brakes Section ---
-        const SizedBox(height: 25),
-        const Text(
-          'Suspension, Steering and brakes',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w900,
-            color: Color(0xFF2D2F3A),
-          ),
-        ),
-        const SizedBox(height: 15),
-        _buildDynamicSelectField(
-          label: 'Turning radius',
-          name: 'turning_radius',
-          values: ['10.6 m', '11.2 m'],
-          isRequired: false,
-        ),
-        const SizedBox(height: 15),
-        _buildDynamicSelectField(
-          label: 'Front suspension',
-          name: 'front_suspension',
-          values: ['MacPherson Strut', 'Double Wishbone'],
-          isRequired: false,
-        ),
-        const SizedBox(height: 15),
-        _buildDynamicSelectField(
-          label: 'Rear suspension',
-          name: 'rear_suspension',
-          values: ['Coupled Torsion Beam Axle', 'Multi-Link'],
-          isRequired: false,
-        ),
-        const SizedBox(height: 15),
-        _buildDynamicSelectField(
-          label: 'Front brake type',
-          name: 'front_brake_type',
-          values: ['Disc Brakes', 'Drum Brakes'],
-          isRequired: false,
-        ),
-        const SizedBox(height: 15),
-        _buildDynamicSelectField(
-          label: 'Rear brake type',
-          name: 'rear_brake_type',
-          values: ['Disc Brakes', 'Drum Brakes'],
-          isRequired: false,
-        ),
-        const SizedBox(height: 15),
-        _buildDynamicSelectField(
-          label: 'Shock absorbers type',
-          name: 'shock_absorbers_type',
-          values: ['Gas-Filled', 'Hydraulic'],
-          isRequired: false,
+        // --- Dynamic Suspension, Steering and brakes Section ---
+        ..._buildFieldOptionsSection(
+          sectionTitle: 'Suspension, Steering and brakes',
+          fieldKeys: [
+            _FieldKeyMeta(key: 'turning_radius', label: 'Turning radius'),
+            _FieldKeyMeta(key: 'front_suspension', label: 'Front suspension'),
+            _FieldKeyMeta(key: 'rear_suspension', label: 'Rear suspension'),
+            _FieldKeyMeta(key: 'front_brake_typ', label: 'Front brake type'),
+            _FieldKeyMeta(key: 'rear_brake_typ', label: 'Rear brake type'),
+            _FieldKeyMeta(
+              key: 'shock_absorbers_type',
+              label: 'Shock absorbers type',
+            ),
+          ],
         ),
       ],
     );
@@ -613,7 +523,7 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
         // Check if options are available
         final hasOptions = options.isNotEmpty;
 
-        return Container(
+        return SizedBox(
           height: MediaQuery.of(context).size.height * 0.6,
           child: Column(
             children: [
@@ -663,7 +573,7 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
                   child: ListView.separated(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     itemCount: options.length,
-                    separatorBuilder: (_, __) => Divider(
+                    separatorBuilder: (_, x) => Divider(
                       height: 1,
                       indent: 20,
                       endIndent: 20,
@@ -971,6 +881,7 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
                 staticFields: widget.staticFields,
                 selectedValues: widget.selectedValues,
                 carImages: widget.carImages,
+                fieldOptions: widget.fieldOptions,
               ),
             ),
           );
@@ -1010,4 +921,72 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
     _focusNodes.clear();
     super.dispose();
   }
+
+  /// Builds a titled section of fields driven by [widget.fieldOptions].
+  /// For each key in [fieldKeys], looks up the matching entry in fieldOptions
+  /// and renders the appropriate widget based on its type (select/radio/text).
+  List<Widget> _buildFieldOptionsSection({
+    required String sectionTitle,
+    required List<_FieldKeyMeta> fieldKeys,
+  }) {
+    final List<Widget> widgets = [
+      const SizedBox(height: 20),
+      Text(
+        sectionTitle,
+        style: const TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w900,
+          color: Color(0xFF2D2F3A),
+        ),
+      ),
+      const SizedBox(height: 15),
+    ];
+
+    for (final meta in fieldKeys) {
+      final fieldData = widget.fieldOptions[meta.key];
+      final String type =
+          (fieldData is Map ? fieldData['type']?.toString() : null) ?? 'text';
+      final List<dynamic> values =
+          (fieldData is Map && fieldData['values'] is List)
+          ? fieldData['values'] as List<dynamic>
+          : [];
+
+      Widget fieldWidget;
+      if (type == 'radio') {
+        fieldWidget = _buildDynamicRadioField(
+          label: meta.label,
+          name: meta.key,
+          values: values,
+          isRequired: false,
+        );
+      } else if (type == 'select') {
+        fieldWidget = _buildDynamicSelectField(
+          label: meta.label,
+          name: meta.key,
+          values: values,
+          isRequired: false,
+        );
+      } else {
+        // 'text' or unknown → free-text input
+        fieldWidget = _buildDynamicTextField(
+          label: meta.label,
+          name: meta.key,
+          initialValue: widget.selectedValues[meta.key]?.toString(),
+          isRequired: false,
+        );
+      }
+
+      widgets.add(fieldWidget);
+      widgets.add(const SizedBox(height: 15));
+    }
+
+    return widgets;
+  }
+}
+
+/// Simple metadata holder for field_options section builder.
+class _FieldKeyMeta {
+  final String key;
+  final String label;
+  const _FieldKeyMeta({required this.key, required this.label});
 }

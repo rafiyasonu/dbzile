@@ -30,6 +30,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
   String _owners = '1st';
   List<dynamic> _staticFields = [];
   Map<String, dynamic> _selectedValues = {};
+  Map<String, dynamic> _fieldOptions = {};
   final Map<String, String> _errors = {};
   bool _isLoading = true;
 
@@ -97,9 +98,17 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
               .where((code) => code.isNotEmpty)
               .toList();
         }
+        // Extract field options if present
+        Map<String, dynamic> fetchedFieldOptions = {};
+        if (data != null && data is Map && data['field_options'] is Map) {
+          fetchedFieldOptions = Map<String, dynamic>.from(
+            data['field_options'],
+          );
+        }
         setState(() {
           _staticFields = flattenedFields;
           _currencyOptions = fetchedCurrencies;
+          _fieldOptions = fetchedFieldOptions;
           _isLoading = false;
         });
       } else {
@@ -1479,6 +1488,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                 staticFields: _staticFields,
                 selectedValues: _selectedValues,
                 carImages: _carImages,
+                fieldOptions: _fieldOptions,
               ),
             ),
           );

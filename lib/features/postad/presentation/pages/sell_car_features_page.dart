@@ -8,6 +8,7 @@ class SellCarFeaturesPage extends StatefulWidget {
   final List<dynamic> staticFields;
   final Map<String, dynamic> selectedValues;
   final List<dynamic>? carImages;
+  final Map<String, dynamic> fieldOptions;
 
   const SellCarFeaturesPage({
     super.key,
@@ -17,6 +18,7 @@ class SellCarFeaturesPage extends StatefulWidget {
     required this.staticFields,
     required this.selectedValues,
     this.carImages,
+    this.fieldOptions = const {},
   });
 
   @override
