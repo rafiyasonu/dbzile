@@ -326,9 +326,9 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    const SizedBox(height: 8),
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
                       child: Row(
                         children: [
                           Text(
@@ -341,13 +341,16 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
                           ),
                           const Spacer(),
                           IconButton(
-                            icon: const Icon(Icons.close),
+                            icon: const Icon(
+                              Icons.close,
+                              color: Colors.black54,
+                            ),
                             onPressed: () => Navigator.pop(context),
                           ),
                         ],
                       ),
                     ),
-                    const Divider(),
+                    const Divider(color: Colors.black12),
                     Expanded(
                       child: SingleChildScrollView(
                         padding: const EdgeInsets.all(20),

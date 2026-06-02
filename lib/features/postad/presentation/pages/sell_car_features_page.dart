@@ -739,7 +739,8 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
     final fieldData =
         widget.fieldOptions[fieldKey] ?? widget.fieldOptions[name];
     String actualName = name;
-    List<String> years = [];
+    // Store as list of {key, display} pairs to handle duplicate display names
+    List<Map<String, String>> yearEntries = [];
 
     if (fieldData is Map) {
       if (fieldData['name'] != null &&
@@ -748,37 +749,59 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
       }
       if (fieldData['values'] is List) {
         final List<dynamic> vals = fieldData['values'] as List<dynamic>;
-        years = vals
-            .map((val) {
-              if (val is Map) {
-                return val['field_name']?.toString() ??
-                    val['name']?.toString() ??
-                    val['value']?.toString() ??
-                    val['key']?.toString() ??
-                    '';
-              }
-              return val.toString();
-            })
-            .where((s) => s.isNotEmpty)
-            .toList();
+        for (int i = 0; i < vals.length; i++) {
+          final val = vals[i];
+          String key = '';
+          String display = '';
+          if (val is Map) {
+            key =
+                val['field_id']?.toString() ??
+                val['id']?.toString() ??
+                val['key']?.toString() ??
+                val['value']?.toString() ??
+                '';
+            display =
+                val['field_name']?.toString() ??
+                val['name']?.toString() ??
+                val['value']?.toString() ??
+                val['key']?.toString() ??
+                '';
+          } else {
+            key = val.toString();
+            display = val.toString();
+          }
+          // Fallback unique key using index if key is empty or duplicated
+          if (key.isEmpty) key = '$i';
+          if (display.isNotEmpty) {
+            yearEntries.add({'key': key, 'display': display});
+          }
+        }
       }
     }
 
-    if (years.isEmpty) {
-      years = List.generate(
-        DateTime.now().year - 1969,
-        (i) => (DateTime.now().year - i).toString(),
-      );
+    if (yearEntries.isEmpty) {
+      yearEntries = List.generate(DateTime.now().year - 1969, (i) {
+        final yr = (DateTime.now().year - i).toString();
+        return {'key': yr, 'display': yr};
+      });
     }
 
-    final currentValue = widget.selectedValues[actualName]?.toString() ?? '';
+    final currentKey = widget.selectedValues[actualName]?.toString() ?? '';
+    // Display value for the selected key
+    final selectedEntry = yearEntries.firstWhere(
+      (e) => e['key'] == currentKey,
+      orElse: () => {},
+    );
+    final displayValue = selectedEntry.isNotEmpty
+        ? selectedEntry['display']!
+        : currentKey;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildLabel(label),
         GestureDetector(
-          onTap: () => _showYearBottomSheet(label, actualName, years),
+          onTap: () => _showYearBottomSheet(label, actualName, yearEntries),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
             decoration: BoxDecoration(
@@ -790,13 +813,13 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
               children: [
                 Expanded(
                   child: Text(
-                    currentValue.isEmpty ? 'Select $label' : currentValue,
+                    currentKey.isEmpty ? 'Select $label' : displayValue,
                     style: TextStyle(
                       fontSize: 14,
-                      fontWeight: currentValue.isEmpty
+                      fontWeight: currentKey.isEmpty
                           ? FontWeight.w500
                           : FontWeight.w600,
-                      color: currentValue.isEmpty
+                      color: currentKey.isEmpty
                           ? Colors.grey.shade400
                           : const Color(0xFF2D2F3A),
                     ),
@@ -811,7 +834,11 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
     );
   }
 
-  void _showYearBottomSheet(String label, String name, List<String> years) {
+  void _showYearBottomSheet(
+    String label,
+    String name,
+    List<Map<String, String>> yearEntries,
+  ) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -866,7 +893,7 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
               Expanded(
                 child: ListView.separated(
                   padding: const EdgeInsets.symmetric(vertical: 8),
-                  itemCount: years.length,
+                  itemCount: yearEntries.length,
                   separatorBuilder: (_, __) => Divider(
                     height: 1,
                     indent: 20,
@@ -874,16 +901,19 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
                     color: Colors.grey.shade100,
                   ),
                   itemBuilder: (_, index) {
-                    final year = years[index];
+                    final entry = yearEntries[index];
+                    final entryKey = entry['key']!;
+                    final entryDisplay = entry['display']!;
+                    // Compare by unique key, not display string
                     final isSelected =
-                        widget.selectedValues[name]?.toString() == year;
+                        widget.selectedValues[name]?.toString() == entryKey;
                     return ListTile(
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 20,
                         vertical: 4,
                       ),
                       title: Text(
-                        year,
+                        entryDisplay,
                         style: TextStyle(
                           fontSize: 14,
                           fontWeight: isSelected
@@ -897,13 +927,24 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
                       trailing: isSelected
                           ? const Icon(
                               Icons.check_circle,
-                              color: Color(0xFFFF3B3B),
-                              size: 20,
+                              color: Colors.green,
+                              size: 22,
                             )
-                          : null,
+                          : Container(
+                              width: 22,
+                              height: 22,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Colors.grey.shade300,
+                                  width: 1.5,
+                                ),
+                              ),
+                            ),
                       onTap: () {
                         setState(() {
-                          widget.selectedValues[name] = year;
+                          // Save the unique key, not the display string
+                          widget.selectedValues[name] = entryKey;
                         });
                         Navigator.pop(ctx);
                       },
