@@ -585,7 +585,13 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
         lowercaseLabel.contains('interior') ||
         lowercaseName.contains('interior') ||
         lowercaseLabel.contains('feature') ||
-        lowercaseName.contains('feature');
+        lowercaseName.contains('feature') ||
+        lowercaseLabel.contains('doors') ||
+        lowercaseName.contains('doors') ||
+        lowercaseLabel.contains('clutch') ||
+        lowercaseName.contains('clutch') ||
+        lowercaseLabel.contains('speed') ||
+        lowercaseName.contains('speed');
 
     if (isRadio) {
       final List<Map<String, String>> options = [];
@@ -686,9 +692,7 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
                           : const Color(0xFFFBFBFB),
                       borderRadius: BorderRadius.circular(10),
                       border: Border.all(
-                        color: isSelected
-                            ? const Color(0xFFFF4B2B)
-                            : Colors.grey.shade200,
+                        color: isSelected ? Colors.blue : Colors.grey.shade200,
                         width: isSelected ? 1.5 : 1.0,
                       ),
                     ),
@@ -697,9 +701,7 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: isSelected
-                            ? const Color(0xFFFF4B2B)
-                            : Colors.grey.shade600,
+                        color: isSelected ? Colors.blue : Colors.grey.shade600,
                       ),
                     ),
                   ),
@@ -1228,13 +1230,22 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
       );
 
       if (staticField is Map) {
-        final String label = staticField['label']?.toString() ?? '';
+        final Map<String, dynamic> modifiedField = Map<String, dynamic>.from(
+          staticField,
+        );
+        String label = modifiedField['label']?.toString() ?? '';
+        if (label == 'Front Brake Typ') label = 'Front Brake Type';
+        if (label == 'Rear Brake Typ') label = 'Rear Brake Type';
+        modifiedField['label'] = label;
+
         String normLabel = label.toLowerCase().replaceAll(
           RegExp(r'[^a-z0-9]'),
           '',
         );
         normLabel = normLabel.replaceAll('cynlinder', 'cylinder');
-        normLabel = normLabel.replaceAll('typ', 'type');
+        if (normLabel.endsWith('typ')) {
+          normLabel = '${normLabel}e';
+        }
 
         if (normLabel.isNotEmpty) {
           if (seenLabels.contains(normLabel)) {
@@ -1242,7 +1253,7 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
           }
           seenLabels.add(normLabel);
         }
-        allSpecFields.add(Map<String, dynamic>.from(staticField));
+        allSpecFields.add(modifiedField);
       } else {
         final fieldData =
             widget.fieldOptions[key] ?? widget.fieldOptions[foundName];
@@ -1257,13 +1268,17 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
 
         if (label.toLowerCase() == 'rto') label = 'RTO';
         if (label.toLowerCase() == 'km') label = 'KM';
+        if (label == 'Front Brake Typ') label = 'Front Brake Type';
+        if (label == 'Rear Brake Typ') label = 'Rear Brake Type';
 
         String normLabel = label.toLowerCase().replaceAll(
           RegExp(r'[^a-z0-9]'),
           '',
         );
         normLabel = normLabel.replaceAll('cynlinder', 'cylinder');
-        normLabel = normLabel.replaceAll('typ', 'type');
+        if (normLabel.endsWith('typ')) {
+          normLabel = '${normLabel}e';
+        }
 
         if (normLabel.isNotEmpty) {
           if (seenLabels.contains(normLabel)) {
@@ -1317,6 +1332,8 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
 
       if (label.toLowerCase() == 'rto') label = 'RTO';
       if (label.toLowerCase() == 'km') label = 'KM';
+      if (label == 'Front Brake Typ') label = 'Front Brake Type';
+      if (label == 'Rear Brake Typ') label = 'Rear Brake Type';
 
       List<dynamic> valuesList = [];
 
@@ -1327,7 +1344,9 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
         orElse: () => null,
       );
       if (staticField is Map) {
-        label = staticField['label']?.toString() ?? label;
+        label = (staticField['label']?.toString() ?? label)
+            .replaceAll('Front Brake Typ', 'Front Brake Type')
+            .replaceAll('Rear Brake Typ', 'Rear Brake Type');
         if (staticField['values'] is List) {
           valuesList = staticField['values'] as List<dynamic>;
         }
