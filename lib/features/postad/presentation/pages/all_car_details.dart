@@ -594,12 +594,17 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
         String optDisplay = '';
         if (val is Map) {
           optKey =
+              val['field_id']?.toString() ??
               val['key']?.toString() ??
               val['value']?.toString() ??
+              val['id']?.toString() ??
               val['name']?.toString() ??
               '';
           optDisplay =
-              val['name']?.toString() ?? val['value']?.toString() ?? '';
+              val['field_name']?.toString() ??
+              val['name']?.toString() ??
+              val['value']?.toString() ??
+              '';
           optDisplay = optDisplay.replaceAll('&amp;', '&');
         } else {
           optKey = val.toString();
@@ -707,15 +712,39 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
     }
 
     if (type == 'select') {
-      final List<String> options = values
+      final List<Map<String, String>> options = values
           .map((val) {
+            String optKey = '';
+            String optDisplay = '';
             if (val is Map) {
-              return val['name']?.toString() ?? val['value']?.toString() ?? '';
+              optKey =
+                  val['field_id']?.toString() ??
+                  val['id']?.toString() ??
+                  val['key']?.toString() ??
+                  val['value']?.toString() ??
+                  '';
+              optDisplay =
+                  val['field_name']?.toString() ??
+                  val['name']?.toString() ??
+                  val['value']?.toString() ??
+                  '';
+            } else {
+              optKey = val.toString();
+              optDisplay = val.toString();
             }
-            return val.toString();
+            return {'key': optKey, 'display': optDisplay};
           })
-          .where((s) => s.isNotEmpty)
+          .where((opt) => opt['display']!.isNotEmpty)
           .toList();
+
+      final selectedOption = options.firstWhere(
+        (opt) => opt['key'] == currentValue || opt['display'] == currentValue,
+        orElse: () => {},
+      );
+
+      final String? selectVal = selectedOption.isNotEmpty
+          ? selectedOption['key']
+          : null;
 
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -738,7 +767,7 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
             ),
             child: DropdownButtonHideUnderline(
               child: DropdownButtonFormField<String>(
-                value: options.contains(currentValue) ? currentValue : null,
+                value: selectVal,
                 hint: Text(
                   'Select $label',
                   style: TextStyle(
@@ -751,11 +780,11 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
                   Icons.keyboard_arrow_down,
                   color: Colors.grey.shade600,
                 ),
-                items: options.map((option) {
+                items: options.map((opt) {
                   return DropdownMenuItem<String>(
-                    value: option,
+                    value: opt['key'],
                     child: Text(
-                      option,
+                      opt['display']!,
                       style: const TextStyle(
                         fontSize: 14,
                         color: Color(0xFF2D2F3A),
