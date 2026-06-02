@@ -571,9 +571,134 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
       );
     }
 
+    if (type == 'checkbox_group') {
+      final List<Map<String, String>> options = [];
+      for (var val in values) {
+        String optKey = '';
+        String optDisplay = '';
+        if (val is Map) {
+          optKey =
+              val['field_id']?.toString() ??
+              val['key']?.toString() ??
+              val['value']?.toString() ??
+              val['id']?.toString() ??
+              val['name']?.toString() ??
+              '';
+          optDisplay =
+              val['field_name']?.toString() ??
+              val['name']?.toString() ??
+              val['value']?.toString() ??
+              '';
+          optDisplay = optDisplay.replaceAll('&amp;', '&');
+        } else {
+          optKey = val.toString();
+          optDisplay = val.toString();
+        }
+        if (optKey.isNotEmpty) {
+          options.add({'key': optKey, 'value': optDisplay});
+        }
+      }
+
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF2D2F3A),
+            ),
+          ),
+          const SizedBox(height: 10),
+          GridView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: 2,
+              childAspectRatio: 4.2,
+              crossAxisSpacing: 10,
+              mainAxisSpacing: 10,
+            ),
+            itemCount: options.length,
+            itemBuilder: (context, index) {
+              final opt = options[index];
+              final optKey = opt['key']!;
+              final optDisplay = opt['value']!;
+              final isChecked = selectedValues[optKey] == 'yes';
+
+              return GestureDetector(
+                onTap: () {
+                  setBottomSheetState(() {
+                    if (isChecked) {
+                      selectedValues.remove(optKey);
+                    } else {
+                      selectedValues[optKey] = 'yes';
+                    }
+                  });
+                },
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFBFBFB),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
+                      color: isChecked ? Colors.green : Colors.grey.shade200,
+                      width: isChecked ? 1.5 : 1,
+                    ),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 20,
+                        height: 20,
+                        decoration: BoxDecoration(
+                          color: isChecked ? Colors.green : Colors.white,
+                          borderRadius: BorderRadius.circular(5),
+                          border: Border.all(
+                            color: isChecked
+                                ? Colors.green
+                                : Colors.grey.shade300,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: isChecked
+                            ? const Icon(
+                                Icons.check,
+                                color: Colors.white,
+                                size: 13,
+                              )
+                            : null,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          optDisplay,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: isChecked
+                                ? Colors.green
+                                : Colors.grey.shade700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            },
+          ),
+        ],
+      );
+    }
+
     final bool isRadio =
         type == 'radio' ||
-        type == 'checkbox_group' ||
         (lowercaseLabel.contains('fuel') &&
             !lowercaseLabel.contains('capacity') &&
             !lowercaseLabel.contains('supply') &&
@@ -607,7 +732,11 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
         lowercaseLabel.contains('turbo') ||
         lowercaseName.contains('turbo') ||
         lowercaseLabel.contains('charger') ||
-        lowercaseName.contains('charger');
+        lowercaseName.contains('charger') ||
+        lowercaseLabel.contains('insurance') ||
+        lowercaseName.contains('insurance') ||
+        lowercaseLabel.contains('warranty') ||
+        lowercaseName.contains('warranty');
 
     if (isRadio) {
       final List<Map<String, String>> options = [];
@@ -674,6 +803,19 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
           options.addAll([
             {'key': 'Yes', 'value': 'Yes'},
             {'key': 'No', 'value': 'No'},
+          ]);
+        } else if (lowercaseLabel.contains('insurance') ||
+            lowercaseName.contains('insurance')) {
+          options.addAll([
+            {'key': 'yes', 'value': 'Yes'},
+            {'key': 'no', 'value': 'No'},
+          ]);
+        } else if (lowercaseLabel.contains('warranty') ||
+            lowercaseName.contains('warranty')) {
+          options.addAll([
+            {'key': 'yes', 'value': 'Yes'},
+            {'key': 'no', 'value': 'No'},
+            {'key': 'does_not_apply', 'value': 'Does not apply'},
           ]);
         }
       }
@@ -1520,50 +1662,34 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
   }
 
   Widget _buildFuelPerformanceSection(BuildContext context) {
-    final featuresFields = staticFields.where((field) {
+    final List<String> featureKeys = [];
+    final featuresFieldsFromStatic = staticFields.where((field) {
       if (field is! Map) return false;
       final mapField = Map<String, dynamic>.from(field);
-
       final label = (mapField['label']?.toString() ?? '')
           .toLowerCase()
           .replaceAll(RegExp(r'[^a-z0-9]'), '');
       final name = (mapField['name']?.toString() ?? '')
           .toLowerCase()
           .replaceAll(RegExp(r'[^a-z0-9]'), '');
-
-      final List<String> featureKeywords = [
-        'safety',
-        'interior',
-        'exterior',
-        'comfort',
-        'others',
-        'kilodrvn',
-        'insurance',
-        'owner',
-        'warranty',
-        'regyr',
-        'modelyr',
-        'rto',
-      ];
-
+      final List<String> featureKeywords = ['safety', 'interior'];
       return featureKeywords.any(
         (keyword) => label.contains(keyword) || name.contains(keyword),
       );
     }).toList();
 
-    final List<Widget> items = [];
+    for (var field in featuresFieldsFromStatic) {
+      final name = field['name']?.toString() ?? '';
+      String key = name;
+      if (name.contains('[') && name.contains(']')) {
+        key = name.substring(name.indexOf('[') + 1, name.indexOf(']'));
+      }
+      if (key.isNotEmpty) {
+        featureKeys.add(key);
+      }
+    }
 
-    final featureKeys = [
-      'engine_imoblizr',
-      'side_airbag',
-      'Speed_alert',
-      'seat_belt_wrng',
-      'spd_snsng_ato_dr_lk',
-      'vw_cam',
-      'hill_ast',
-      'chld_sfty_lck',
-      'abs',
-      'isofix_chld_st_mount',
+    featureKeys.addAll([
       'hdlmp_wshrs',
       'led_drls',
       'rear_spoiler',
@@ -1580,26 +1706,97 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
       'lthr_wrppd_strng',
       'digital_clock',
       'tachometer',
-      'srt_stp_btn',
-      'adju_hdset',
-      'cruise_con',
-      'voice_command',
-      'rear_ac_vnt',
-      'pwr_strng',
-      'heater',
-      'cntrl_cnsl_armset',
-      'lumbar_sprt',
-      'vanity_mirr',
-      'auto_climt_cntrl',
-      'keyls_entry',
-      'rer_st_hdst',
-      'hds_fre_tlgt',
-      'accesry_pwr_otlt',
       'insurance',
       'warranty',
       'model_yr',
       'rto',
-    ];
+    ]);
+
+    final List<Map<String, dynamic>> allFeaturesFields = [];
+    final Set<String> seenFeatureLabels = {};
+    for (final key in featureKeys) {
+      String foundName = '';
+      if (selectedValues.containsKey('basic[$key]')) {
+        foundName = 'basic[$key]';
+      } else if (selectedValues.containsKey('advance[$key]')) {
+        foundName = 'advance[$key]';
+      } else if (selectedValues.containsKey(key)) {
+        foundName = key;
+      }
+      if (foundName.isEmpty) {
+        foundName = 'advance[$key]';
+      }
+
+      final staticField = staticFields.firstWhere(
+        (field) =>
+            field is Map &&
+            (field['name'] == foundName ||
+                field['name'] == key ||
+                field['name'] == 'basic[$key]'),
+        orElse: () => null,
+      );
+
+      if (staticField is Map) {
+        final Map<String, dynamic> modifiedField = Map<String, dynamic>.from(
+          staticField,
+        );
+        String label = modifiedField['label']?.toString() ?? '';
+        modifiedField['label'] = label;
+
+        final String normLabel = label.toLowerCase().replaceAll(
+          RegExp(r'[^a-z0-9]'),
+          '',
+        );
+        if (normLabel.isNotEmpty) {
+          if (seenFeatureLabels.contains(normLabel)) {
+            continue;
+          }
+          seenFeatureLabels.add(normLabel);
+        }
+        allFeaturesFields.add(modifiedField);
+      } else {
+        final fieldData =
+            widget.fieldOptions[key] ?? widget.fieldOptions[foundName];
+        String label = key.replaceAll('_', ' ');
+        label = label
+            .split(' ')
+            .map((word) {
+              if (word.isEmpty) return '';
+              return word[0].toUpperCase() + word.substring(1);
+            })
+            .join(' ');
+
+        if (label.toLowerCase() == 'rto') label = 'RTO';
+        if (label.toLowerCase() == 'km') label = 'KM';
+
+        final String normLabel = label.toLowerCase().replaceAll(
+          RegExp(r'[^a-z0-9]'),
+          '',
+        );
+        if (normLabel.isNotEmpty) {
+          if (seenFeatureLabels.contains(normLabel)) {
+            continue;
+          }
+          seenFeatureLabels.add(normLabel);
+        }
+
+        allFeaturesFields.add({
+          'name': (fieldData is Map && fieldData['name'] != null)
+              ? fieldData['name'].toString()
+              : foundName,
+          'label': label,
+          'type': (fieldData is Map && fieldData['type'] != null)
+              ? fieldData['type'].toString()
+              : 'text',
+          'values': (fieldData is Map && fieldData['values'] is List)
+              ? fieldData['values'] as List<dynamic>
+              : [],
+        });
+      }
+    }
+
+    final List<Widget> items = [];
+    final List<Widget> groupedSections = [];
 
     for (final key in featureKeys) {
       String foundName = '';
@@ -1613,6 +1810,102 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
       } else if (selectedValues.containsKey(key)) {
         foundName = key;
         val = selectedValues[key]?.toString() ?? '';
+      }
+
+      final staticField = staticFields.firstWhere(
+        (field) =>
+            field is Map &&
+            (field['name'] == foundName ||
+                field['name'] == key ||
+                field['name'] == 'basic[$key]' ||
+                field['name'] == 'advance[$key]'),
+        orElse: () => null,
+      );
+
+      if (staticField is Map && staticField['type'] == 'checkbox_group') {
+        final List<dynamic> valuesList = staticField['values'] is List
+            ? staticField['values'] as List<dynamic>
+            : [];
+        final List<String> checkedOptions = [];
+        for (final opt in valuesList) {
+          String optKey = '';
+          String optDisplay = '';
+          if (opt is Map) {
+            optKey =
+                opt['field_id']?.toString() ??
+                opt['key']?.toString() ??
+                opt['value']?.toString() ??
+                opt['id']?.toString() ??
+                opt['name']?.toString() ??
+                '';
+            optDisplay =
+                opt['field_name']?.toString() ??
+                opt['name']?.toString() ??
+                opt['value']?.toString() ??
+                '';
+            optDisplay = optDisplay.replaceAll('&amp;', '&');
+          } else {
+            optKey = opt.toString();
+            optDisplay = opt.toString();
+          }
+
+          final isChecked =
+              selectedValues[optKey]?.toString().toLowerCase() == 'yes' ||
+              selectedValues[optKey] == true ||
+              selectedValues[optKey]?.toString() == '1';
+
+          if (isChecked) {
+            checkedOptions.add(optDisplay);
+          }
+        }
+
+        if (checkedOptions.isNotEmpty) {
+          final groupLabel = staticField['label']?.toString() ?? key;
+          groupedSections.add(
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 12),
+                Text(
+                  groupLabel,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF1A1C2B),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                ...checkedOptions.map(
+                  (optName) => Padding(
+                    padding: const EdgeInsets.only(left: 8, bottom: 4),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 6,
+                          height: 6,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFFF4B2B),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          '$optName - yes',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.grey.shade700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          );
+        }
+        continue;
       }
 
       if (val.trim().isEmpty) continue;
@@ -1632,12 +1925,6 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
 
       List<dynamic> valuesList = [];
 
-      final staticField = staticFields.firstWhere(
-        (field) =>
-            field is Map &&
-            (field['name'] == foundName || field['name'] == key),
-        orElse: () => null,
-      );
       if (staticField is Map) {
         label = staticField['label']?.toString() ?? label;
         if (staticField['values'] is List) {
@@ -1690,7 +1977,7 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
       );
     }
 
-    final bool hasFeatures = items.isNotEmpty;
+    final bool hasFeatures = items.isNotEmpty || groupedSections.isNotEmpty;
 
     if (!hasFeatures) {
       return const SizedBox.shrink();
@@ -1750,7 +2037,7 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
                   onTap: () => _showEditBottomSheet(
                     context,
                     title: 'Features',
-                    fields: featuresFields,
+                    fields: allFeaturesFields,
                   ),
                   child: const Icon(
                     Icons.edit_outlined,
@@ -1762,12 +2049,21 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
             ),
           ),
           const Divider(height: 1, color: Color(0xFFF0F0F0)),
-          const SizedBox(height: 5),
+          const SizedBox(height: 0),
           Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsetsGeometry.fromSTEB(16, 5, 16, 16),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: rows,
+              children: [
+                if (groupedSections.isNotEmpty) ...[...groupedSections],
+                if (rows.isNotEmpty) ...[
+                  if (groupedSections.isNotEmpty) const SizedBox(height: 16),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: rows,
+                  ),
+                ],
+              ],
             ),
           ),
           const SizedBox(height: 10),
