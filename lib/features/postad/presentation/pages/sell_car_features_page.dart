@@ -262,103 +262,218 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
-      children: featuresFields.map<Widget>((field) {
-        if (field is! Map) return const SizedBox.shrink();
+      children: [
+        ...featuresFields.map<Widget>((field) {
+          if (field is! Map) return const SizedBox.shrink();
 
-        final String label = field['label']?.toString() ?? '';
-        final String name = field['name']?.toString() ?? '';
-        final String type = field['type']?.toString() ?? 'text';
-        final bool isRequired =
-            field['is_required'] == 1 ||
-            field['is_required'] == '1' ||
-            field['is_required'] == true;
-        final List<dynamic> values = field['values'] is List
-            ? field['values']
-            : [];
+          final String label = field['label']?.toString() ?? '';
+          final String name = field['name']?.toString() ?? '';
+          final String type = field['type']?.toString() ?? 'text';
+          final bool isRequired =
+              field['is_required'] == 1 ||
+              field['is_required'] == '1' ||
+              field['is_required'] == true;
+          final List<dynamic> values = field['values'] is List
+              ? field['values']
+              : [];
 
-        // Check for specific suffix needs
-        String? suffix;
-        if (name.toLowerCase().contains('km') ||
-            label.toLowerCase().contains('km')) {
-          suffix = 'km';
-        }
+          // Check for specific suffix needs
+          String? suffix;
+          if (name.toLowerCase().contains('km') ||
+              label.toLowerCase().contains('km')) {
+            suffix = 'km';
+          }
 
-        TextInputType keyboardType = TextInputType.text;
-        if (name.toLowerCase().contains('km') ||
-            name.toLowerCase().contains('price') ||
-            type == 'number') {
-          keyboardType = TextInputType.number;
-        }
+          TextInputType keyboardType = TextInputType.text;
+          if (name.toLowerCase().contains('km') ||
+              name.toLowerCase().contains('price') ||
+              type == 'number') {
+            keyboardType = TextInputType.number;
+          }
 
-        switch (type) {
-          case 'select':
-            return Column(
-              children: [
-                const SizedBox(height: 20),
-                _buildDynamicSelectField(
-                  label: label,
-                  name: name,
-                  values: values,
-                  isRequired: isRequired,
-                ),
-                const SizedBox(height: 15),
-              ],
-            );
-          case 'radio':
-            return Column(
-              children: [
-                _buildDynamicRadioField(
-                  label: label,
-                  name: name,
-                  values: values,
-                  isRequired: isRequired,
-                ),
-                const SizedBox(height: 15),
-              ],
-            );
-          case 'checkbox_group':
-            return Column(
-              children: [
-                _buildCheckboxGroupField(
-                  label: label,
-                  name: name,
-                  values: values,
-                  isRequired: isRequired,
-                ),
-                const SizedBox(height: 15),
-              ],
-            );
-          case 'textarea':
-            return Column(
-              children: [
-                _buildDynamicTextField(
-                  label: label,
-                  name: name,
-                  initialValue: widget.selectedValues[name]?.toString(),
-                  isRequired: isRequired,
-                  maxLines: 4,
-                ),
-                const SizedBox(height: 15),
-              ],
-            );
-          case 'text':
-          default:
-            return Column(
-              children: [
-                _buildDynamicTextField(
-                  label: label,
-                  name: name,
-                  initialValue: widget.selectedValues[name]?.toString(),
-                  isRequired: isRequired,
-                  suffix: suffix,
-                  keyboardType: keyboardType,
-                ),
-                const SizedBox(height: 15),
-              ],
-            );
-        }
-      }).toList(),
+          switch (type) {
+            case 'select':
+              return Column(
+                children: [
+                  const SizedBox(height: 20),
+                  _buildDynamicSelectField(
+                    label: label,
+                    name: name,
+                    values: values,
+                    isRequired: isRequired,
+                  ),
+                  const SizedBox(height: 15),
+                ],
+              );
+            case 'radio':
+              return Column(
+                children: [
+                  _buildDynamicRadioField(
+                    label: label,
+                    name: name,
+                    values: values,
+                    isRequired: isRequired,
+                  ),
+                  const SizedBox(height: 15),
+                ],
+              );
+            case 'checkbox_group':
+              return Column(
+                children: [
+                  _buildCheckboxGroupField(
+                    label: label,
+                    name: name,
+                    values: values,
+                    isRequired: isRequired,
+                  ),
+                  const SizedBox(height: 15),
+                ],
+              );
+            case 'textarea':
+              return Column(
+                children: [
+                  _buildDynamicTextField(
+                    label: label,
+                    name: name,
+                    initialValue: widget.selectedValues[name]?.toString(),
+                    isRequired: isRequired,
+                    maxLines: 4,
+                  ),
+                  const SizedBox(height: 15),
+                ],
+              );
+            case 'text':
+            default:
+              return Column(
+                children: [
+                  _buildDynamicTextField(
+                    label: label,
+                    name: name,
+                    initialValue: widget.selectedValues[name]?.toString(),
+                    isRequired: isRequired,
+                    suffix: suffix,
+                    keyboardType: keyboardType,
+                  ),
+                  const SizedBox(height: 15),
+                ],
+              );
+          }
+        }),
+
+        // --- Dynamic Exterior Section ---
+        ..._buildFieldOptionsSection(
+          sectionTitle: 'Exterior',
+          fieldKeys: [
+            _FieldKeyMeta(key: 'hdlmp_wshrs', label: 'Headlamp Washers'),
+            _FieldKeyMeta(key: 'led_drls', label: 'LED DRLs'),
+            _FieldKeyMeta(key: 'rear_spoiler', label: 'Rear Spoiler'),
+            _FieldKeyMeta(key: 'alloy_wheels', label: 'Alloy Wheels'),
+            _FieldKeyMeta(key: 'led_hdlmps', label: 'LED Headlamps'),
+            _FieldKeyMeta(key: 'intgrtd_antnne', label: 'Integrated Antenna'),
+            _FieldKeyMeta(key: 'led_taillights', label: 'LED Taillights'),
+            _FieldKeyMeta(key: 'htd_wing_tailer', label: 'Heated Wing Mirror'),
+            _FieldKeyMeta(key: 'color', label: 'Color'),
+            _FieldKeyMeta(
+              key: 'dy_nght_rear_vw_mr',
+              label: 'Day & Night Rear View Mirror',
+            ),
+            _FieldKeyMeta(key: 'adjustbl_hdlmp', label: 'Adjustable Headlamps'),
+            _FieldKeyMeta(key: 'sun_roof', label: 'Sun Roof'),
+          ],
+        ),
+
+        // --- Dynamic Interior Section ---
+        ..._buildFieldOptionsSection(
+          sectionTitle: 'Interior',
+          fieldKeys: [
+            _FieldKeyMeta(
+              key: 'elec_multi_trip',
+              label: 'Electronic Multi-Tripmeter',
+            ),
+            _FieldKeyMeta(
+              key: 'lthr_wrppd_strng',
+              label: 'Leather Wrapped Steering Wheel',
+            ),
+            _FieldKeyMeta(key: 'digital_clock', label: 'Digital Clock'),
+            _FieldKeyMeta(key: 'tachometer', label: 'Tachometer'),
+          ],
+        ),
+
+        // --- Dynamic Others Section ---
+        ..._buildFieldOptionsSection(
+          sectionTitle: 'Others',
+          fieldKeys: [
+            _FieldKeyMeta(key: 'insurance', label: 'Insurance'),
+            _FieldKeyMeta(key: 'warranty', label: 'Warranty'),
+            _FieldKeyMeta(key: 'model_yr', label: 'Model Year'),
+            _FieldKeyMeta(key: 'rto', label: 'RTO'),
+          ],
+        ),
+      ],
     );
+  }
+
+  /// Builds a titled section of fields driven by [widget.fieldOptions].
+  List<Widget> _buildFieldOptionsSection({
+    required String sectionTitle,
+    required List<_FieldKeyMeta> fieldKeys,
+  }) {
+    final List<Widget> widgets = [
+      const SizedBox(height: 20),
+      Text(
+        sectionTitle,
+        style: const TextStyle(
+          fontSize: 16,
+          fontWeight: FontWeight.w900,
+          color: Color(0xFF2D2F3A),
+        ),
+      ),
+      const SizedBox(height: 15),
+    ];
+
+    for (final meta in fieldKeys) {
+      final fieldData = widget.fieldOptions[meta.key];
+      final String type =
+          (fieldData is Map ? fieldData['type']?.toString() : null) ?? 'text';
+      String fieldName =
+          (fieldData is Map ? fieldData['name']?.toString() : null) ?? '';
+      if (fieldName.isEmpty) {
+        fieldName = 'advance[${meta.key}]';
+      }
+      final List<dynamic> values =
+          (fieldData is Map && fieldData['values'] is List)
+          ? fieldData['values'] as List<dynamic>
+          : [];
+
+      Widget fieldWidget;
+      if (type == 'radio' && values.isNotEmpty) {
+        fieldWidget = _buildDynamicRadioField(
+          label: meta.label,
+          name: fieldName,
+          values: values,
+          isRequired: false,
+        );
+      } else if (type == 'select' && values.isNotEmpty) {
+        fieldWidget = _buildDynamicSelectField(
+          label: meta.label,
+          name: fieldName,
+          values: values,
+          isRequired: false,
+        );
+      } else {
+        fieldWidget = _buildDynamicTextField(
+          label: meta.label,
+          name: fieldName,
+          initialValue: widget.selectedValues[fieldName]?.toString(),
+          isRequired: false,
+        );
+      }
+
+      widgets.add(fieldWidget);
+      widgets.add(const SizedBox(height: 15));
+    }
+
+    return widgets;
   }
 
   Widget _buildDynamicTextField({
@@ -420,18 +535,42 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
     required List<dynamic> values,
     required bool isRequired,
   }) {
-    final currentValue = widget.selectedValues[name];
+    final currentValue = widget.selectedValues[name]?.toString() ?? '';
 
-    // Ensure all options are parsed as Strings
-    final List<String> options = values
+    // Build list of options with key and display values
+    final List<Map<String, String>> options = values
         .map((val) {
+          String optKey = '';
+          String optDisplay = '';
           if (val is Map) {
-            return val['name']?.toString() ?? val['value']?.toString() ?? '';
+            optKey =
+                val['field_id']?.toString() ??
+                val['id']?.toString() ??
+                val['key']?.toString() ??
+                val['value']?.toString() ??
+                '';
+            optDisplay =
+                val['field_name']?.toString() ??
+                val['name']?.toString() ??
+                val['value']?.toString() ??
+                '';
+          } else {
+            optKey = val.toString();
+            optDisplay = val.toString();
           }
-          return val.toString();
+          return {'key': optKey, 'display': optDisplay};
         })
-        .where((s) => s.isNotEmpty)
+        .where((opt) => opt['display']!.isNotEmpty)
         .toList();
+
+    // Determine currently selected option display value
+    final selectedOption = options.firstWhere(
+      (opt) => opt['key'] == currentValue || opt['display'] == currentValue,
+      orElse: () => {},
+    );
+    final String? selectVal = selectedOption.isNotEmpty
+        ? selectedOption['key']
+        : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -446,9 +585,7 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
           ),
           child: DropdownButtonHideUnderline(
             child: DropdownButtonFormField<String>(
-              initialValue: options.contains(currentValue)
-                  ? currentValue
-                  : null,
+              value: selectVal,
               hint: Text(
                 'Select $label',
                 style: TextStyle(
@@ -457,11 +594,11 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
                   fontWeight: FontWeight.w500,
                 ),
               ),
-              items: options.map((option) {
+              items: options.map((opt) {
                 return DropdownMenuItem<String>(
-                  value: option,
+                  value: opt['key'],
                   child: Text(
-                    option,
+                    opt['display']!,
                     style: const TextStyle(
                       fontSize: 14,
                       color: Color(0xFF2D2F3A),
@@ -747,4 +884,11 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
       ),
     );
   }
+}
+
+/// Simple metadata holder for field_options section builder.
+class _FieldKeyMeta {
+  final String key;
+  final String label;
+  const _FieldKeyMeta({required this.key, required this.label});
 }

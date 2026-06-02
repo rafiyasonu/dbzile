@@ -448,6 +448,11 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
               key: 'shock_absorbers_type',
               label: 'Shock absorbers type',
             ),
+            _FieldKeyMeta(
+              key: 'emission_norm_compliance',
+              label: 'Emission norm compliance',
+            ),
+            _FieldKeyMeta(key: 'top_speed', label: 'Top speed'),
           ],
         ),
       ],
@@ -668,21 +673,48 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
     required List<dynamic> values,
     required bool isRequired,
   }) {
-    final currentValue = widget.selectedValues[name];
+    // Find matching value entry if currentValue is a key (e.g. "47" -> "140 km/h")
+    final currentValue = widget.selectedValues[name]?.toString() ?? '';
 
-    // Ensure all options are parsed as Strings
-    final List<String> options = values
+    // Build list of options with key and display values
+    final List<Map<String, String>> options = values
         .map((val) {
+          String optKey = '';
+          String optDisplay = '';
           if (val is Map) {
-            return val['field_name']?.toString() ??
+            optKey =
+                val['field_id']?.toString() ??
+                val['id']?.toString() ??
+                val['key']?.toString() ??
+                val['value']?.toString() ??
+                '';
+            optDisplay =
+                val['field_name']?.toString() ??
                 val['name']?.toString() ??
                 val['value']?.toString() ??
                 '';
+          } else {
+            optKey = val.toString();
+            optDisplay = val.toString();
           }
-          return val.toString();
+          return {'key': optKey, 'display': optDisplay};
         })
-        .where((s) => s.isNotEmpty)
+        .where((opt) => opt['display']!.isNotEmpty)
         .toList();
+
+    // Determine the text to display for the currently selected value
+    String displayText = '';
+    if (currentValue.isNotEmpty) {
+      final match = options.firstWhere(
+        (opt) => opt['key'] == currentValue || opt['display'] == currentValue,
+        orElse: () => {},
+      );
+      if (match.isNotEmpty) {
+        displayText = match['display']!;
+      } else {
+        displayText = currentValue;
+      }
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -692,7 +724,155 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
           onTap: () {
             // Unfocus all fields before showing bottom sheet
             _unfocusAll();
-            _showSelectBottomSheet(label, name, options);
+
+            // Map the parsed options to lists for selection
+            final keys = options.map((o) => o['key']!).toList();
+            final displays = options.map((o) => o['display']!).toList();
+
+            showModalBottomSheet(
+              context: context,
+              isScrollControlled: true,
+              backgroundColor: Colors.white,
+              shape: const RoundedRectangleBorder(
+                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+              ),
+              builder: (context) {
+                final hasOptions = options.isNotEmpty;
+                return SizedBox(
+                  height: MediaQuery.of(context).size.height * 0.6,
+                  child: Column(
+                    children: [
+                      const SizedBox(height: 12),
+                      Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade300,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 20),
+                        child: Row(
+                          children: [
+                            Text(
+                              'Select $label',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w900,
+                                color: Color(0xFF2D2F3A),
+                              ),
+                            ),
+                            const Spacer(),
+                            GestureDetector(
+                              onTap: () => Navigator.pop(context),
+                              child: Container(
+                                padding: const EdgeInsets.all(6),
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.shade100,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(Icons.close, size: 18),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Divider(height: 1, color: Colors.grey.shade200),
+                      if (hasOptions)
+                        Expanded(
+                          child: ListView.separated(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            itemCount: options.length,
+                            separatorBuilder: (_, x) => Divider(
+                              height: 1,
+                              indent: 20,
+                              endIndent: 20,
+                              color: Colors.grey.shade100,
+                            ),
+                            itemBuilder: (context, index) {
+                              final optKey = keys[index];
+                              final optDisplay = displays[index];
+                              final isSelected = currentValue == optKey;
+                              return ListTile(
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 20,
+                                  vertical: 4,
+                                ),
+                                title: Text(
+                                  optDisplay,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: isSelected
+                                        ? FontWeight.w800
+                                        : FontWeight.w600,
+                                    color: isSelected
+                                        ? const Color(0xFF2D2F3A)
+                                        : Colors.grey.shade700,
+                                  ),
+                                ),
+                                trailing: isSelected
+                                    ? const Icon(
+                                        Icons.check_circle,
+                                        color: Colors.green,
+                                        size: 20,
+                                      )
+                                    : Icon(
+                                        Icons.radio_button_unchecked,
+                                        color: Colors.grey.shade300,
+                                        size: 20,
+                                      ),
+                                onTap: () {
+                                  setState(() {
+                                    widget.selectedValues[name] = optKey;
+                                  });
+                                  Navigator.pop(context);
+                                },
+                              );
+                            },
+                          ),
+                        )
+                      else
+                        Expanded(
+                          child: Center(
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Icon(
+                                  Icons.info_outline,
+                                  size: 64,
+                                  color: Colors.grey.shade400,
+                                ),
+                                const SizedBox(height: 16),
+                                Text(
+                                  'Options are not available',
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.grey.shade600,
+                                  ),
+                                ),
+                                const SizedBox(height: 8),
+                                Text(
+                                  'Please try again later',
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    color: Colors.grey.shade500,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              },
+            ).then((_) {
+              _unfocusAll();
+            });
           },
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
@@ -705,19 +885,13 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
               children: [
                 Expanded(
                   child: Text(
-                    (currentValue == null || currentValue.toString().isEmpty)
-                        ? 'Select $label'
-                        : currentValue.toString(),
+                    displayText.isEmpty ? 'Select $label' : displayText,
                     style: TextStyle(
-                      color:
-                          (currentValue == null ||
-                              currentValue.toString().isEmpty)
+                      color: displayText.isEmpty
                           ? Colors.grey.shade400
                           : const Color(0xFF2D2F3A),
                       fontSize: 14,
-                      fontWeight:
-                          (currentValue == null ||
-                              currentValue.toString().isEmpty)
+                      fontWeight: displayText.isEmpty
                           ? FontWeight.w500
                           : FontWeight.w600,
                     ),
@@ -946,6 +1120,12 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
       final fieldData = widget.fieldOptions[meta.key];
       final String type =
           (fieldData is Map ? fieldData['type']?.toString() : null) ?? 'text';
+      String fieldName =
+          (fieldData is Map ? fieldData['name']?.toString() : null) ?? '';
+      if (fieldName.isEmpty) {
+        // Fall back to a default parameter name mapping (e.g. advance[shock_absorbers_type])
+        fieldName = 'advance[${meta.key}]';
+      }
       final List<dynamic> values =
           (fieldData is Map && fieldData['values'] is List)
           ? fieldData['values'] as List<dynamic>
@@ -955,14 +1135,14 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
       if (type == 'radio' && values.isNotEmpty) {
         fieldWidget = _buildDynamicRadioField(
           label: meta.label,
-          name: meta.key,
+          name: fieldName,
           values: values,
           isRequired: false,
         );
       } else if (type == 'select' && values.isNotEmpty) {
         fieldWidget = _buildDynamicSelectField(
           label: meta.label,
-          name: meta.key,
+          name: fieldName,
           values: values,
           isRequired: false,
         );
@@ -970,8 +1150,8 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
         // 'text', unknown type, or select/radio with no values → free-text input
         fieldWidget = _buildDynamicTextField(
           label: meta.label,
-          name: meta.key,
-          initialValue: widget.selectedValues[meta.key]?.toString(),
+          name: fieldName,
+          initialValue: widget.selectedValues[fieldName]?.toString(),
           isRequired: false,
         );
       }
