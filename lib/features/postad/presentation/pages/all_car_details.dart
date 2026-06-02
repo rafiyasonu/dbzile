@@ -919,6 +919,21 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
     final detailsFields = staticFields.where((field) {
       if (field is! Map) return false;
       final mapField = Map<String, dynamic>.from(field);
+      final String name = (mapField['name']?.toString() ?? '').trim();
+      final String label = (mapField['label']?.toString() ?? '').trim();
+
+      if (name.isEmpty || label.isEmpty) {
+        return false;
+      }
+
+      final String lowercaseName = name.toLowerCase();
+      final String lowercaseLabel = label.toLowerCase();
+      if (lowercaseName.contains('price') ||
+          lowercaseLabel.contains('price') ||
+          lowercaseName.contains('currency') ||
+          lowercaseLabel.contains('currency')) {
+        return false;
+      }
       return !_isSpecificationField(mapField) && !_isUploadImageField(mapField);
     }).toList();
 
@@ -947,10 +962,40 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
       final val = selectedValues[name]?.toString() ?? 'N/A';
 
       String displayVal = val;
-      if (val != 'N/A' &&
+      if (val != 'N/A' && val.isNotEmpty) {
+        final dynamic valuesList = field['values'];
+        if (valuesList is List) {
+          final matchedOption = valuesList.firstWhere((item) {
+            if (item is Map) {
+              final itemId =
+                  item['field_id']?.toString() ??
+                  item['key']?.toString() ??
+                  item['value']?.toString() ??
+                  item['id']?.toString() ??
+                  '';
+              return itemId == val;
+            }
+            return item.toString() == val;
+          }, orElse: () => null);
+
+          if (matchedOption != null) {
+            if (matchedOption is Map) {
+              displayVal =
+                  matchedOption['field_name']?.toString() ??
+                  matchedOption['name']?.toString() ??
+                  matchedOption['value']?.toString() ??
+                  val;
+            } else {
+              displayVal = matchedOption.toString();
+            }
+          }
+        }
+      }
+
+      if (displayVal != 'N/A' &&
           (name.toLowerCase().contains('km') ||
               label.toLowerCase().contains('km'))) {
-        displayVal = '$val km';
+        displayVal = '$displayVal km';
       }
 
       items.add(
@@ -1131,11 +1176,40 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
       final val = selectedValues[name]?.toString() ?? '';
 
       if (val.trim().isNotEmpty) {
+        String displayVal = val;
+        final dynamic valuesList = field['values'];
+        if (valuesList is List) {
+          final matchedOption = valuesList.firstWhere((item) {
+            if (item is Map) {
+              final itemId =
+                  item['field_id']?.toString() ??
+                  item['key']?.toString() ??
+                  item['value']?.toString() ??
+                  item['id']?.toString() ??
+                  '';
+              return itemId == val;
+            }
+            return item.toString() == val;
+          }, orElse: () => null);
+
+          if (matchedOption != null) {
+            if (matchedOption is Map) {
+              displayVal =
+                  matchedOption['field_name']?.toString() ??
+                  matchedOption['name']?.toString() ??
+                  matchedOption['value']?.toString() ??
+                  val;
+            } else {
+              displayVal = matchedOption.toString();
+            }
+          }
+        }
+
         items.add(
           _buildDetailItem(
             icon: _getIconForField(name, label),
             label: label,
-            value: val,
+            value: displayVal,
           ),
         );
       }

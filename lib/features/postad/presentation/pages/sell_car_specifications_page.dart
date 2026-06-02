@@ -356,6 +356,55 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
             );
           }
 
+          final bool isForceRadio =
+              lowercaseName.contains('door') ||
+              lowercaseLabel.contains('door') ||
+              lowercaseName.contains('clutch') ||
+              lowercaseLabel.contains('clutch') ||
+              lowercaseName.contains('speed') ||
+              lowercaseLabel.contains('speed');
+
+          List<dynamic> activeValues = List.from(values);
+          if (isForceRadio && activeValues.isEmpty) {
+            if (lowercaseName.contains('door') ||
+                lowercaseLabel.contains('door')) {
+              activeValues = const [
+                {'key': '2', 'name': '2', 'value': '2'},
+                {'key': '3', 'name': '3', 'value': '3'},
+                {'key': '4', 'name': '4', 'value': '4'},
+                {'key': '5', 'name': '5', 'value': '5'},
+              ];
+            } else if (lowercaseName.contains('clutch') ||
+                lowercaseLabel.contains('clutch')) {
+              activeValues = const [
+                {'key': 'Manual', 'name': 'Manual', 'value': 'Manual'},
+                {'key': 'Automatic', 'name': 'Automatic', 'value': 'Automatic'},
+              ];
+            } else if (lowercaseName.contains('speed') ||
+                lowercaseLabel.contains('speed')) {
+              activeValues = const [
+                {'key': '150 km/h', 'name': '150 km/h', 'value': '150 km/h'},
+                {'key': '180 km/h', 'name': '180 km/h', 'value': '180 km/h'},
+                {'key': '200 km/h', 'name': '200 km/h', 'value': '200 km/h'},
+                {'key': '220 km/h', 'name': '220 km/h', 'value': '220 km/h'},
+              ];
+            }
+          }
+
+          if (isForceRadio) {
+            return Column(
+              children: [
+                _buildDynamicRadioField(
+                  label: label,
+                  name: name,
+                  values: activeValues,
+                  isRequired: isRequired,
+                ),
+                const SizedBox(height: 15),
+              ],
+            );
+          }
+
           switch (type) {
             case 'select':
               return Column(
@@ -364,7 +413,7 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
                   _buildDynamicSelectField(
                     label: label,
                     name: name,
-                    values: values,
+                    values: activeValues,
                     isRequired: isRequired,
                   ),
                   const SizedBox(height: 15),
@@ -376,7 +425,7 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
                   _buildDynamicRadioField(
                     label: label,
                     name: name,
-                    values: values,
+                    values: activeValues,
                     isRequired: isRequired,
                   ),
                   const SizedBox(height: 15),
@@ -958,9 +1007,7 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
                     color: isSelected ? Colors.white : const Color(0xFFFBFBFB),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: isSelected
-                          ? const Color(0xFFFF4B2B)
-                          : Colors.grey.shade200,
+                      color: isSelected ? Colors.blue : Colors.grey.shade200,
                     ),
                   ),
                   child: Text(
@@ -968,9 +1015,7 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: isSelected
-                          ? const Color(0xFFFF4B2B)
-                          : Colors.grey.shade600,
+                      color: isSelected ? Colors.blue : Colors.grey.shade600,
                     ),
                   ),
                 ),
@@ -1131,19 +1176,56 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
           ? fieldData['values'] as List<dynamic>
           : [];
 
+      final bool isRadioField =
+          type == 'radio' ||
+          meta.key == 'no_of_doors' ||
+          meta.key == 'clutch_type' ||
+          meta.key == 'top_speed' ||
+          meta.key == 'turbo_charger' ||
+          meta.key == 'super_charge';
+
+      List<dynamic> activeValues = List.from(values);
+      if (isRadioField && activeValues.isEmpty) {
+        if (meta.key == 'no_of_doors') {
+          activeValues = const [
+            {'key': '2', 'name': '2', 'value': '2'},
+            {'key': '3', 'name': '3', 'value': '3'},
+            {'key': '4', 'name': '4', 'value': '4'},
+            {'key': '5', 'name': '5', 'value': '5'},
+          ];
+        } else if (meta.key == 'clutch_type') {
+          activeValues = const [
+            {'key': 'Manual', 'name': 'Manual', 'value': 'Manual'},
+            {'key': 'Automatic', 'name': 'Automatic', 'value': 'Automatic'},
+          ];
+        } else if (meta.key == 'turbo_charger' || meta.key == 'super_charge') {
+          activeValues = const [
+            {'key': 'yes', 'name': 'Yes', 'value': 'yes'},
+            {'key': 'no', 'name': 'No', 'value': 'no'},
+          ];
+        } else if (meta.key == 'top_speed') {
+          activeValues = const [
+            {'key': '150 km/h', 'name': '150 km/h', 'value': '150 km/h'},
+            {'key': '180 km/h', 'name': '180 km/h', 'value': '180 km/h'},
+            {'key': '200 km/h', 'name': '200 km/h', 'value': '200 km/h'},
+            {'key': '220 km/h', 'name': '220 km/h', 'value': '220 km/h'},
+          ];
+        }
+      }
+
       Widget fieldWidget;
-      if (type == 'radio' && values.isNotEmpty) {
+      if (isRadioField && activeValues.isNotEmpty) {
         fieldWidget = _buildDynamicRadioField(
           label: meta.label,
           name: fieldName,
-          values: values,
+          values: activeValues,
           isRequired: false,
         );
-      } else if (type == 'select' && values.isNotEmpty) {
+      } else if (type == 'select' && activeValues.isNotEmpty) {
         fieldWidget = _buildDynamicSelectField(
           label: meta.label,
           name: fieldName,
-          values: values,
+          values: activeValues,
           isRequired: false,
         );
       } else {

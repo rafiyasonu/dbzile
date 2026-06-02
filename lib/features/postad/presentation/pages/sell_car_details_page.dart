@@ -412,6 +412,21 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
     final detailsFields = _staticFields.where((field) {
       if (field is! Map) return false;
       final mapField = Map<String, dynamic>.from(field);
+      final String name = (mapField['name']?.toString() ?? '').trim();
+      final String label = (mapField['label']?.toString() ?? '').trim();
+
+      if (name.isEmpty || label.isEmpty) {
+        return false;
+      }
+
+      final String lowercaseName = name.toLowerCase();
+      final String lowercaseLabel = label.toLowerCase();
+      if (lowercaseName.contains('price') ||
+          lowercaseLabel.contains('price') ||
+          lowercaseName.contains('currency') ||
+          lowercaseLabel.contains('currency')) {
+        return false;
+      }
       return !_isSpecificationField(mapField) && !_isUploadImageField(mapField);
     }).toList();
 
@@ -450,6 +465,11 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
 
         TextInputType keyboardType = TextInputType.text;
         if (name.toLowerCase().contains('km') ||
+            name.toLowerCase().contains('kilo') ||
+            name.toLowerCase().contains('drvn') ||
+            label.toLowerCase().contains('km') ||
+            label.toLowerCase().contains('kilo') ||
+            label.toLowerCase().contains('drvn') ||
             name.toLowerCase().contains('price') ||
             name.toLowerCase().contains('mobile') ||
             name.toLowerCase().contains('whatsapp') ||

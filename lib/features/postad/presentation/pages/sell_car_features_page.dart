@@ -399,15 +399,57 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
           ],
         ),
 
-        // --- Dynamic Others Section ---
-        ..._buildFieldOptionsSection(
-          sectionTitle: 'Others',
-          fieldKeys: [
-            _FieldKeyMeta(key: 'insurance', label: 'Insurance'),
-            _FieldKeyMeta(key: 'warranty', label: 'Warranty'),
-            _FieldKeyMeta(key: 'model_yr', label: 'Model Year'),
-            _FieldKeyMeta(key: 'rto', label: 'RTO'),
+        // --- Static Others Section ---
+        const SizedBox(height: 20),
+        const Text(
+          'Others',
+          style: TextStyle(
+            fontSize: 16,
+            fontWeight: FontWeight.w900,
+            color: Color(0xFF2D2F3A),
+          ),
+        ),
+        const SizedBox(height: 15),
+
+        // Insurance — Yes / No
+        _buildDynamicRadioField(
+          label: 'Insurance',
+          name: 'advance[insurance]',
+          isRequired: false,
+          values: const [
+            {'key': 'yes', 'name': 'Yes', 'value': 'yes'},
+            {'key': 'no', 'name': 'No', 'value': 'no'},
           ],
+        ),
+        const SizedBox(height: 15),
+
+        // Warranty — Yes / No / Does not apply
+        _buildDynamicRadioField(
+          label: 'Warranty',
+          name: 'advance[warranty]',
+          isRequired: false,
+          values: const [
+            {'key': 'yes', 'name': 'Yes', 'value': 'yes'},
+            {'key': 'no', 'name': 'No', 'value': 'no'},
+            {
+              'key': 'does_not_apply',
+              'name': 'Does not apply',
+              'value': 'does_not_apply',
+            },
+          ],
+        ),
+        const SizedBox(height: 15),
+
+        // Model Year — year picker
+        _buildYearPickerField(label: 'Model Year', name: 'advance[model_yr]'),
+        const SizedBox(height: 15),
+
+        // RTO — text
+        _buildDynamicTextField(
+          label: 'RTO',
+          name: 'advance[rto]',
+          initialValue: widget.selectedValues['advance[rto]']?.toString(),
+          isRequired: false,
         ),
       ],
     );
@@ -446,7 +488,12 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
           : [];
 
       Widget fieldWidget;
-      if (type == 'radio' && values.isNotEmpty) {
+      if (meta.key == 'color') {
+        fieldWidget = _buildColorPickerField(
+          label: meta.label,
+          name: fieldName,
+        );
+      } else if (type == 'radio' && values.isNotEmpty) {
         fieldWidget = _buildDynamicRadioField(
           label: meta.label,
           name: fieldName,
@@ -474,6 +521,401 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
     }
 
     return widgets;
+  }
+
+  // ── Color picker ──────────────────────────────────────────────────────────
+
+  /// Builds a tappable field that opens a color selection bottom-sheet.
+  Widget _buildColorPickerField({required String label, required String name}) {
+    // Resolve dynamic name and values from fieldOptions if available
+    String fieldKey = name;
+    if (name.contains('[') && name.contains(']')) {
+      fieldKey = name.substring(name.indexOf('[') + 1, name.indexOf(']'));
+    }
+
+    final fieldData =
+        widget.fieldOptions[fieldKey] ?? widget.fieldOptions[name];
+    String actualName = name;
+    List<String> colors = [];
+
+    if (fieldData is Map) {
+      if (fieldData['name'] != null &&
+          fieldData['name'].toString().isNotEmpty) {
+        actualName = fieldData['name'].toString();
+      }
+      if (fieldData['values'] is List) {
+        final List<dynamic> vals = fieldData['values'] as List<dynamic>;
+        colors = vals
+            .map((val) {
+              if (val is Map) {
+                return val['field_name']?.toString() ??
+                    val['name']?.toString() ??
+                    val['value']?.toString() ??
+                    val['key']?.toString() ??
+                    '';
+              }
+              return val.toString();
+            })
+            .where((s) => s.isNotEmpty)
+            .toList();
+      }
+    }
+
+    if (colors.isEmpty) {
+      colors = const [
+        'White',
+        'Black',
+        'Silver',
+        'Grey',
+        'Red',
+        'Blue',
+        'Brown',
+        'Gold',
+        'Green',
+        'Orange',
+        'Yellow',
+        'Bronze',
+        'Other',
+      ];
+    }
+
+    final currentValue = widget.selectedValues[actualName]?.toString() ?? '';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildLabel(label),
+        GestureDetector(
+          onTap: () => _showColorBottomSheet(label, actualName, colors),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFBFBFB),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: Colors.grey.shade200),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    currentValue.isEmpty ? 'Select $label' : currentValue,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: currentValue.isEmpty
+                          ? FontWeight.w500
+                          : FontWeight.w600,
+                      color: currentValue.isEmpty
+                          ? Colors.grey.shade400
+                          : const Color(0xFF2D2F3A),
+                    ),
+                  ),
+                ),
+                Icon(Icons.keyboard_arrow_down, color: Colors.grey.shade600),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _showColorBottomSheet(String label, String name, List<String> colors) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return SizedBox(
+          height: MediaQuery.of(ctx).size.height * 0.6,
+          child: Column(
+            children: [
+              const SizedBox(height: 12),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  children: [
+                    Text(
+                      label,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFF2D2F3A),
+                      ),
+                    ),
+                    const Spacer(),
+                    GestureDetector(
+                      onTap: () => Navigator.pop(ctx),
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade100,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.close, size: 18),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Divider(height: 1, color: Colors.grey.shade200),
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  itemCount: colors.length,
+                  separatorBuilder: (_, __) => Divider(
+                    height: 1,
+                    indent: 20,
+                    endIndent: 20,
+                    color: Colors.grey.shade100,
+                  ),
+                  itemBuilder: (_, index) {
+                    final color = colors[index];
+                    final isSelected =
+                        widget.selectedValues[name]?.toString() == color;
+                    return ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 4,
+                      ),
+                      title: Text(
+                        color,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: isSelected
+                              ? FontWeight.w800
+                              : FontWeight.w600,
+                          color: isSelected
+                              ? const Color(0xFF2D2F3A)
+                              : Colors.grey.shade700,
+                        ),
+                      ),
+                      trailing: isSelected
+                          ? const Icon(
+                              Icons.check_circle,
+                              color: Color(0xFFFF3B3B),
+                              size: 20,
+                            )
+                          : null,
+                      onTap: () {
+                        setState(() {
+                          widget.selectedValues[name] = color;
+                        });
+                        Navigator.pop(ctx);
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  // ── Year picker ──────────────────────────────────────────────────────────
+
+  /// Builds a tappable field that opens a year selection bottom-sheet.
+  Widget _buildYearPickerField({required String label, required String name}) {
+    // Resolve dynamic name and values from fieldOptions if available
+    String fieldKey = name;
+    if (name.contains('[') && name.contains(']')) {
+      fieldKey = name.substring(name.indexOf('[') + 1, name.indexOf(']'));
+    }
+
+    final fieldData =
+        widget.fieldOptions[fieldKey] ?? widget.fieldOptions[name];
+    String actualName = name;
+    List<String> years = [];
+
+    if (fieldData is Map) {
+      if (fieldData['name'] != null &&
+          fieldData['name'].toString().isNotEmpty) {
+        actualName = fieldData['name'].toString();
+      }
+      if (fieldData['values'] is List) {
+        final List<dynamic> vals = fieldData['values'] as List<dynamic>;
+        years = vals
+            .map((val) {
+              if (val is Map) {
+                return val['field_name']?.toString() ??
+                    val['name']?.toString() ??
+                    val['value']?.toString() ??
+                    val['key']?.toString() ??
+                    '';
+              }
+              return val.toString();
+            })
+            .where((s) => s.isNotEmpty)
+            .toList();
+      }
+    }
+
+    if (years.isEmpty) {
+      years = List.generate(
+        DateTime.now().year - 1969,
+        (i) => (DateTime.now().year - i).toString(),
+      );
+    }
+
+    final currentValue = widget.selectedValues[actualName]?.toString() ?? '';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildLabel(label),
+        GestureDetector(
+          onTap: () => _showYearBottomSheet(label, actualName, years),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 14),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFBFBFB),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: Colors.grey.shade200),
+            ),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    currentValue.isEmpty ? 'Select $label' : currentValue,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: currentValue.isEmpty
+                          ? FontWeight.w500
+                          : FontWeight.w600,
+                      color: currentValue.isEmpty
+                          ? Colors.grey.shade400
+                          : const Color(0xFF2D2F3A),
+                    ),
+                  ),
+                ),
+                Icon(Icons.keyboard_arrow_down, color: Colors.grey.shade600),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _showYearBottomSheet(String label, String name, List<String> years) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return SizedBox(
+          height: MediaQuery.of(ctx).size.height * 0.6,
+          child: Column(
+            children: [
+              const SizedBox(height: 12),
+              Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  borderRadius: BorderRadius.circular(2),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  children: [
+                    Text(
+                      label,
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFF2D2F3A),
+                      ),
+                    ),
+                    const Spacer(),
+                    GestureDetector(
+                      onTap: () => Navigator.pop(ctx),
+                      child: Container(
+                        padding: const EdgeInsets.all(6),
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade100,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(Icons.close, size: 18),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Divider(height: 1, color: Colors.grey.shade200),
+              Expanded(
+                child: ListView.separated(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  itemCount: years.length,
+                  separatorBuilder: (_, __) => Divider(
+                    height: 1,
+                    indent: 20,
+                    endIndent: 20,
+                    color: Colors.grey.shade100,
+                  ),
+                  itemBuilder: (_, index) {
+                    final year = years[index];
+                    final isSelected =
+                        widget.selectedValues[name]?.toString() == year;
+                    return ListTile(
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 4,
+                      ),
+                      title: Text(
+                        year,
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: isSelected
+                              ? FontWeight.w800
+                              : FontWeight.w600,
+                          color: isSelected
+                              ? const Color(0xFF2D2F3A)
+                              : Colors.grey.shade700,
+                        ),
+                      ),
+                      trailing: isSelected
+                          ? const Icon(
+                              Icons.check_circle,
+                              color: Color(0xFFFF3B3B),
+                              size: 20,
+                            )
+                          : null,
+                      onTap: () {
+                        setState(() {
+                          widget.selectedValues[name] = year;
+                        });
+                        Navigator.pop(ctx);
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 
   Widget _buildDynamicTextField({
@@ -672,9 +1114,7 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
                     color: isSelected ? Colors.white : const Color(0xFFFBFBFB),
                     borderRadius: BorderRadius.circular(10),
                     border: Border.all(
-                      color: isSelected
-                          ? const Color(0xFFFF4B2B)
-                          : Colors.grey.shade200,
+                      color: isSelected ? Colors.blue : Colors.grey.shade200,
                     ),
                   ),
                   child: Text(
@@ -682,9 +1122,7 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: isSelected
-                          ? const Color(0xFFFF4B2B)
-                          : Colors.grey.shade600,
+                      color: isSelected ? Colors.blue : Colors.grey.shade600,
                     ),
                   ),
                 ),
