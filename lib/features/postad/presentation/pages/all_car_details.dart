@@ -767,9 +767,11 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
             ),
             child: DropdownButtonHideUnderline(
               child: DropdownButtonFormField<String>(
+                isExpanded: true,
                 value: selectVal,
                 hint: Text(
                   'Select $label',
+                  overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: Colors.grey.shade400,
                     fontSize: 14,
@@ -785,6 +787,7 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
                     value: opt['key'],
                     child: Text(
                       opt['display']!,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 14,
                         color: Color(0xFF2D2F3A),
@@ -1201,6 +1204,7 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
     ];
 
     final List<Map<String, dynamic>> allSpecFields = [];
+    final Set<String> seenLabels = {};
     for (final key in specKeys) {
       String foundName = '';
       if (selectedValues.containsKey('basic[$key]')) {
@@ -1224,6 +1228,20 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
       );
 
       if (staticField is Map) {
+        final String label = staticField['label']?.toString() ?? '';
+        String normLabel = label.toLowerCase().replaceAll(
+          RegExp(r'[^a-z0-9]'),
+          '',
+        );
+        normLabel = normLabel.replaceAll('cynlinder', 'cylinder');
+        normLabel = normLabel.replaceAll('typ', 'type');
+
+        if (normLabel.isNotEmpty) {
+          if (seenLabels.contains(normLabel)) {
+            continue;
+          }
+          seenLabels.add(normLabel);
+        }
         allSpecFields.add(Map<String, dynamic>.from(staticField));
       } else {
         final fieldData =
@@ -1239,6 +1257,20 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
 
         if (label.toLowerCase() == 'rto') label = 'RTO';
         if (label.toLowerCase() == 'km') label = 'KM';
+
+        String normLabel = label.toLowerCase().replaceAll(
+          RegExp(r'[^a-z0-9]'),
+          '',
+        );
+        normLabel = normLabel.replaceAll('cynlinder', 'cylinder');
+        normLabel = normLabel.replaceAll('typ', 'type');
+
+        if (normLabel.isNotEmpty) {
+          if (seenLabels.contains(normLabel)) {
+            continue;
+          }
+          seenLabels.add(normLabel);
+        }
 
         allSpecFields.add({
           'name': (fieldData is Map && fieldData['name'] != null)
