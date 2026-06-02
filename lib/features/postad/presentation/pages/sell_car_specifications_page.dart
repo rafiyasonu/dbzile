@@ -952,14 +952,14 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
           : [];
 
       Widget fieldWidget;
-      if (type == 'radio') {
+      if (type == 'radio' && values.isNotEmpty) {
         fieldWidget = _buildDynamicRadioField(
           label: meta.label,
           name: meta.key,
           values: values,
           isRequired: false,
         );
-      } else if (type == 'select') {
+      } else if (type == 'select' && values.isNotEmpty) {
         fieldWidget = _buildDynamicSelectField(
           label: meta.label,
           name: meta.key,
@@ -967,7 +967,7 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
           isRequired: false,
         );
       } else {
-        // 'text' or unknown → free-text input
+        // 'text', unknown type, or select/radio with no values → free-text input
         fieldWidget = _buildDynamicTextField(
           label: meta.label,
           name: meta.key,
