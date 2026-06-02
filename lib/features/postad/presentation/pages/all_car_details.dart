@@ -34,6 +34,32 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
   List<dynamic>? get carImages => widget.carImages;
   Map<String, dynamic> get fieldOptions => widget.fieldOptions;
 
+  // Store focus nodes in a map to have one per field
+  final Map<String, FocusNode> _focusNodes = {};
+
+  // Helper method to get or create a focus node for a field
+  FocusNode _getFocusNode(String fieldName) {
+    if (!_focusNodes.containsKey(fieldName)) {
+      _focusNodes[fieldName] = FocusNode();
+    }
+    return _focusNodes[fieldName]!;
+  }
+
+  // Unfocus all focus nodes
+  void _unfocusAll() {
+    for (var node in _focusNodes.values) {
+      node.unfocus();
+    }
+  }
+
+  @override
+  void dispose() {
+    for (var node in _focusNodes.values) {
+      node.dispose();
+    }
+    super.dispose();
+  }
+
   String _getValue(List<String> keywords, {required String defaultValue}) {
     for (var field in staticFields) {
       if (field is! Map) continue;
@@ -352,40 +378,47 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
                     ),
                     const Divider(color: Colors.black12),
                     Expanded(
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(20),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            if (includePrice) ...[
-                              _buildBottomSheetPriceField(setBottomSheetState),
-                              const SizedBox(height: 20),
-                            ],
-                            ...fields.map((field) {
-                              if (field is! Map) return const SizedBox.shrink();
-                              final String label =
-                                  field['label']?.toString() ?? '';
-                              final String name =
-                                  field['name']?.toString() ?? '';
-                              final String type =
-                                  field['type']?.toString() ?? 'text';
-                              final List<dynamic> values =
-                                  field['values'] is List
-                                  ? field['values']
-                                  : [];
+                      child: GestureDetector(
+                        onTap: () {
+                          FocusScope.of(context).unfocus();
+                          _unfocusAll();
+                        },
+                        behavior: HitTestBehavior.translucent,
+                        child: SingleChildScrollView(
+                          padding: const EdgeInsets.all(20),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              if (includePrice) ...[
+                                _buildBottomSheetPriceField(setBottomSheetState),
+                                const SizedBox(height: 20),
+                              ],
+                              ...fields.map((field) {
+                                if (field is! Map) return const SizedBox.shrink();
+                                final String label =
+                                    field['label']?.toString() ?? '';
+                                final String name =
+                                    field['name']?.toString() ?? '';
+                                final String type =
+                                    field['type']?.toString() ?? 'text';
+                                final List<dynamic> values =
+                                    field['values'] is List
+                                    ? field['values']
+                                    : [];
 
-                              return Padding(
-                                padding: const EdgeInsets.only(bottom: 20),
-                                child: _buildBottomSheetField(
-                                  label: label,
-                                  name: name,
-                                  type: type,
-                                  values: values,
-                                  setBottomSheetState: setBottomSheetState,
-                                ),
-                              );
-                            }).toList(),
-                          ],
+                                return Padding(
+                                  padding: const EdgeInsets.only(bottom: 20),
+                                  child: _buildBottomSheetField(
+                                    label: label,
+                                    name: name,
+                                    type: type,
+                                    values: values,
+                                    setBottomSheetState: setBottomSheetState,
+                                  ),
+                                );
+                              }).toList(),
+                            ],
+                          ),
                         ),
                       ),
                     ),
@@ -481,6 +514,7 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
                   border: Border.all(color: Colors.grey.shade200),
                 ),
                 child: TextFormField(
+                  focusNode: _getFocusNode('price'),
                   initialValue: priceVal,
                   keyboardType: TextInputType.number,
                   onChanged: (val) {
@@ -913,9 +947,11 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
         orElse: () => {},
       );
 
-      final String? selectVal = selectedOption.isNotEmpty
-          ? selectedOption['key']
+      final String? selectDisplayVal = selectedOption.isNotEmpty
+          ? selectedOption['display']
           : null;
+
+      final GlobalKey fieldKey = GlobalKey();
 
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -929,52 +965,95 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
             ),
           ),
           const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 15),
-            decoration: BoxDecoration(
-              color: const Color(0xFFFBFBFB),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: Colors.grey.shade200),
-            ),
-            child: DropdownButtonHideUnderline(
-              child: DropdownButtonFormField<String>(
-                isExpanded: true,
-                value: selectVal,
-                hint: Text(
-                  'Select $label',
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Colors.grey.shade400,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                  ),
+          GestureDetector(
+            onTap: () async {
+              _unfocusAll();
+              FocusScope.of(context).unfocus();
+              await Future.delayed(const Duration(milliseconds: 100));
+              final RenderBox? renderBox =
+                  fieldKey.currentContext?.findRenderObject() as RenderBox?;
+              if (renderBox == null) return;
+
+              final Offset offset = renderBox.localToGlobal(Offset.zero);
+              final double fieldBottom = offset.dy + renderBox.size.height;
+              final double fieldLeft = offset.dx;
+              final double fieldWidth = renderBox.size.width;
+
+              final String? selected = await showMenu<String>(
+                context: context,
+                color: Colors.white,
+                elevation: 4,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
                 ),
-                icon: Icon(
-                  Icons.keyboard_arrow_down,
-                  color: Colors.grey.shade600,
+                position: RelativeRect.fromLTRB(
+                  fieldLeft,
+                  fieldBottom,
+                  fieldLeft + fieldWidth,
+                  fieldBottom + 200,
+                ),
+                constraints: BoxConstraints(
+                  minWidth: fieldWidth,
+                  maxWidth: fieldWidth,
+                  maxHeight: 220,
                 ),
                 items: options.map((opt) {
-                  return DropdownMenuItem<String>(
+                  final isOptSelected = opt['key'] == currentValue;
+                  return PopupMenuItem<String>(
                     value: opt['key'],
+                    height: 48,
                     child: Text(
                       opt['display']!,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14,
-                        color: Color(0xFF2D2F3A),
+                        fontWeight: isOptSelected
+                            ? FontWeight.w700
+                            : FontWeight.w500,
+                        color: isOptSelected
+                            ? const Color(0xFF2D2F3A)
+                            : Colors.grey.shade700,
                       ),
                     ),
                   );
                 }).toList(),
-                onChanged: (val) {
-                  setBottomSheetState(() {
-                    selectedValues[name] = val ?? '';
-                  });
-                },
-                decoration: const InputDecoration(
-                  border: InputBorder.none,
-                  contentPadding: EdgeInsets.zero,
-                ),
+              );
+
+              if (selected != null) {
+                setBottomSheetState(() {
+                  selectedValues[name] = selected;
+                });
+              }
+              _unfocusAll();
+            },
+            child: Container(
+              key: fieldKey,
+              height: 50,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                border: Border.all(color: Colors.grey.shade300),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      selectDisplayVal ?? 'Select $label',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: selectDisplayVal != null
+                            ? const Color(0xFF2D2F3A)
+                            : Colors.grey,
+                      ),
+                    ),
+                  ),
+                  const Icon(
+                    Icons.keyboard_arrow_down_rounded,
+                    color: Colors.black87,
+                    size: 22,
+                  ),
+                ],
               ),
             ),
           ),
@@ -1001,6 +1080,7 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
             border: Border.all(color: Colors.grey.shade200),
           ),
           child: TextFormField(
+            focusNode: _getFocusNode(name),
             initialValue: currentValue,
             keyboardType:
                 (name.toLowerCase().contains('km') ||
