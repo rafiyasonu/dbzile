@@ -39,6 +39,32 @@ class PreviewListingPage extends StatelessWidget {
       if (matches) {
         final val = selectedValues[name];
         if (val != null && val.toString().trim().isNotEmpty) {
+          final valuesList = mapField['values'];
+          if (valuesList is List && valuesList.isNotEmpty) {
+            final matchedOption = valuesList.firstWhere((item) {
+              if (item is Map) {
+                final itemId =
+                    item['field_id']?.toString() ??
+                    item['key']?.toString() ??
+                    item['value']?.toString() ??
+                    item['id']?.toString() ??
+                    '';
+                return itemId == val.toString();
+              }
+              return item.toString() == val.toString();
+            }, orElse: () => null);
+
+            if (matchedOption != null) {
+              if (matchedOption is Map) {
+                return matchedOption['field_name']?.toString() ??
+                    matchedOption['name']?.toString() ??
+                    matchedOption['value']?.toString() ??
+                    val.toString();
+              } else {
+                return matchedOption.toString();
+              }
+            }
+          }
           return val.toString();
         }
       }
@@ -53,7 +79,41 @@ class PreviewListingPage extends StatelessWidget {
       if (matchesDirect &&
           entry.value != null &&
           entry.value.toString().trim().isNotEmpty) {
-        return entry.value.toString();
+        final val = entry.value;
+        for (var field in staticFields) {
+          if (field is! Map) continue;
+          final mapField = Map<String, dynamic>.from(field);
+          final String name = mapField['name']?.toString() ?? '';
+          if (name.toLowerCase() == entry.key.toLowerCase()) {
+            final valuesList = mapField['values'];
+            if (valuesList is List && valuesList.isNotEmpty) {
+              final matchedOption = valuesList.firstWhere((item) {
+                if (item is Map) {
+                  final itemId =
+                      item['field_id']?.toString() ??
+                      item['key']?.toString() ??
+                      item['value']?.toString() ??
+                      item['id']?.toString() ??
+                      '';
+                  return itemId == val.toString();
+                }
+                return item.toString() == val.toString();
+              }, orElse: () => null);
+
+              if (matchedOption != null) {
+                if (matchedOption is Map) {
+                  return matchedOption['field_name']?.toString() ??
+                      matchedOption['name']?.toString() ??
+                      matchedOption['value']?.toString() ??
+                      val.toString();
+                } else {
+                  return matchedOption.toString();
+                }
+              }
+            }
+          }
+        }
+        return val.toString();
       }
     }
 
@@ -312,27 +372,32 @@ class PreviewListingPage extends StatelessWidget {
           child: Icon(icon, size: 18, color: const Color(0xFFFF4B2B)),
         ),
         const SizedBox(width: 12),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              label,
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: Colors.grey.shade500,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: Colors.grey.shade500,
+                ),
               ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-                color: Color(0xFF1A1C2B),
+              const SizedBox(height: 2),
+              Text(
+                value,
+                maxLines: 3,
+                softWrap: true,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF1A1C2B),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );
@@ -340,17 +405,27 @@ class PreviewListingPage extends StatelessWidget {
 
   Widget _buildKeyFeaturesSection() {
     final List<Map<String, dynamic>> features = [];
+    final Set<String> seenFeatureLabels = {};
 
-    // Dynamically retrieve safety, interior and other checklist values
+    void addFeature(IconData icon, String label) {
+      final norm = label.trim().toLowerCase();
+      if (norm.isEmpty || norm == 'no' || norm == 'yes') return;
+      if (!seenFeatureLabels.contains(norm)) {
+        seenFeatureLabels.add(norm);
+        features.add({'icon': icon, 'label': label.trim()});
+      }
+    }
+
+    // 1. Check dynamic fields in staticFields
     for (var field in staticFields) {
       if (field is! Map) continue;
       final String label = field['label']?.toString() ?? '';
       final String name = field['name']?.toString() ?? '';
-      final val = selectedValues[name]?.toString() ?? '';
+      final String type = field['type']?.toString() ?? '';
 
       final lowercaseLabel = label.toLowerCase();
       final lowercaseName = name.toLowerCase();
-      final isFeature =
+      final isFeatureField =
           lowercaseLabel.contains('safety') ||
           lowercaseName.contains('safety') ||
           lowercaseLabel.contains('interior') ||
@@ -358,15 +433,94 @@ class PreviewListingPage extends StatelessWidget {
           lowercaseLabel.contains('feature') ||
           lowercaseName.contains('feature');
 
-      if (isFeature && val.trim().isNotEmpty && val.toLowerCase() != 'no') {
-        features.add({
-          'icon': lowercaseLabel.contains('safety')
-              ? Icons.security
-              : Icons.drive_eta,
-          'label': val,
-        });
+      if (isFeatureField) {
+        if (type == 'checkbox_group') {
+          final List<dynamic> valuesList = field['values'] is List
+              ? field['values'] as List<dynamic>
+              : [];
+          for (final opt in valuesList) {
+            String optKey = '';
+            String optDisplay = '';
+            if (opt is Map) {
+              optKey = opt['key']?.toString() ?? opt['field']?.toString() ?? '';
+              optDisplay =
+                  opt['name']?.toString() ?? opt['value']?.toString() ?? '';
+              optDisplay = optDisplay.replaceAll('&amp;', '&');
+            } else {
+              optKey = opt.toString();
+              optDisplay = opt.toString();
+            }
+
+            final isChecked =
+                selectedValues[optKey]?.toString().toLowerCase() == 'yes' ||
+                selectedValues[optKey] == true ||
+                selectedValues[optKey]?.toString() == '1';
+
+            if (isChecked && optDisplay.isNotEmpty) {
+              addFeature(
+                lowercaseLabel.contains('safety')
+                    ? Icons.security
+                    : Icons.drive_eta,
+                optDisplay,
+              );
+            }
+          }
+        } else {
+          final val = selectedValues[name]?.toString() ?? '';
+          if (val.trim().isNotEmpty && val.toLowerCase() != 'no') {
+            String displayVal = val;
+            if (val.toLowerCase() == 'yes') {
+              displayVal = label;
+            }
+            addFeature(
+              lowercaseLabel.contains('safety')
+                  ? Icons.security
+                  : Icons.drive_eta,
+              displayVal,
+            );
+          }
+        }
       }
     }
+
+    // 2. Check the specific feature keys from sell_car_features_page
+    final Map<String, String> extraFeatureKeys = {
+      'hdlmp_wshrs': 'Headlamp Washers',
+      'led_drls': 'LED DRLs',
+      'rear_spoiler': 'Rear Spoiler',
+      'alloy_wheels': 'Alloy Wheels',
+      'led_hdlmps': 'LED Headlamps',
+      'intgrtd_antnne': 'Integrated Antenna',
+      'led_taillights': 'LED Taillights',
+      'htd_wing_tailer': 'Heated Wing Mirror',
+      'dy_nght_rear_vw_mr': 'Day & Night Rear View Mirror',
+      'adjustbl_hdlmp': 'Adjustable Headlamps',
+      'sun_roof': 'Sun Roof',
+      'elec_multi_trip': 'Electronic Multi-Tripmeter',
+      'lthr_wrppd_strng': 'Leather Wrapped Steering Wheel',
+      'digital_clock': 'Digital Clock',
+      'tachometer': 'Tachometer',
+    };
+
+    extraFeatureKeys.forEach((key, label) {
+      String foundName = '';
+      if (selectedValues.containsKey('basic[$key]')) {
+        foundName = 'basic[$key]';
+      } else if (selectedValues.containsKey('advance[$key]')) {
+        foundName = 'advance[$key]';
+      } else if (selectedValues.containsKey(key)) {
+        foundName = key;
+      }
+      if (foundName.isEmpty) {
+        foundName = 'advance[$key]';
+      }
+
+      final val = selectedValues[foundName]?.toString() ?? '';
+      if (val.toLowerCase() == 'yes' || val == 'true' || val == '1') {
+        final isSafety = label.toLowerCase().contains('safety');
+        addFeature(isSafety ? Icons.security : Icons.drive_eta, label);
+      }
+    });
 
     if (features.isEmpty) {
       features.addAll([
@@ -485,15 +639,6 @@ class PreviewListingPage extends StatelessWidget {
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                     color: Color(0xFF1A1C2B),
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Posted today',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.grey.shade400,
                   ),
                 ),
               ],
