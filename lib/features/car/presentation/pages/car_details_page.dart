@@ -1,6 +1,8 @@
 import 'dart:math';
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'highlighted_features_page.dart';
 import 'book_test_drive_page.dart';
@@ -511,16 +513,10 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
                   const SizedBox(width: 10),
                   _buildCircleButton(
                     Icons.share_outlined,
-                    onTap: () async {
-                      if (_adsShareUrl != null && _adsShareUrl!.isNotEmpty) {
-                        try {
-                          await launchUrl(
-                            Uri.parse(_adsShareUrl!),
-                            mode: LaunchMode.externalApplication,
-                          );
-                        } catch (e) {
-                          debugPrint('Could not launch share URL: $e');
-                        }
+                    onTap: () {
+                      final shareUrl = _adsShareUrl ?? '';
+                      if (shareUrl.isNotEmpty) {
+                        Share.share(shareUrl);
                       } else {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(

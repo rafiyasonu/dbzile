@@ -500,6 +500,7 @@ class _CarListCardState extends State<CarListCard> {
   late bool _isFavorite;
   bool _isFavoriteLoading = false;
   final AuthUser _authUser = AuthUser();
+  String? _loggedInMemberId;
 
   String _extractPriceValue(String price) {
     final parts = price.split(' ');
@@ -517,9 +518,21 @@ class _CarListCardState extends State<CarListCard> {
   void initState() {
     super.initState();
     _isFavorite = widget.carData['is_favorite'] ?? false;
+    _loadLoggedInMemberId();
     print(
       "❤️ Car ${widget.carData['id']} - Initial favorite state: $_isFavorite",
     );
+  }
+
+  Future<void> _loadLoggedInMemberId() async {
+    if (_authUser.isLoggedIn) {
+      final memberData = await _authUser.getMemberData();
+      if (mounted) {
+        setState(() {
+          _loggedInMemberId = memberData?['member_id']?.toString();
+        });
+      }
+    }
   }
 
   @override
@@ -677,6 +690,11 @@ class _CarListCardState extends State<CarListCard> {
 
   @override
   Widget build(BuildContext context) {
+    final bool isOwner =
+        _loggedInMemberId != null &&
+        widget.carData['memberId'] != null &&
+        _loggedInMemberId == widget.carData['memberId'].toString();
+
     return GestureDetector(
       onTap: () {
         Navigator.push(
@@ -1005,74 +1023,81 @@ class _CarListCardState extends State<CarListCard> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 15),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const ContactSellerPage(),
+                  if (!isOwner) ...[
+                    const SizedBox(height: 15),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      const ContactSellerPage(),
+                                ),
+                              );
+                            },
+                            child: Container(
+                              height: 48,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(24),
+                                gradient: const LinearGradient(
+                                  colors: [
+                                    Color(0xFFFF3B3B),
+                                    Color(0xFFFF6B00),
+                                  ],
+                                  begin: Alignment.centerLeft,
+                                  end: Alignment.centerRight,
+                                ),
                               ),
-                            );
-                          },
-                          child: Container(
-                            height: 48,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(24),
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFFF3B3B), Color(0xFFFF6B00)],
-                                begin: Alignment.centerLeft,
-                                end: Alignment.centerRight,
-                              ),
-                            ),
-                            child: const Center(
-                              child: Text(
-                                'Contact Now',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w800,
+                              child: const Center(
+                                child: Text(
+                                  'Contact Now',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const BookTestDrivePage(),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      const BookTestDrivePage(),
+                                ),
+                              );
+                            },
+                            child: Container(
+                              height: 48,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(24),
+                                color: const Color(0xFFB3261E),
                               ),
-                            );
-                          },
-                          child: Container(
-                            height: 48,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(24),
-                              color: const Color(0xFFB3261E),
-                            ),
-                            child: const Center(
-                              child: Text(
-                                'Free Test Drive',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w800,
+                              child: const Center(
+                                child: Text(
+                                  'Free Test Drive',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
+                      ],
+                    ),
+                  ],
                 ],
               ),
             ),
