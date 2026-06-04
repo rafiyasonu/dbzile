@@ -1,7 +1,9 @@
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:flutter/material.dart';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dbzile/features/postad/presentation/pages/sell_car_specifications_page.dart';
@@ -12,11 +14,17 @@ class SellCarDetailsPage extends StatefulWidget {
     this.categoryKey,
     this.selectedBrandKey,
     this.selectedModelKey,
+    this.categoryId,
+    this.selectedBrandId,
+    this.selectedModelId,
   });
 
   final String? categoryKey;
   final String? selectedBrandKey;
   final String? selectedModelKey;
+  final String? categoryId;
+  final String? selectedBrandId;
+  final String? selectedModelId;
 
   @override
   State<SellCarDetailsPage> createState() => _SellCarDetailsPageState();
@@ -34,10 +42,37 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
   final Map<String, String> _errors = {};
   bool _isLoading = true;
 
+  // --- Location autocomplete state ---
+  final Map<String, TextEditingController> _locationControllers = {};
+  final Map<String, List<Map<String, dynamic>>> _locationSuggestions = {};
+  final Map<String, bool> _locationSearching = {};
+  final Map<String, bool> _locationSelected = {};
+  Timer? _locationDebounce;
+  List<dynamic> _allLocations = [];
+  bool _allLocationsFetched = false;
+
   @override
   void initState() {
     super.initState();
+    if (widget.categoryId != null) {
+      _selectedValues['category_id'] = widget.categoryId;
+    }
+    if (widget.selectedBrandId != null) {
+      _selectedValues['selected_brand_id'] = widget.selectedBrandId;
+    }
+    if (widget.selectedModelId != null) {
+      _selectedValues['selected_model_id'] = widget.selectedModelId;
+    }
     _fetchStaticFields();
+  }
+
+  @override
+  void dispose() {
+    _locationDebounce?.cancel();
+    for (final c in _locationControllers.values) {
+      c.dispose();
+    }
+    super.dispose();
   }
 
   Future<void> _fetchStaticFields() async {
@@ -81,6 +116,23 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
       );
       if (response != null && response['status'] == 1) {
         final data = response['data'];
+
+        // Extract database IDs for category, brand, and model from the filter object returned by the API
+        if (data != null && data is Map && data['filter'] is Map) {
+          final filter = data['filter'];
+          if (filter['level_1'] != null && filter['level_1']['id'] != null) {
+            _selectedValues['category_id'] = filter['level_1']['id'].toString();
+          }
+          if (filter['level_2'] != null && filter['level_2']['id'] != null) {
+            _selectedValues['selected_brand_id'] = filter['level_2']['id']
+                .toString();
+          }
+          if (filter['level_3'] != null && filter['level_3']['id'] != null) {
+            _selectedValues['selected_model_id'] = filter['level_3']['id']
+                .toString();
+          }
+        }
+
         final List<dynamic> steps = (data != null && data is Map)
             ? (data['static_field'] ?? [])
             : [];
@@ -526,21 +578,377 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
             );
           case 'text':
           default:
-            return Column(
-              children: [
-                _buildDynamicTextField(
-                  label: label,
-                  name: name,
-                  initialValue: _selectedValues[name]?.toString(),
-                  isRequired: isRequired,
-                  suffix: suffix,
-                  keyboardType: keyboardType,
-                ),
-                const SizedBox(height: 15),
-              ],
-            );
+            {
+              // Detect location / address / city fields → use autocomplete
+              final lowN = name.toLowerCase();
+              final lowL = label.toLowerCase();
+              final isLocationField =
+                  lowN.contains('location') ||
+                  lowL.contains('location') ||
+                  lowN.contains('address') ||
+                  lowL.contains('address') ||
+                  lowN.contains('city') ||
+                  lowL.contains('city');
+              if (isLocationField) {
+                return Column(
+                  children: [
+                    _buildLocationAutocompleteField(
+                      label: label,
+                      name: name,
+                      isRequired: isRequired,
+                    ),
+                    const SizedBox(height: 15),
+                  ],
+                );
+              }
+              return Column(
+                children: [
+                  _buildDynamicTextField(
+                    label: label,
+                    name: name,
+                    initialValue: _selectedValues[name]?.toString(),
+                    isRequired: isRequired,
+                    suffix: suffix,
+                    keyboardType: keyboardType,
+                  ),
+                  const SizedBox(height: 15),
+                ],
+              );
+            }
         }
       }).toList(),
+    );
+  }
+
+  // ───────────────────────────────────────────────
+  //  Location Autocomplete helpers
+  // ───────────────────────────────────────────────
+
+  /// Lazily fetch all locations from backend once and cache them.
+  Future<void> _ensureAllLocationsFetched() async {
+    if (_allLocationsFetched) return;
+    try {
+      final res = await AuthUser().callApi(
+        method: 'GET',
+        api: 'get_all_location',
+        requireAuth: false,
+      );
+      if (res != null && res['status'].toString() == '1') {
+        _allLocations = res['data'] ?? [];
+      }
+    } catch (_) {}
+    _allLocationsFetched = true;
+  }
+
+  /// Searches Nominatim (OpenStreetMap) for address suggestions.
+  Future<List<Map<String, dynamic>>> _searchNominatim(String query) async {
+    try {
+      final uri = Uri.parse(
+        'https://nominatim.openstreetmap.org/search'
+        '?q=${Uri.encodeComponent(query)}'
+        '&format=json&addressdetails=1&limit=6',
+      );
+      final response = await http
+          .get(uri, headers: {'User-Agent': 'dbzile-app/1.0'})
+          .timeout(const Duration(seconds: 8));
+      if (response.statusCode == 200) {
+        final List<dynamic> results = jsonDecode(response.body);
+        return results
+            .map<Map<String, dynamic>>(
+              (r) => {
+                'display_name': r['display_name']?.toString() ?? '',
+                'lat': r['lat']?.toString() ?? '',
+                'lon': r['lon']?.toString() ?? '',
+                'city':
+                    (r['address']?['city'] ??
+                            r['address']?['town'] ??
+                            r['address']?['village'] ??
+                            r['address']?['county'] ??
+                            r['address']?['state'] ??
+                            '')
+                        .toString(),
+                'state': (r['address']?['state'] ?? '').toString(),
+                'country': (r['address']?['country'] ?? '').toString(),
+              },
+            )
+            .where((r) => r['display_name']!.isNotEmpty)
+            .toList();
+      }
+    } catch (_) {}
+    return [];
+  }
+
+  /// Tries to match a city name against the app's location list to get state_key.
+  String _matchStateKey(String city, String state) {
+    if (_allLocations.isEmpty) return '';
+    final cityLow = city.toLowerCase();
+    final stateLow = state.toLowerCase();
+    // Exact city match first
+    for (final loc in _allLocations) {
+      final name = (loc['state_name'] ?? '').toString().toLowerCase();
+      if (name == cityLow || name == stateLow) {
+        return loc['state_key']?.toString() ?? '';
+      }
+    }
+    // Partial match
+    for (final loc in _allLocations) {
+      final name = (loc['state_name'] ?? '').toString().toLowerCase();
+      if (cityLow.isNotEmpty && name.contains(cityLow)) {
+        return loc['state_key']?.toString() ?? '';
+      }
+      if (stateLow.isNotEmpty && name.contains(stateLow)) {
+        return loc['state_key']?.toString() ?? '';
+      }
+    }
+    return '';
+  }
+
+  void _onLocationQueryChanged(String query, String name) {
+    _locationDebounce?.cancel();
+    if (query.length < 3) {
+      setState(() {
+        _locationSuggestions[name] = [];
+        _locationSearching[name] = false;
+      });
+      return;
+    }
+    setState(() {
+      _locationSearching[name] = true;
+      _locationSelected[name] = false;
+    });
+    _locationDebounce = Timer(const Duration(milliseconds: 500), () async {
+      await _ensureAllLocationsFetched();
+      final results = await _searchNominatim(query);
+      if (mounted) {
+        setState(() {
+          _locationSuggestions[name] = results;
+          _locationSearching[name] = false;
+        });
+      }
+    });
+  }
+
+  void _onLocationSelected(String name, Map<String, dynamic> suggestion) async {
+    final address = suggestion['display_name'] ?? '';
+    final lat = suggestion['lat'] ?? '';
+    final lon = suggestion['lon'] ?? '';
+    final city = suggestion['city'] ?? '';
+    final state = suggestion['state'] ?? '';
+
+    await _ensureAllLocationsFetched();
+    final stateKey = _matchStateKey(city, state);
+
+    setState(() {
+      _selectedValues[name] = address;
+      _selectedValues['address'] = address;
+      _selectedValues['latitude'] = lat;
+      _selectedValues['longitude'] = lon;
+      _selectedValues['lat'] = lat;
+      _selectedValues['lng'] = lon;
+      if (stateKey.isNotEmpty) {
+        _selectedValues['state_key'] = stateKey;
+      }
+      _locationControllers[name]?.text = address;
+      _locationSuggestions[name] = [];
+      _locationSelected[name] = true;
+      _errors.remove(name);
+    });
+
+    // Also persist to SharedPreferences (matches existing app pattern)
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('selected_city', city.isNotEmpty ? city : state);
+      await prefs.setString('selected_lat', lat);
+      await prefs.setString('selected_lng', lon);
+      if (stateKey.isNotEmpty) {
+        await prefs.setString('selected_state_key', stateKey);
+      }
+    } catch (_) {}
+  }
+
+  Widget _buildLocationAutocompleteField({
+    required String label,
+    required String name,
+    required bool isRequired,
+  }) {
+    _locationControllers.putIfAbsent(
+      name,
+      () =>
+          TextEditingController(text: _selectedValues[name]?.toString() ?? ''),
+    );
+    final controller = _locationControllers[name]!;
+    final suggestions = _locationSuggestions[name] ?? [];
+    final isSearching = _locationSearching[name] ?? false;
+    final isSelected = _locationSelected[name] ?? false;
+    final hasError = _errors.containsKey(name);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _buildLabel(isRequired ? '$label*' : label),
+        Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFFFBFBFB),
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: hasError
+                  ? Colors.orange
+                  : isSelected
+                  ? const Color(0xFF4CAF50)
+                  : Colors.grey.shade200,
+              width: hasError || isSelected ? 1.5 : 1.0,
+            ),
+          ),
+          child: Row(
+            children: [
+              const Padding(
+                padding: EdgeInsets.only(left: 12),
+                child: Icon(
+                  Icons.location_on_outlined,
+                  color: Color(0xFFFF4B2B),
+                  size: 18,
+                ),
+              ),
+              Expanded(
+                child: TextField(
+                  controller: controller,
+                  cursorColor: Colors.grey,
+                  cursorHeight: 18,
+                  textCapitalization: TextCapitalization.sentences,
+                  onChanged: (val) {
+                    _selectedValues[name] = val;
+                    _onLocationQueryChanged(val, name);
+                  },
+                  decoration: InputDecoration(
+                    hintText: 'Search $label',
+                    hintStyle: TextStyle(
+                      color: Colors.grey.shade400,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 12,
+                    ),
+                    border: InputBorder.none,
+                  ),
+                ),
+              ),
+              if (isSearching)
+                const Padding(
+                  padding: EdgeInsets.only(right: 12),
+                  child: SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        Color(0xFFFF4B2B),
+                      ),
+                    ),
+                  ),
+                )
+              else if (isSelected)
+                const Padding(
+                  padding: EdgeInsets.only(right: 12),
+                  child: Icon(
+                    Icons.check_circle,
+                    color: Color(0xFF4CAF50),
+                    size: 18,
+                  ),
+                )
+              else if (controller.text.isNotEmpty)
+                GestureDetector(
+                  onTap: () {
+                    controller.clear();
+                    setState(() {
+                      _selectedValues.remove(name);
+                      _locationSuggestions[name] = [];
+                      _locationSelected[name] = false;
+                    });
+                  },
+                  child: const Padding(
+                    padding: EdgeInsets.only(right: 10),
+                    child: Icon(Icons.close, color: Colors.grey, size: 18),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (hasError) ...[
+          const SizedBox(height: 5),
+          Text(
+            _errors[name]!,
+            style: const TextStyle(
+              color: Colors.orange,
+              fontSize: 12,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+        // Suggestions dropdown
+        if (suggestions.isNotEmpty)
+          Container(
+            margin: const EdgeInsets.only(top: 4),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: Colors.grey.shade200),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withAlpha(15),
+                  blurRadius: 8,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: suggestions.length,
+                separatorBuilder: (_, __) =>
+                    Divider(height: 1, color: Colors.grey.shade100),
+                itemBuilder: (context, index) {
+                  final suggestion = suggestions[index];
+                  final displayName = suggestion['display_name'] ?? '';
+                  return InkWell(
+                    onTap: () => _onLocationSelected(name, suggestion),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.location_on_outlined,
+                            size: 18,
+                            color: Color(0xFFFF4B2B),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              displayName,
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                                color: Color(0xFF2D2F3A),
+                              ),
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -1509,6 +1917,9 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                 selectedValues: _selectedValues,
                 carImages: _carImages,
                 fieldOptions: _fieldOptions,
+                categoryId: widget.categoryId,
+                selectedBrandId: widget.selectedBrandId,
+                selectedModelId: widget.selectedModelId,
               ),
             ),
           );

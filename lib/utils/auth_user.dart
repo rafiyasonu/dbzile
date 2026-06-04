@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'package:dio/dio.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -8,6 +9,7 @@ import '../core/session/session.dart';
 
 class AuthUser {
   final String baseURL = ApiConfig.baseUrl;
+  static String? _sessionCookie;
 
   bool get isLoggedIn {
     return userSession.authToken != null && userSession.authToken!.isNotEmpty;
@@ -30,8 +32,7 @@ class AuthUser {
     Map<String, dynamic> extraQuery = const {},
     bool requireAuth = true,
   }) async {
-    print("📡 API: $api");
-    print("🔐 AUTH REQUIRED: $requireAuth");
+    print("📡 API: $api | method: $method | auth: $requireAuth");
 
     api = api.startsWith("/") ? api.substring(1) : api;
 
@@ -39,42 +40,37 @@ class AuthUser {
     final currentLang = prefs.getString("app_language") ?? "en";
 
     Map<String, String> headers = {"Accept": "application/json"};
+    if (_sessionCookie != null) {
+      headers["Cookie"] = _sessionCookie!;
+    }
 
-    /// 🔥 LANGUAGE NOW DYNAMIC
     Map<String, String> queryParams = {
       "originatesoft_lang": currentLang,
       ...extraQuery.map((k, v) => MapEntry(k, v.toString())),
     };
 
-    /// 🔐 Attach JWT token only
+    // Attach JWT token if available
     if (requireAuth) {
       final token = userSession.authToken;
-
-      print("🧪 CURRENT TOKEN: $token");
-
-      if (token == null || token.isEmpty) {
-        throw Exception("❌ Auth token missing — user not logged in");
+      if (token != null && token.isNotEmpty) {
+        headers["Authorization"] = "Bearer $token";
+        print("🔐 Auth token attached");
+      } else {
+        print("⚠️ No auth token — using session cookie only");
       }
-
-      headers["Authorization"] = "Bearer $token";
-      print("🔐 FINAL AUTH HEADER: ${headers["Authorization"]}");
     }
 
     Uri url;
-
     if (method == "GET") {
-      url = Uri.parse(
-        baseURL + api,
-      ).replace(queryParameters: {...queryParams, ...data});
+      url = Uri.parse(baseURL + api)
+          .replace(queryParameters: {...queryParams, ...data});
     } else {
       url = Uri.parse(baseURL + api).replace(queryParameters: queryParams);
     }
 
-    try {
-      print("🌍 LANGUAGE SENT: $currentLang");
-      print("👤 QUERY PARAMS: $queryParams");
-      print("📤 URL: $url");
+    print("📤 URL: $url");
 
+    try {
       http.Response response;
 
       switch (method) {
@@ -89,7 +85,7 @@ class AuthUser {
               ...headers,
               "Content-Type": "application/x-www-form-urlencoded",
             },
-            body: data,
+            body: data.map((key, value) => MapEntry(key, value.toString())),
           );
           break;
 
@@ -98,42 +94,154 @@ class AuthUser {
           break;
 
         case "CUSTOM_POST":
-          response = await _sendMultipartRequest(url, headers, data);
+          response = await _sendDioFormData(url, headers, data);
           break;
 
         default:
-          throw Exception("❌ Unsupported HTTP method");
+          throw Exception("❌ Unsupported HTTP method: $method");
       }
 
       print("📥 Status: ${response.statusCode}");
       print("📥 Body: ${response.body}");
 
-      return jsonDecode(response.body);
+      final setCookie = response.headers['set-cookie'];
+      if (setCookie != null) {
+        _sessionCookie = setCookie;
+      }
+
+      if (response.body.trim().isEmpty) {
+        return {
+          "status": 0,
+          "message":
+              "Server returned empty response (Status: ${response.statusCode})",
+        };
+      }
+
+      try {
+        return jsonDecode(response.body);
+      } catch (e) {
+        print("❌ JSON DECODE ERROR: $e");
+        return {
+          "status": 0,
+          "message":
+              "Invalid response format (Status: ${response.statusCode})",
+        };
+      }
     } catch (e) {
       print("❌ API ERROR: $e");
-      return {"status": 0, "message": "Unexpected error occurred"};
+      return {"status": 0, "message": "Unexpected error: $e"};
     }
   }
 
-  Future<http.Response> _sendMultipartRequest(
+  /// Sends multipart/form-data using Dio's FormData.
+  ///
+  /// Uses [FormData.fields.addAll(List<MapEntry<String,String>>)] so that
+  /// repeated keys (e.g. selected_category[]) work exactly like Postman's
+  /// "Add entry" — they land in PHP's \$_POST, not \$_FILES.
+  ///
+  /// Example from senior:
+  ///   formData.fields.addAll([
+  ///     MapEntry("selected_category[]", "1"),
+  ///     MapEntry("selected_category[]", "2"),
+  ///   ]);
+  Future<http.Response> _sendDioFormData(
     Uri url,
     Map<String, String> headers,
     Map<String, dynamic> data,
   ) async {
-    var request = http.MultipartRequest("POST", url);
-    request.headers.addAll(headers);
+    // Build the fields list — same pattern as senior's sample
+    final List<MapEntry<String, String>> fields = [];
+    final List<MapEntry<String, MultipartFile>> files = [];
 
-    for (var entry in data.entries) {
-      if (entry.value is File) {
-        request.files.add(
-          await http.MultipartFile.fromPath(entry.key, entry.value.path),
+    for (final entry in data.entries) {
+      final key = entry.key;
+      final value = entry.value;
+
+      if (value is File) {
+        // Single file upload
+        files.add(
+          MapEntry(
+            key,
+            await MultipartFile.fromFile(
+              value.path,
+              filename: value.path.split('/').last,
+            ),
+          ),
         );
+      } else if (value is List) {
+        for (final item in value) {
+          if (item is File) {
+            // File inside a list (e.g. projectfile[])
+            files.add(
+              MapEntry(
+                key,
+                await MultipartFile.fromFile(
+                  item.path,
+                  filename: item.path.split('/').last,
+                ),
+              ),
+            );
+          } else {
+            // Repeated text field (e.g. selected_category[])
+            // Uses MapEntry so duplicate keys are preserved — goes to $_POST
+            fields.add(MapEntry(key, item.toString()));
+          }
+        }
       } else {
-        request.fields[entry.key] = entry.value.toString();
+        // Normal scalar text field
+        fields.add(MapEntry(key, value.toString()));
       }
     }
 
-    final streamedResponse = await request.send();
-    return await http.Response.fromStream(streamedResponse);
+    // Build FormData exactly like senior's sample
+    final FormData formData = FormData();
+    formData.fields.addAll(fields);
+    formData.files.addAll(files);
+
+    print("===== DIO FORM FIELDS =====");
+    for (final f in formData.fields) {
+      print("  ${f.key} => ${f.value}");
+    }
+    print("===== DIO FILE PARTS =====");
+    for (final f in formData.files) {
+      print("  ${f.key} => ${f.value.filename} (${f.value.length} bytes)");
+    }
+
+    // Build Dio options — pass headers (Authorization + Cookie)
+    final dio = Dio(
+      BaseOptions(
+        receiveDataWhenStatusError: true,
+        validateStatus: (_) => true, // don't throw on 4xx/5xx
+        headers: headers,
+      ),
+    );
+
+    final dioResponse = await dio.postUri(
+      url,
+      data: formData,
+    );
+
+    print("===== DIO STATUS = ${dioResponse.statusCode} =====");
+    print("===== DIO BODY = ${dioResponse.data} =====");
+
+    // Convert Dio response → http.Response so the rest of callApi works
+    final String bodyStr = dioResponse.data is String
+        ? dioResponse.data as String
+        : jsonEncode(dioResponse.data);
+
+    // Capture set-cookie from Dio response headers
+    final Map<String, String> responseHeaders = {};
+    dioResponse.headers.forEach((name, values) {
+      responseHeaders[name] = values.join(',');
+    });
+    if (responseHeaders.containsKey('set-cookie')) {
+      _sessionCookie = responseHeaders['set-cookie'];
+    }
+
+    return http.Response(
+      bodyStr,
+      dioResponse.statusCode ?? 500,
+      headers: responseHeaders,
+    );
   }
 }

@@ -9,6 +9,9 @@ class AllCarDetailsPage extends StatefulWidget {
   final Map<String, dynamic> selectedValues;
   final List<dynamic>? carImages;
   final Map<String, dynamic> fieldOptions;
+  final String? categoryId;
+  final String? selectedBrandId;
+  final String? selectedModelId;
 
   const AllCarDetailsPage({
     super.key,
@@ -19,6 +22,9 @@ class AllCarDetailsPage extends StatefulWidget {
     required this.selectedValues,
     this.carImages,
     this.fieldOptions = const {},
+    this.categoryId,
+    this.selectedBrandId,
+    this.selectedModelId,
   });
 
   @override
@@ -390,11 +396,14 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               if (includePrice) ...[
-                                _buildBottomSheetPriceField(setBottomSheetState),
+                                _buildBottomSheetPriceField(
+                                  setBottomSheetState,
+                                ),
                                 const SizedBox(height: 20),
                               ],
                               ...fields.map((field) {
-                                if (field is! Map) return const SizedBox.shrink();
+                                if (field is! Map)
+                                  return const SizedBox.shrink();
                                 final String label =
                                     field['label']?.toString() ?? '';
                                 final String name =
@@ -2344,6 +2353,9 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
                 staticFields: staticFields,
                 selectedValues: selectedValues,
                 carImages: carImages,
+                categoryId: widget.categoryId,
+                selectedBrandId: widget.selectedBrandId,
+                selectedModelId: widget.selectedModelId,
               ),
             ),
           );

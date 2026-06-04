@@ -4,6 +4,7 @@ import 'package:dbzile/features/profile/presentation/pages/plans_page.dart';
 import 'dart:convert';
 import 'package:dbzile/features/postad/presentation/pages/ad_success_page.dart';
 import 'package:dbzile/utils/auth_user.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class PreviewListingPage extends StatelessWidget {
   final String? categoryKey;
@@ -12,6 +13,9 @@ class PreviewListingPage extends StatelessWidget {
   final List<dynamic> staticFields;
   final Map<String, dynamic> selectedValues;
   final List<dynamic>? carImages;
+  final String? categoryId;
+  final String? selectedBrandId;
+  final String? selectedModelId;
 
   const PreviewListingPage({
     super.key,
@@ -21,6 +25,9 @@ class PreviewListingPage extends StatelessWidget {
     required this.staticFields,
     required this.selectedValues,
     this.carImages,
+    this.categoryId,
+    this.selectedBrandId,
+    this.selectedModelId,
   });
 
   String _getValue(List<String> keywords, {required String defaultValue}) {
@@ -681,20 +688,154 @@ class PreviewListingPage extends StatelessWidget {
               );
 
               try {
+                final prefs = await SharedPreferences.getInstance();
+                final memberDataStr = prefs.getString('member_data');
+                String memberId = '1';
+                String stateKey = prefs.getString('selected_state_key') ?? '';
+                if (memberDataStr != null) {
+                  try {
+                    final memberData = jsonDecode(memberDataStr);
+                    memberId = memberData['member_id']?.toString() ?? '1';
+                    if (stateKey.isEmpty) {
+                      stateKey = memberData['state_key']?.toString() ?? '';
+                    }
+                  } catch (_) {}
+                }
+                if (stateKey.isEmpty) {
+                  stateKey = 'dubai';
+                }
+
+                final String savedCity = prefs.getString('selected_city') ?? '';
+                final String savedLat = prefs.getString('selected_lat') ?? '';
+                final String savedLng = prefs.getString('selected_lng') ?? '';
+
+                String _getCategoryId(String? key) {
+                  switch (key) {
+                    case 'used-car':
+                      return '11';
+                    case 'new-car':
+                      return '10';
+                    case 'car-accessories':
+                      return '12';
+                    case 'rent-a-car':
+                      return '13';
+                    case 'heavy-vehicles':
+                      return '14';
+                    default:
+                      return '11';
+                  }
+                }
+
+                // ── Build FormData fields (Dio handles List → repeated MapEntry) ─
+                // Dio's FormData.fields.addAll(List<MapEntry>) sends:
+                //   MapEntry("selected_category[]", "17")
+                //   MapEntry("selected_category[]", "547")
+                //   MapEntry("selected_category[]", "1187")
+                // which PHP reads as $_POST['selected_category'] = ['17','547','1187']
+                final Map<String, dynamic> requestData = {
+                  'selected_category[]': [
+                    selectedValues['category_id'] ??
+                        categoryId ??
+                        _getCategoryId(categoryKey),
+                    selectedValues['selected_brand_id'] ??
+                        selectedBrandId ??
+                        selectedBrandKey ??
+                        '',
+                    selectedValues['selected_model_id'] ??
+                        selectedModelId ??
+                        selectedModelKey ??
+                        '',
+                  ],
+                };
+
+                // ── Map all selectedValues → requestData ─────────────────────
+                selectedValues.forEach((key, value) {
+                  if (value == null) return;
+                  // Skip internal tracking keys (handled above or separately)
+                  if (key == 'address') return;
+                  if (key == 'latitude') return;
+                  if (key == 'longitude') return;
+                  if (key == 'category_id') return;
+                  if (key == 'selected_brand_id') return;
+                  if (key == 'selected_model_id') return;
+                  if (key == 'state_key') return;
+                  // Skip location keys — resolved explicitly below
+                  if (key == 'locality') return;
+                  if (key == 'city') return;
+                  if (key == 'lat') return;
+                  if (key == 'lng') return;
+                  if (key == 'location_addr') return;
+
+                  final String valStr = value.toString();
+                  if (valStr.isEmpty) return;
+
+                  // Server reads post('currency'), not post('price_currency')
+                  if (key == 'price_currency') {
+                    requestData['currency'] = valStr;
+                    return;
+                  }
+
+                  requestData[key] = valStr;
+                });
+
+                // ── Currency (always send — PHP requires it) ──────────────────
+                if (!requestData.containsKey('currency')) {
+                  requestData['currency'] = '';
+                }
+
+                // ── Resolve location fields ───────────────────────────────────
+                final String rawLocality =
+                    selectedValues['locality']?.toString() ??
+                    selectedValues['city']?.toString() ??
+                    savedCity;
+                // city name only: 'Kolkata' from 'Kolkata, West Bengal, India'
+                final String locality = rawLocality.contains(',')
+                    ? rawLocality.split(',').first.trim()
+                    : rawLocality;
+                final String latitude =
+                    selectedValues['lat']?.toString() ??
+                    selectedValues['latitude']?.toString() ??
+                    savedLat;
+                final String longitude =
+                    selectedValues['lng']?.toString() ??
+                    selectedValues['longitude']?.toString() ??
+                    savedLng;
+                final String locAddr =
+                    selectedValues['location_addr']?.toString() ??
+                    selectedValues['address']?.toString() ??
+                    rawLocality;
+
+                if (locality.isNotEmpty) requestData['locality'] = locality;
+                if (latitude.isNotEmpty) requestData['lat'] = latitude;
+                if (longitude.isNotEmpty) requestData['lng'] = longitude;
+                if (locAddr.isNotEmpty) requestData['location_addr'] = locAddr;
+
+                // ── Attach image files ────────────────────────────────────────
+                bool hasFiles = false;
+                if (carImages != null && carImages!.isNotEmpty) {
+                  final List<File> files = carImages!
+                      .whereType<File>()
+                      .toList();
+                  if (files.isNotEmpty) {
+                    requestData['projectfile[]'] = files;
+                    hasFiles = true;
+                  }
+                }
+
+                // ── Single concise log (auth_user.dart prints full payload) ──
+                print(
+                  '▶ POST check_post_ads | member=$memberId | state=$stateKey | files=$hasFiles | fields=${requestData.length}',
+                );
+
                 final response = await AuthUser().callApi(
-                  method: 'POST',
+                  method: 'CUSTOM_POST',
                   api: 'check_post_ads',
                   extraQuery: {
-                    'originatesoft_location': 'dubai',
-                    'member_id': '1',
+                    'originatesoft_location': stateKey,
+                    'member_id': memberId,
                   },
-                  data: {
-                    'categoryKey': categoryKey ?? '',
-                    'selectedBrandKey': selectedBrandKey ?? '',
-                    'selectedModelKey': selectedModelKey ?? '',
-                    'selectedValues': jsonEncode(selectedValues),
-                  },
-                  requireAuth: false,
+                  data: requestData,
+                  requireAuth: true,
                 );
 
                 if (!context.mounted) return;

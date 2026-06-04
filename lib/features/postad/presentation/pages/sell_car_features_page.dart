@@ -9,6 +9,9 @@ class SellCarFeaturesPage extends StatefulWidget {
   final Map<String, dynamic> selectedValues;
   final List<dynamic>? carImages;
   final Map<String, dynamic> fieldOptions;
+  final String? categoryId;
+  final String? selectedBrandId;
+  final String? selectedModelId;
 
   const SellCarFeaturesPage({
     super.key,
@@ -19,6 +22,9 @@ class SellCarFeaturesPage extends StatefulWidget {
     required this.selectedValues,
     this.carImages,
     this.fieldOptions = const {},
+    this.categoryId,
+    this.selectedBrandId,
+    this.selectedModelId,
   });
 
   @override
@@ -1335,6 +1341,9 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
                 selectedValues: widget.selectedValues,
                 carImages: widget.carImages,
                 fieldOptions: widget.fieldOptions,
+                categoryId: widget.categoryId,
+                selectedBrandId: widget.selectedBrandId,
+                selectedModelId: widget.selectedModelId,
               ),
             ),
           );

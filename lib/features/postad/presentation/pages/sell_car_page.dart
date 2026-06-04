@@ -126,6 +126,7 @@ class _SellCarPageState extends State<SellCarPage> {
                 'key': e['category_subchild_key'].toString(),
                 'name': e['category_subchild_name'].toString(),
                 'icon': e['category_subchild_icon']?.toString() ?? '',
+                if (e['category_id'] != null) 'category_id': e['category_id'].toString(),
               };
             }).toList();
           });
@@ -320,8 +321,11 @@ class _SellCarPageState extends State<SellCarPage> {
                                 setState(() {
                                   _selectedBrandName = brand['name'];
                                   _selectedBrandKey = brand['key'];
+                                  _selectedBrandId = brand['id'];
+                                  _selectedCategoryId = brand['category_id'];
                                   _selectedModelName = null;
                                   _selectedModelKey = null;
+                                  _selectedModelId = null;
                                   _showModelList = false;
                                   _models = [];
                                 });
@@ -342,6 +346,10 @@ class _SellCarPageState extends State<SellCarPage> {
       },
     );
   }
+
+  String? _selectedBrandId;
+  String? _selectedModelId;
+  String? _selectedCategoryId;
 
   // Method to handle continue button press
   void _handleContinue() {
@@ -380,6 +388,15 @@ class _SellCarPageState extends State<SellCarPage> {
         return;
       }
 
+      final selectedBrand = _brands.firstWhere(
+        (b) => b['key'] == _selectedBrandKey,
+        orElse: () => {},
+      );
+      final selectedModel = _models.firstWhere(
+        (m) => m['key'] == _selectedModelKey,
+        orElse: () => {},
+      );
+
       // Proceed to next page with brand/model data
       Navigator.push(
         context,
@@ -388,6 +405,9 @@ class _SellCarPageState extends State<SellCarPage> {
             categoryKey: widget.categoryKey,
             selectedBrandKey: _selectedBrandKey,
             selectedModelKey: _selectedModelKey,
+            categoryId: _selectedCategoryId ?? selectedBrand['category_id'],
+            selectedBrandId: _selectedBrandId ?? selectedBrand['id'],
+            selectedModelId: _selectedModelId ?? selectedModel['id'],
           ),
         ),
       );
@@ -826,8 +846,11 @@ class _SellCarPageState extends State<SellCarPage> {
                     setState(() {
                       _selectedBrandName = brand['name'];
                       _selectedBrandKey = brand['key'];
+                      _selectedBrandId = brand['id'];
+                      _selectedCategoryId = brand['category_id'];
                       _selectedModelName = null;
                       _selectedModelKey = null;
+                      _selectedModelId = null;
                       _showModelList = false;
                       _models = [];
                     });
@@ -930,6 +953,7 @@ class _SellCarPageState extends State<SellCarPage> {
                   onTap: () => setState(() {
                     _selectedModelName = model['name'];
                     _selectedModelKey = model['key'];
+                    _selectedModelId = model['id'];
                   }),
                   child: Container(
                     width: (MediaQuery.of(context).size.width - 50) / 3,
