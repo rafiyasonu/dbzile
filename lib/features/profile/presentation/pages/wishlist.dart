@@ -246,7 +246,7 @@ class _WishlistPageState extends State<WishlistPage> {
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => const CarDetailsPage()),
+          MaterialPageRoute(builder: (context) => CarDetailsPage(adId: item['project_id'].toString())),
         );
       },
       child: Container(

@@ -1,3 +1,4 @@
+import 'package:dbzile/utils/auth_user.dart';
 import 'package:flutter/material.dart';
 import 'highlighted_features_page.dart';
 import 'book_test_drive_page.dart';
@@ -6,7 +7,8 @@ import 'contact_seller_page.dart';
 import '../../../profile/presentation/pages/wishlist.dart';
 
 class CarDetailsPage extends StatefulWidget {
-  const CarDetailsPage({super.key});
+  final String adId;
+  const CarDetailsPage({super.key, this.adId = '616'});
 
   @override
   State<CarDetailsPage> createState() => _CarDetailsPageState();
@@ -15,9 +17,98 @@ class CarDetailsPage extends StatefulWidget {
 class _CarDetailsPageState extends State<CarDetailsPage> {
   bool _isFeaturesSelected = true;
   bool _isDescriptionExpanded = false;
+  bool _isLoading = true;
+  String? _errorMessage;
+  Map<String, dynamic>? _projectData;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchAdDetails();
+  }
+
+  Future<void> _fetchAdDetails() async {
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      final authUser = AuthUser();
+      final memberData = await authUser.getMemberData();
+      final memberId = memberData?['member_id']?.toString() ?? '1';
+
+      final response = await authUser.callApi(
+        method: 'GET',
+        api: 'get_ads_details/',
+        data: {'ads_id': widget.adId, 'member_id': memberId},
+        requireAuth: false,
+      );
+
+      if (response != null && response['status'] == 1) {
+        setState(() {
+          _projectData = response['data']?['projectData'];
+          _isLoading = false;
+        });
+      } else {
+        setState(() {
+          _errorMessage = response?['message'] ?? 'Failed to load details';
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _errorMessage = 'Error: $e';
+        _isLoading = false;
+      });
+    }
+  }
+
+  String _formatPrice(double price) {
+    if (price == 0) return '0';
+    final String priceStr = price.toStringAsFixed(0);
+    final RegExp reg = RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))');
+    return priceStr.replaceAllMapped(reg, (Match match) => '${match[1]},');
+  }
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator(color: Colors.orange)),
+      );
+    }
+
+    if (_errorMessage != null) {
+      return Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Icon(Icons.error_outline, size: 64, color: Colors.grey),
+              const SizedBox(height: 16),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Text(
+                  _errorMessage!,
+                  style: const TextStyle(fontSize: 16, color: Colors.grey),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: _fetchAdDetails,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFFFF3B3B),
+                ),
+                child: const Text('Retry'),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FB),
       body: SingleChildScrollView(
@@ -370,52 +461,163 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
   }
 
   Widget _buildCarInfo() {
+    final project = _projectData?['project'] ?? {};
+    final fields = _projectData?['project_fields_data'] ?? {};
+    final category = _projectData?['project_category'] ?? {};
+
+    final title = project['project_title'] ?? 'No Title';
+
+    final brand = category['category_subchild_name'] ?? '';
+    final model = category['category_sub_subchild_name'] ?? '';
+    String subtitle = "${brand} ${model}".trim();
+    if (subtitle.isEmpty) {
+      subtitle = category['category_name'] ?? '';
+    }
+
+    final kmsVal = fields['kilo_drvn'];
+    final kms = kmsVal != null ? "$kmsVal Kms" : 'N/A Kms';
+
+    String transmission =
+        fields['gearbox'] ?? fields['transmission_type'] ?? 'N/A';
+    if (transmission == '22') {
+      transmission = 'Automatic';
+    } else if (transmission == '21') {
+      transmission = 'Manual';
+    }
+
+    String fuel = fields['fuel_type'] ?? 'N/A';
+    if (fuel == '45') {
+      fuel = 'Petrol';
+    } else if (fuel == '46') {
+      fuel = 'Diesel';
+    }
+
+    final specsStr = "$kms  •  $transmission  •  $fuel";
+    final priceVal = project['price'] ?? '0.00';
+    final currency = (project['price_currency'] ?? '').toString().trim();
+    final displayCurrency = currency.isNotEmpty ? currency : 'AED';
+    double parsedPrice = double.tryParse(priceVal.toString()) ?? 0;
+    final bool hasPrice = parsedPrice > 0;
+    final String formattedPriceVal = _formatPrice(parsedPrice);
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            '2017 Tata Tiago 1.2 Revotron',
-            style: TextStyle(
+          Text(
+            title,
+            style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w900,
               color: Colors.black87,
             ),
           ),
           const SizedBox(height: 5),
-          const Text(
-            '1.2 Revotron XT Option',
-            style: TextStyle(
+          Text(
+            subtitle,
+            style: const TextStyle(
               fontSize: 14,
               color: Colors.black54,
               fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 15),
-          const Text(
-            '11,000 Kms  •  Manual  •  Petrol',
-            style: TextStyle(
+          Text(
+            specsStr,
+            style: const TextStyle(
               fontSize: 13,
               color: Colors.grey,
               fontWeight: FontWeight.w600,
             ),
           ),
           const SizedBox(height: 5),
-          const Text(
-            '₹3.55 Lakh',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.w900,
-              color: Colors.black87,
+          if (hasPrice)
+            Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(
+                    text: formattedPriceVal,
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                      color: Colors.black87,
+                    ),
+                  ),
+                  const TextSpan(text: ' '),
+                  TextSpan(
+                    text: displayCurrency,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.grey.shade600,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            const Text(
+              'Price on request',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w900,
+                color: Colors.black87,
+              ),
             ),
-          ),
         ],
       ),
     );
   }
 
   Widget _buildSellerSection() {
+    final owner = _projectData?['project_owner'] ?? {};
+    final String sellerName = owner['member_name'] ?? 'Seller';
+    final String registerDate = owner['member_register_date'] ?? '';
+
+    String memberSince = 'Member';
+    if (registerDate.isNotEmpty) {
+      try {
+        final dateTime = DateTime.parse(registerDate);
+        final months = [
+          'Jan',
+          'Feb',
+          'Mar',
+          'Apr',
+          'May',
+          'Jun',
+          'Jul',
+          'Aug',
+          'Sep',
+          'Oct',
+          'Nov',
+          'Dec',
+        ];
+        memberSince =
+            "Member since ${months[dateTime.month - 1]} ${dateTime.year}";
+      } catch (_) {
+        memberSince = "Member since $registerDate";
+      }
+    }
+
+    String? picUrl = owner['member_pic'];
+    if (picUrl != null) {
+      if (picUrl.contains('localhost')) {
+        picUrl = picUrl.replaceAll(
+          'https://localhost/car-classified-static',
+          'https://stranger-bristle-reference.ngrok-free.dev/car-classified-static',
+        );
+        picUrl = picUrl.replaceAll(
+          'http://localhost/car-classified-static',
+          'https://stranger-bristle-reference.ngrok-free.dev/car-classified-static',
+        );
+      }
+    }
+    final bool hasPic =
+        picUrl != null &&
+        picUrl.isNotEmpty &&
+        !picUrl.contains('default-member-logo.png');
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 15),
       padding: const EdgeInsets.all(15),
@@ -426,18 +628,20 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
       ),
       child: Row(
         children: [
-          const CircleAvatar(
+          CircleAvatar(
             radius: 22,
-            backgroundImage: AssetImage('assets/images/profile.png'),
+            backgroundImage: hasPic
+                ? NetworkImage(picUrl!) as ImageProvider
+                : const AssetImage('assets/images/profile.png'),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Posted By Asharam Pokhira',
-                  style: TextStyle(
+                Text(
+                  'Posted By $sellerName',
+                  style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: Colors.black38,
@@ -445,8 +649,8 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Member since Mar 2016',
-                  style: TextStyle(
+                  memberSince,
+                  style: const TextStyle(
                     fontSize: 14,
                     color: Color(0xFF2D2F3A),
                     fontWeight: FontWeight.w600,
@@ -461,6 +665,18 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
   }
 
   Widget _buildMapSection() {
+    final location = _projectData?['project_location'] ?? {};
+    final locality = location['location_locality'] ?? '';
+    final state = location['state_name'] ?? '';
+    final country = location['country_name'] ?? '';
+
+    final List<String> locParts = [];
+    if (locality.toString().isNotEmpty) locParts.add(locality.toString());
+    if (state.toString().isNotEmpty) locParts.add(state.toString());
+    if (country.toString().isNotEmpty) locParts.add(country.toString());
+
+    final fullLocation = locParts.join(', ');
+
     return Container(
       margin: const EdgeInsets.all(15),
       height: 140,
@@ -472,13 +688,46 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
           fit: BoxFit.cover,
         ),
       ),
-      child: Center(
-        child: Icon(Icons.location_on, color: Colors.red, size: 40),
+      child: Stack(
+        children: [
+          const Center(
+            child: Icon(Icons.location_on, color: Colors.red, size: 40),
+          ),
+          if (fullLocation.isNotEmpty)
+            Positioned(
+              bottom: 10,
+              left: 10,
+              right: 10,
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.9),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  fullLocation,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black87,
+                  ),
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }
 
   Widget _buildAdInfo() {
+    final project = _projectData?['project'] ?? {};
+    final adId = project['project_id'] ?? widget.adId;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
       child: Container(
@@ -493,7 +742,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'AD ID 1837779651',
+                'AD ID $adId',
                 style: TextStyle(
                   fontSize: 12,
                   color: Colors.grey.shade600,
@@ -541,18 +790,29 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
   }
 
   Widget _buildFeatureGrid() {
+    final fields = _projectData?['project_fields_data'] ?? {};
+
+    final engine = fields['displacement'] ?? '--';
+    final regYr = fields['reg_yr'] ?? '--';
+    final seats = fields['seating_capacity'] ?? '--';
+    final kms = fields['kilo_drvn'] != null
+        ? "${fields['kilo_drvn']} Km"
+        : '--';
+    final ins = fields['insurance'] ?? '--';
+    final color = fields['color'] ?? '--';
+
     return GridView.count(
       crossAxisCount: 2,
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       childAspectRatio: 2.6,
       children: [
-        _buildFeatureItem('Engine', '4969 Cc'),
-        _buildFeatureItem('Registration Year', 'Sep 2022'),
-        _buildFeatureItem('Seat Capacity', '5'),
-        _buildFeatureItem('Kms Driven', '212 Km'),
-        _buildFeatureItem('Insurance Validity', 'Aug 2026'),
-        _buildFeatureItem('Insurance Type', 'Comprehensive'),
+        _buildFeatureItem('Engine', engine.toString()),
+        _buildFeatureItem('Registration Year', regYr.toString()),
+        _buildFeatureItem('Seat Capacity', seats.toString()),
+        _buildFeatureItem('Kms Driven', kms.toString()),
+        _buildFeatureItem('Insurance', ins.toString()),
+        _buildFeatureItem('Color', color.toString()),
       ],
     );
   }
@@ -584,6 +844,10 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
   }
 
   Widget _buildDescription() {
+    final additional = _projectData?['project_additional'] ?? {};
+    final String description =
+        additional['project_description'] ?? 'No description provided.';
+
     return _buildSectionContainer(
       title: 'Description',
       child: Column(
@@ -591,7 +855,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
         children: [
           const SizedBox(height: 5),
           Text(
-            'Standard Safety : Lexus Safety System+ Comes Standard On Most Recent Models, Including Features Like Forward Collision Warning, Automatic Emergency Braking, Lane Departure Warning, And Adaptive Cruise Control. Standard Safety : Lexus Safety System+ Comes Standard On Most Recent Models, Including Features Like Forward Collision Warning, Automatic Emergency Braking, Lane Departure Warning, And Adaptive Cruise Control. Standard Safety : Lexus Safety System+ Comes Standard On Most Recent Models, Including Features Like Forward Collision Warning, Automatic Emergency Braking, Lane Departure Warning, And Adaptive Cruise Control.',
+            description,
             maxLines: _isDescriptionExpanded ? null : 3,
             overflow: _isDescriptionExpanded
                 ? TextOverflow.visible
@@ -603,16 +867,18 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
               fontWeight: FontWeight.w500,
             ),
           ),
-          const SizedBox(height: 15),
-          _buildOutlineButton(
-            _isDescriptionExpanded ? 'Read Less' : 'Read More',
-            textColor: Colors.red,
-            onTap: () {
-              setState(() {
-                _isDescriptionExpanded = !_isDescriptionExpanded;
-              });
-            },
-          ),
+          if (description.length > 100) ...[
+            const SizedBox(height: 15),
+            _buildOutlineButton(
+              _isDescriptionExpanded ? 'Read Less' : 'Read More',
+              textColor: Colors.red,
+              onTap: () {
+                setState(() {
+                  _isDescriptionExpanded = !_isDescriptionExpanded;
+                });
+              },
+            ),
+          ],
         ],
       ),
     );
@@ -666,41 +932,117 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
   }
 
   Widget _buildFeaturesContent() {
+    final fields = _projectData?['project_fields_data'] ?? {};
+
+    bool hasFeature(String key) {
+      final value = fields[key]?.toString().toLowerCase() ?? '';
+      return value == 'yes' || value == '1' || value == 'true';
+    }
+
+    final List<String> comfort = [];
+    if (hasFeature('hds_fre_tlgt')) comfort.add('Hands-Free Tailgate');
+    if (hasFeature('voice_command')) comfort.add('Voice Command');
+    if (hasFeature('keyls_entry')) comfort.add('Keyless Entry');
+    if (hasFeature('rear_ac_vnt')) comfort.add('Rear AC Vent');
+    if (hasFeature('pwr_strng')) comfort.add('Power Steering');
+    if (hasFeature('sun_roof')) comfort.add('Sun Roof');
+    if (hasFeature('auto_climt_cntrl')) comfort.add('Auto Climate Control');
+    if (hasFeature('cruise_con')) comfort.add('Cruise Control');
+
+    final List<String> interior = [];
+    if (hasFeature('elec_multi_trip'))
+      interior.add('Electronic Multi-Tripmeter');
+    if (hasFeature('tachometer')) interior.add('Tachometer');
+    if (hasFeature('digital_clock')) interior.add('Digital Clock');
+    if (hasFeature('lthr_wrppd_strng'))
+      interior.add('Leather Wrapped Steering');
+
+    final List<String> safety = [];
+    if (hasFeature('abs')) safety.add('Anti-lock Braking System (ABS)');
+    if (hasFeature('side_airbag')) safety.add('Side Airbags');
+    if (hasFeature('chld_sfty_lck')) safety.add('Child Safety Locks');
+    if (hasFeature('engine_imoblizr')) safety.add('Engine Immobilizer');
+    if (hasFeature('seat_belt_wrng')) safety.add('Seat Belt Warning');
+
+    final List<String> exterior = [];
+    if (hasFeature('alloy_wheels')) exterior.add('Alloy Wheels');
+    if (hasFeature('led_hdlmps')) exterior.add('LED Headlamps');
+    if (hasFeature('led_taillights')) exterior.add('LED Taillights');
+    if (hasFeature('rear_spoiler')) exterior.add('Rear Spoiler');
+
     return Column(
       children: [
-        _buildFeatureSubSection('COMFORT', [
-          'Hands-Free Tailgate',
-          'Voice Commands',
-          'KeyLess Entry',
-        ]),
-        const SizedBox(height: 20),
-        _buildFeatureSubSection('INTERIOR', [
-          'Electronic Multi-Tripmeter',
-          'Tachometer',
-        ]),
+        if (comfort.isNotEmpty) ...[
+          _buildFeatureSubSection('COMFORT & CONVENIENCE', comfort),
+          const SizedBox(height: 20),
+        ],
+        if (interior.isNotEmpty) ...[
+          _buildFeatureSubSection('INTERIOR', interior),
+          const SizedBox(height: 20),
+        ],
+        if (safety.isNotEmpty) ...[
+          _buildFeatureSubSection('SAFETY', safety),
+          const SizedBox(height: 20),
+        ],
+        if (exterior.isNotEmpty) ...[
+          _buildFeatureSubSection('EXTERIOR', exterior),
+        ],
+        if (comfort.isEmpty &&
+            interior.isEmpty &&
+            safety.isEmpty &&
+            exterior.isEmpty)
+          const Center(
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 20),
+              child: Text(
+                'No features specified',
+                style: TextStyle(color: Colors.grey),
+              ),
+            ),
+          ),
       ],
     );
   }
 
   Widget _buildSpecificationsContent() {
+    final fields = _projectData?['project_fields_data'] ?? {};
+    String val(String key) => (fields[key] ?? '--').toString();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _buildSpecSection('ENGINE & TRANSMISSION', [
-          {'Turbo Charger': 'Yes'},
-          {'Valve Configure': '--'},
+          {'Engine Displacement': val('displacement')},
+          {'Turbo Charger': val('turbo_charger')},
+          {'Super Charge': val('super_charge')},
+          {'No. of Cylinders': val('no_of_cynlinder')},
+          {'Valve Configuration': val('valve_configuration')},
         ]),
+        const SizedBox(height: 20),
         _buildSpecSection('FUEL & PERFORMANCE', [
-          {'Emission Nor': '--'},
-          {'Fuel Tank Capacity': '--'},
+          {
+            'Fuel Type': val('fuel_type') == '45'
+                ? 'Petrol'
+                : (val('fuel_type') == '46' ? 'Diesel' : val('fuel_type')),
+          },
+          {'Fuel Tank Capacity': val('fuel_tank_capacity')},
+          {'Emission Norm': val('emission_norm_compliance')},
+          {'Top Speed': val('top_speed')},
         ]),
+        const SizedBox(height: 20),
         _buildSpecSection('SUSPENSION, STEERING & BRAKES', [
-          {'Rear Brake Type': 'Executive/Director'},
-          {'Valve Configure': '--'},
+          {'Front Suspension': val('front_suspension')},
+          {'Rear Suspension': val('rear_suspension')},
+          {'Front Brake Type': val('front_brake_typ')},
+          {'Rear Brake Type': val('rear_brake_typ')},
         ]),
+        const SizedBox(height: 20),
         _buildSpecSection('DIMENSIONS & CAPACITY', [
-          {'Emission Nor': '--'},
-          {'Fuel Tank Capacity': '--'},
+          {'Length': val('length')},
+          {'Width': val('width')},
+          {'Height': val('height')},
+          {'Seating Capacity': val('seating_capacity')},
+          {'Ground Clearance': val('ground_clearance_unladen')},
         ]),
       ],
     );
@@ -712,7 +1054,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
       children: [
         Text(
           title,
-          style: TextStyle(
+          style: const TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w800,
             color: Colors.black87,
@@ -721,7 +1063,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
         ),
         const SizedBox(height: 0),
         GridView.builder(
-          padding: EdgeInsetsDirectional.fromSTEB(0, 10, 0, 0),
+          padding: const EdgeInsets.only(top: 10),
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(

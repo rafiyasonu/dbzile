@@ -683,7 +683,7 @@ class _CarListCardState extends State<CarListCard> {
           context,
           PageRouteBuilder(
             pageBuilder: (context, animation, secondaryAnimation) =>
-                const CarDetailsPage(),
+                CarDetailsPage(adId: widget.carData['id'].toString()),
             transitionsBuilder:
                 (context, animation, secondaryAnimation, child) {
                   const begin = Offset(1.0, 0.0);
