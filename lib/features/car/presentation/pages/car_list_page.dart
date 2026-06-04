@@ -1102,14 +1102,14 @@ class ReportBottomSheet extends StatefulWidget {
 
 class _ReportBottomSheetState extends State<ReportBottomSheet> {
   final List<String> _reportReasons = [
-    'Misleading Information',
-    'Fraud / Scam',
-    'Already Sold',
-    'Wrong Price',
-    'Duplicate Listing',
-    'Inappropriate Content',
-    'Spam',
-    'Other',
+    "Non Original Content",
+    "Inappropriate Content",
+    "Trademark Violation",
+    "Copyrights Violation",
+    "Fraud",
+    "Miscategorized",
+    "Repetitive Listing",
+    "Other",
   ];
 
   String? _selectedReason;

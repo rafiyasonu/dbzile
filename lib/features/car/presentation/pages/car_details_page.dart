@@ -1,10 +1,12 @@
+import 'dart:math';
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'highlighted_features_page.dart';
 import 'book_test_drive_page.dart';
 import 'gallery_page.dart';
 import 'contact_seller_page.dart';
-import '../../../profile/presentation/pages/wishlist.dart';
+import 'car_list_page.dart';
 
 class CarDetailsPage extends StatefulWidget {
   final String adId;
@@ -20,6 +22,10 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
   bool _isLoading = true;
   String? _errorMessage;
   Map<String, dynamic>? _projectData;
+  bool _isFavorite = false;
+  bool _isFavoriteLoading = false;
+  bool _isOwner = false;
+  final AuthUser _authUser = AuthUser();
 
   @override
   void initState() {
@@ -34,11 +40,10 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
     });
 
     try {
-      final authUser = AuthUser();
-      final memberData = await authUser.getMemberData();
+      final memberData = await _authUser.getMemberData();
       final memberId = memberData?['member_id']?.toString() ?? '1';
 
-      final response = await authUser.callApi(
+      final response = await _authUser.callApi(
         method: 'GET',
         api: 'get_ads_details/',
         data: {'ads_id': widget.adId, 'member_id': memberId},
@@ -48,6 +53,8 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
       if (response != null && response['status'] == 1) {
         setState(() {
           _projectData = response['data']?['projectData'];
+          _isFavorite = response['data']?['is_favorite'] ?? false;
+          _isOwner = response['data']?['is_owner'] ?? false;
           _isLoading = false;
         });
       } else {
@@ -62,6 +69,134 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
         _isLoading = false;
       });
     }
+  }
+
+  Future<void> _toggleFavorite() async {
+    if (_isFavoriteLoading) return;
+
+    if (!_authUser.isLoggedIn) {
+      _showLoginRequiredDialog();
+      return;
+    }
+
+    setState(() {
+      _isFavoriteLoading = true;
+    });
+
+    try {
+      final memberData = await _authUser.getMemberData();
+      final memberId = memberData?['member_id']?.toString() ?? '';
+
+      final requestData = {
+        "project_id": widget.adId,
+        "cmd": _isFavorite ? "remove" : "add",
+        "action_type": "favorite",
+      };
+
+      Map<String, dynamic> extraQuery = {};
+      if (memberId.isNotEmpty) {
+        extraQuery['member_id'] = memberId;
+      }
+
+      print(
+        "📤 Toggling favorite - Project ID: ${widget.adId}, CMD: ${requestData['cmd']}",
+      );
+
+      final response = await _authUser.callApi(
+        method: "POST",
+        api: "add_remove_fav_search/",
+        data: requestData,
+        extraQuery: extraQuery,
+        requireAuth: true,
+      );
+
+      if (response != null && response['status'] == 1) {
+        final newFavoriteState = !_isFavorite;
+
+        setState(() {
+          _isFavorite = newFavoriteState;
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              newFavoriteState
+                  ? 'Added to favorites'
+                  : 'Removed from favorites',
+            ),
+            duration: const Duration(seconds: 2),
+            backgroundColor: Colors.green,
+          ),
+        );
+      } else {
+        final errorMsg = response?['message'] ?? 'Failed to update favorite';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(errorMsg),
+            duration: const Duration(seconds: 2),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Network error: $e'),
+          duration: const Duration(seconds: 2),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isFavoriteLoading = false;
+        });
+      }
+    }
+  }
+
+  void _showLoginRequiredDialog() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Login Required'),
+          content: const Text('Please login to add cars to your favorites.'),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: const Text('Cancel'),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: const Text('Login'),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  void _showReportBottomSheet() {
+    final project = _projectData?['project'] ?? {};
+    final title = project['project_title'] ?? '';
+    final owner = _projectData?['project_owner'] ?? {};
+    final memberId = owner['member_id']?.toString() ?? '';
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (context) => ReportBottomSheet(
+        carId: widget.adId,
+        carTitle: title,
+        memberId: memberId,
+      ),
+    );
   }
 
   String _formatPrice(double price) {
@@ -153,97 +288,99 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
           ],
         ),
       ),
-      bottomNavigationBar: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 10,
-              offset: const Offset(0, -5),
-            ),
-          ],
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsetsGeometry.fromSTEB(0, 10, 0, 0),
-            child: Row(
-              children: [
-                // Contact Now Button
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const ContactSellerPage(),
-                        ),
-                      );
-                    },
-                    child: Container(
-                      height: 50,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(30),
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFFF3B3B), Color(0xFFFF6B00)],
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
-                        ),
-                      ),
-                      child: const Center(
-                        child: Text(
-                          'Contact Now',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
+      bottomNavigationBar: _isOwner
+          ? null
+          : Container(
+              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, -5),
+                  ),
+                ],
+              ),
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(0, 10, 0, 0),
+                  child: Row(
+                    children: [
+                      // Contact Now Button
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const ContactSellerPage(),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            height: 50,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(30),
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFFFF3B3B), Color(0xFFFF6B00)],
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                              ),
+                            ),
+                            child: const Center(
+                              child: Text(
+                                'Contact Now',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                // Free Test Drive Button
-                Expanded(
-                  child: GestureDetector(
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const BookTestDrivePage(),
-                        ),
-                      );
-                    },
-                    child: Container(
-                      height: 50,
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(30),
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF991C22), Color(0xFFFF2E39)],
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
-                        ),
-                      ),
-                      child: const Center(
-                        child: Text(
-                          'Free Test Drive',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w700,
+                      const SizedBox(width: 12),
+                      // Free Test Drive Button
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const BookTestDrivePage(),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            height: 50,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(30),
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFF991C22), Color(0xFFFF2E39)],
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                              ),
+                            ),
+                            child: const Center(
+                              child: Text(
+                                'Free Test Drive',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
-        ),
-      ),
     );
   }
 
@@ -291,16 +428,38 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
               ),
               Row(
                 children: [
-                  _buildCircleButton(
-                    Icons.favorite_border,
-                    onTap: () {
-                      Navigator.push(
-                        context,
-                        MaterialPageRoute(
-                          builder: (context) => const WishlistPage(),
-                        ),
-                      );
-                    },
+                  GestureDetector(
+                    onTap: _toggleFavorite,
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.1),
+                            blurRadius: 10,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
+                      ),
+                      child: _isFavoriteLoading
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.red,
+                              ),
+                            )
+                          : Icon(
+                              _isFavorite
+                                  ? Icons.favorite
+                                  : Icons.favorite_border,
+                              color: Colors.red,
+                              size: 20,
+                            ),
+                    ),
                   ),
                   const SizedBox(width: 10),
                   _buildCircleButton(Icons.share_outlined),
@@ -666,61 +825,161 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
 
   Widget _buildMapSection() {
     final location = _projectData?['project_location'] ?? {};
-    final locality = location['location_locality'] ?? '';
-    final state = location['state_name'] ?? '';
-    final country = location['country_name'] ?? '';
+    final locality = (location['location_locality'] ?? '').toString();
+    final latStr = (location['location_lat'] ?? '').toString();
+    final lonStr = (location['location_long'] ?? '').toString();
 
-    final List<String> locParts = [];
-    if (locality.toString().isNotEmpty) locParts.add(locality.toString());
-    if (state.toString().isNotEmpty) locParts.add(state.toString());
-    if (country.toString().isNotEmpty) locParts.add(country.toString());
+    final double? lat = double.tryParse(latStr);
+    final double? lon = double.tryParse(lonStr);
+    final bool hasCoordinates = lat != null && lon != null;
 
-    final fullLocation = locParts.join(', ');
+    return GestureDetector(
+      onTap: () async {
+        Uri? url;
+        if (hasCoordinates) {
+          url = Uri.parse(
+            'https://www.google.com/maps/search/?api=1&query=$lat,$lon',
+          );
+        } else if (locality.isNotEmpty) {
+          url = Uri.parse(
+            'https://www.google.com/maps/search/?api=1&query=${Uri.encodeComponent(locality)}',
+          );
+        }
 
-    return Container(
-      margin: const EdgeInsets.all(15),
-      height: 140,
-      width: double.infinity,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(15),
-        image: const DecorationImage(
-          image: AssetImage('assets/images/map.png'),
-          fit: BoxFit.cover,
+        if (url != null) {
+          try {
+            await launchUrl(url, mode: LaunchMode.externalApplication);
+          } catch (e) {
+            debugPrint('Could not launch map URL: $e');
+          }
+        }
+      },
+      child: Container(
+        margin: const EdgeInsets.all(15),
+        height: 140,
+        width: double.infinity,
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(15),
+          border: Border.all(color: Colors.grey.shade200),
         ),
-      ),
-      child: Stack(
-        children: [
-          const Center(
-            child: Icon(Icons.location_on, color: Colors.red, size: 40),
-          ),
-          if (fullLocation.isNotEmpty)
-            Positioned(
-              bottom: 10,
-              left: 10,
-              right: 10,
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.9),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  fullLocation,
-                  style: const TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.black87,
-                  ),
-                  textAlign: TextAlign.center,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(15),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: hasCoordinates
+                    ? LayoutBuilder(
+                        builder: (context, constraints) {
+                          final width = constraints.maxWidth;
+                          final height = constraints.maxHeight;
+
+                          const int zoom = 14;
+                          // Calculate tile fractions
+                          final double xFractional =
+                              (lon + 180.0) / 360.0 * 16384.0; // 16384 is 2^14
+                          final double latRad = lat * pi / 180.0;
+                          final double yFractional =
+                              (1.0 -
+                                  log(tan(latRad) + 1.0 / cos(latRad)) / pi) /
+                              2.0 *
+                              16384.0;
+
+                          final double centerX = xFractional * 256.0;
+                          final double centerY = yFractional * 256.0;
+
+                          final double minX = centerX - (width / 2.0);
+                          final double maxX = centerX + (width / 2.0);
+                          final double minY = centerY - (height / 2.0);
+                          final double maxY = centerY + (height / 2.0);
+
+                          final int minTileX = (minX / 256.0).floor();
+                          final int maxTileX = (maxX / 256.0).floor();
+                          final int minTileY = (minY / 256.0).floor();
+                          final int maxTileY = (maxY / 256.0).floor();
+
+                          final List<Widget> tileWidgets = [];
+
+                          for (int tx = minTileX; tx <= maxTileX; tx++) {
+                            for (int ty = minTileY; ty <= maxTileY; ty++) {
+                              final String subdomain = [
+                                'a',
+                                'b',
+                                'c',
+                                'd',
+                              ][(tx + ty).abs() % 4];
+                              final String tileUrl =
+                                  'https://$subdomain.basemaps.cartocdn.com/rastertiles/voyager/$zoom/$tx/$ty.png';
+
+                              final double tileLeft =
+                                  (tx * 256.0) - centerX + (width / 2.0);
+                              final double tileTop =
+                                  (ty * 256.0) - centerY + (height / 2.0);
+
+                              tileWidgets.add(
+                                Positioned(
+                                  left: tileLeft,
+                                  top: tileTop,
+                                  width: 256.0,
+                                  height: 256.0,
+                                  child: Image.network(
+                                    tileUrl,
+                                    fit: BoxFit.cover,
+                                    errorBuilder: (context, error, stackTrace) {
+                                      return Container(
+                                        color: const Color(0xFFF4F3F0),
+                                      );
+                                    },
+                                  ),
+                                ),
+                              );
+                            }
+                          }
+
+                          return Stack(children: tileWidgets);
+                        },
+                      )
+                    : Image.asset('assets/images/map.png', fit: BoxFit.cover),
               ),
-            ),
-        ],
+              const Center(
+                child: Icon(Icons.location_on, color: Colors.red, size: 40),
+              ),
+              if (locality.isNotEmpty)
+                Positioned(
+                  bottom: 10,
+                  left: 10,
+                  right: 10,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.9),
+                      borderRadius: BorderRadius.circular(8),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.1),
+                          blurRadius: 4,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: Text(
+                      locality,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ),
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -749,12 +1008,15 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              Text(
-                'REPORT THIS AD',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Colors.red.shade700,
-                  fontWeight: FontWeight.w900,
+              GestureDetector(
+                onTap: _showReportBottomSheet,
+                child: Text(
+                  'REPORT THIS AD',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Colors.red.shade700,
+                    fontWeight: FontWeight.w900,
+                  ),
                 ),
               ),
             ],
