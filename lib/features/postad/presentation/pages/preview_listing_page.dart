@@ -843,7 +843,7 @@ class PreviewListingPage extends StatelessWidget {
                 if (Navigator.canPop(context)) {
                   Navigator.pop(context); // Close loading dialog
                 }
-
+                print(response);
                 if (response != null &&
                     response is Map &&
                     (response['status'] == 1 ||

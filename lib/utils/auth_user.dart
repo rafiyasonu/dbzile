@@ -62,8 +62,9 @@ class AuthUser {
 
     Uri url;
     if (method == "GET") {
-      url = Uri.parse(baseURL + api)
-          .replace(queryParameters: {...queryParams, ...data});
+      url = Uri.parse(
+        baseURL + api,
+      ).replace(queryParameters: {...queryParams, ...data});
     } else {
       url = Uri.parse(baseURL + api).replace(queryParameters: queryParams);
     }
@@ -123,8 +124,7 @@ class AuthUser {
         print("❌ JSON DECODE ERROR: $e");
         return {
           "status": 0,
-          "message":
-              "Invalid response format (Status: ${response.statusCode})",
+          "message": "Invalid response format (Status: ${response.statusCode})",
         };
       }
     } catch (e) {
@@ -216,10 +216,7 @@ class AuthUser {
       ),
     );
 
-    final dioResponse = await dio.postUri(
-      url,
-      data: formData,
-    );
+    final dioResponse = await dio.postUri(url, data: formData);
 
     print("===== DIO STATUS = ${dioResponse.statusCode} =====");
     print("===== DIO BODY = ${dioResponse.data} =====");
