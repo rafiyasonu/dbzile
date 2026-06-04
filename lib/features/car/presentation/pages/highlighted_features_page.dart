@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
 class HighlightedFeaturesPage extends StatefulWidget {
-  const HighlightedFeaturesPage({super.key});
+  final Map<String, dynamic>? carDetails;
+  const HighlightedFeaturesPage({super.key, this.carDetails});
 
   @override
   State<HighlightedFeaturesPage> createState() =>
@@ -17,6 +18,138 @@ class _HighlightedFeaturesPageState extends State<HighlightedFeaturesPage> {
     'Suspension,\nSteering & Brakes',
     'Dimensions &\nCapacity',
   ];
+
+  String _getValueName(String key, {String defaultValue = '--'}) {
+    if (widget.carDetails == null) return defaultValue;
+    for (var group in widget.carDetails!.values) {
+      if (group is List) {
+        for (var item in group) {
+          if (item is Map && item['key'] == key) {
+            final valName = (item['value_name'] ?? '').toString().trim();
+            if (valName.isNotEmpty) return valName;
+            final val = (item['value'] ?? '').toString().trim();
+            if (val.isNotEmpty) return val;
+            break;
+          }
+        }
+      }
+    }
+    return defaultValue;
+  }
+
+  String _getLabel(String key, String fallbackLabel) {
+    if (widget.carDetails == null) return fallbackLabel;
+    for (var group in widget.carDetails!.values) {
+      if (group is List) {
+        for (var item in group) {
+          if (item is Map && item['key'] == key) {
+            final label = (item['label'] ?? '').toString().trim();
+            if (label.isNotEmpty) return label;
+            break;
+          }
+        }
+      }
+    }
+    return fallbackLabel;
+  }
+
+  List<List<Map<String, dynamic>>> get categoryData {
+    if (widget.carDetails == null || widget.carDetails!.isEmpty) {
+      return _categoryData; // fallback mock
+    }
+
+    // Engine & Transmission
+    final List<Map<String, String>> engineItems = [];
+    final engineGroup = widget.carDetails!['engine_transmission'];
+    if (engineGroup is List) {
+      for (var item in engineGroup) {
+        if (item is Map) {
+          final label = (item['label'] ?? '').toString().trim();
+          final valName = (item['value_name'] ?? '').toString().trim();
+          final val = (item['value'] ?? '').toString().trim();
+          final displayVal = valName.isNotEmpty
+              ? valName
+              : (val.isNotEmpty ? val : '--');
+          if (label.isNotEmpty) {
+            engineItems.add({label: displayVal});
+          }
+        }
+      }
+    }
+
+    // Fuel & Performance
+    final List<Map<String, String>> fuelItems = [];
+    final fuelKeys = [
+      'fuel_type',
+      'fuel_tank_capacity',
+      'emission_norm_compliance',
+      'top_speed',
+      'acceleration',
+      'max_torque',
+      'super_charge',
+    ];
+    for (var key in fuelKeys) {
+      final label = _getLabel(key, key.replaceAll('_', ' '));
+      final val = _getValueName(key);
+      if (val != '--' || label.isNotEmpty) {
+        fuelItems.add({label: val});
+      }
+    }
+
+    // Suspension, Steering & Brakes
+    final List<Map<String, String>> suspensionItems = [];
+    final suspensionGroup = widget.carDetails!['suspension_brakes'];
+    if (suspensionGroup is List) {
+      for (var item in suspensionGroup) {
+        if (item is Map) {
+          final label = (item['label'] ?? '').toString().trim();
+          final valName = (item['value_name'] ?? '').toString().trim();
+          final val = (item['value'] ?? '').toString().trim();
+          final displayVal = valName.isNotEmpty
+              ? valName
+              : (val.isNotEmpty ? val : '--');
+          if (label.isNotEmpty) {
+            suspensionItems.add({label: displayVal});
+          }
+        }
+      }
+    }
+
+    // Dimensions & Capacity
+    final List<Map<String, String>> dimensionItems = [];
+    final dimensionKeys = [
+      'length',
+      'width',
+      'height',
+      'seating_capacity',
+      'ground_clearance_unladen',
+      'no_of_doors',
+      'wheel_size_rear',
+      'wheel_size_front',
+    ];
+    for (var key in dimensionKeys) {
+      final label = _getLabel(key, key.replaceAll('_', ' '));
+      final val = _getValueName(key);
+      if (val != '--' || label.isNotEmpty) {
+        dimensionItems.add({label: val});
+      }
+    }
+
+    return [
+      [
+        {'title': 'ENGINE & TRANSMISSION', 'items': engineItems},
+      ],
+      [
+        {'title': 'FUEL & PERFORMANCE', 'items': fuelItems},
+      ],
+      [
+        {'title': 'SUSPENSION, STEERING & BRAKES', 'items': suspensionItems},
+      ],
+      [
+        {'title': 'DIMENSIONS & CAPACITY', 'items': dimensionItems},
+      ],
+    ];
+  }
 
   final List<List<Map<String, dynamic>>> _categoryData = [
     // Engine & Transmission
@@ -163,14 +296,9 @@ class _HighlightedFeaturesPageState extends State<HighlightedFeaturesPage> {
                   // Left sidebar
                   _buildSidebar(),
                   // Vertical divider
-                  Container(
-                    width: 1,
-                    color: const Color(0xFFEEEEEE),
-                  ),
+                  Container(width: 1, color: const Color(0xFFEEEEEE)),
                   // Right content
-                  Expanded(
-                    child: _buildContent(),
-                  ),
+                  Expanded(child: _buildContent()),
                 ],
               ),
             ),
@@ -226,7 +354,7 @@ class _HighlightedFeaturesPageState extends State<HighlightedFeaturesPage> {
   }
 
   Widget _buildContent() {
-    final sections = _categoryData[_selectedIndex];
+    final sections = categoryData[_selectedIndex];
     return SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 20),
       child: Column(

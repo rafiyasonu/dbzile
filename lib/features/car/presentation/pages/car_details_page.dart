@@ -22,6 +22,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
   bool _isLoading = true;
   String? _errorMessage;
   Map<String, dynamic>? _projectData;
+  Map<String, dynamic>? _carDetails;
   bool _isFavorite = false;
   bool _isFavoriteLoading = false;
   bool _isOwner = false;
@@ -53,6 +54,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
       if (response != null && response['status'] == 1) {
         setState(() {
           _projectData = response['data']?['projectData'];
+          _carDetails = response['data']?['car_details'];
           _isFavorite = response['data']?['is_favorite'] ?? false;
           _isOwner = response['data']?['is_owner'] ?? false;
           _isLoading = false;
@@ -204,6 +206,24 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
     final String priceStr = price.toStringAsFixed(0);
     final RegExp reg = RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))');
     return priceStr.replaceAllMapped(reg, (Match match) => '${match[1]},');
+  }
+
+  String _getAnyDetailValueName(String key, {String defaultValue = '--'}) {
+    if (_carDetails == null) return defaultValue;
+    for (var group in _carDetails!.values) {
+      if (group is List) {
+        for (var item in group) {
+          if (item is Map && item['key'] == key) {
+            final valName = (item['value_name'] ?? '').toString().trim();
+            if (valName.isNotEmpty) return valName;
+            final val = (item['value'] ?? '').toString().trim();
+            if (val.isNotEmpty) return val;
+            break;
+          }
+        }
+      }
+    }
+    return defaultValue;
   }
 
   @override
@@ -1040,7 +1060,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => const HighlightedFeaturesPage(),
+                  builder: (context) => HighlightedFeaturesPage(carDetails: _carDetails),
                 ),
               );
             },
@@ -1052,31 +1072,50 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
   }
 
   Widget _buildFeatureGrid() {
-    final fields = _projectData?['project_fields_data'] ?? {};
+    final engine = _getAnyDetailValueName('engine_type');
+    final regYr = _getAnyDetailValueName('reg_yr');
+    final seats = _getAnyDetailValueName('seating_capacity');
+    final kmsVal = _getAnyDetailValueName('kilo_drvn');
+    final kms = kmsVal != '--' ? "$kmsVal Km" : '--';
+    final ins = _getAnyDetailValueName('insurance');
+    final color = _getAnyDetailValueName('color');
 
-    final engine = fields['displacement'] ?? '--';
-    final regYr = fields['reg_yr'] ?? '--';
-    final seats = fields['seating_capacity'] ?? '--';
-    final kms = fields['kilo_drvn'] != null
-        ? "${fields['kilo_drvn']} Km"
-        : '--';
-    final ins = fields['insurance'] ?? '--';
-    final color = fields['color'] ?? '--';
+    final items = [
+      {'Engine': engine},
+      {'Registration Year': regYr},
+      {'Seat Capacity': seats},
+      {'Kms Driven': kms},
+      {'Insurance': ins},
+      {'Color': color},
+    ];
 
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      childAspectRatio: 2.6,
-      children: [
-        _buildFeatureItem('Engine', engine.toString()),
-        _buildFeatureItem('Registration Year', regYr.toString()),
-        _buildFeatureItem('Seat Capacity', seats.toString()),
-        _buildFeatureItem('Kms Driven', kms.toString()),
-        _buildFeatureItem('Insurance', ins.toString()),
-        _buildFeatureItem('Color', color.toString()),
-      ],
-    );
+    List<Widget> rows = [];
+    for (int i = 0; i < items.length; i += 2) {
+      final item1 = items[i];
+      final item2 = (i + 1 < items.length) ? items[i + 1] : null;
+
+      rows.add(
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _buildFeatureItem(item1.keys.first, item1.values.first),
+              ),
+              const SizedBox(width: 15),
+              Expanded(
+                child: item2 != null
+                    ? _buildFeatureItem(item2.keys.first, item2.values.first)
+                    : const SizedBox(),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Column(children: rows);
   }
 
   Widget _buildFeatureItem(String label, String value) {
@@ -1182,7 +1221,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => const HighlightedFeaturesPage(),
+                  builder: (context) => HighlightedFeaturesPage(carDetails: _carDetails),
                 ),
               );
             },
@@ -1194,43 +1233,84 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
   }
 
   Widget _buildFeaturesContent() {
-    final fields = _projectData?['project_fields_data'] ?? {};
+    final List<String> comfort = [];
+    final List<String> interior = [];
+    final List<String> safety = [];
+    final List<String> exterior = [];
+    final List<String> entertainment = [];
 
-    bool hasFeature(String key) {
-      final value = fields[key]?.toString().toLowerCase() ?? '';
-      return value == 'yes' || value == '1' || value == 'true';
+    const interiorKeys = {
+      'elec_multi_trip',
+      'tachometer',
+      'digital_clock',
+      'lthr_wrppd_strng',
+      'srt_stp_btn',
+    };
+
+    bool isFeatureTrue(dynamic value) {
+      if (value == null) return false;
+      final valStr = value.toString().toLowerCase().trim();
+      return valStr == 'yes' || valStr == '1' || valStr == 'true';
     }
 
-    final List<String> comfort = [];
-    if (hasFeature('hds_fre_tlgt')) comfort.add('Hands-Free Tailgate');
-    if (hasFeature('voice_command')) comfort.add('Voice Command');
-    if (hasFeature('keyls_entry')) comfort.add('Keyless Entry');
-    if (hasFeature('rear_ac_vnt')) comfort.add('Rear AC Vent');
-    if (hasFeature('pwr_strng')) comfort.add('Power Steering');
-    if (hasFeature('sun_roof')) comfort.add('Sun Roof');
-    if (hasFeature('auto_climt_cntrl')) comfort.add('Auto Climate Control');
-    if (hasFeature('cruise_con')) comfort.add('Cruise Control');
+    if (_carDetails != null) {
+      // Comfort & Interior
+      final interiorComfortList = _carDetails!['interior_comfort'];
+      if (interiorComfortList is List) {
+        for (var item in interiorComfortList) {
+          if (item is Map && isFeatureTrue(item['value'])) {
+            final label = (item['label'] ?? '').toString();
+            final key = (item['key'] ?? '').toString();
+            if (label.isNotEmpty) {
+              if (interiorKeys.contains(key)) {
+                interior.add(label);
+              } else {
+                comfort.add(label);
+              }
+            }
+          }
+        }
+      }
 
-    final List<String> interior = [];
-    if (hasFeature('elec_multi_trip'))
-      interior.add('Electronic Multi-Tripmeter');
-    if (hasFeature('tachometer')) interior.add('Tachometer');
-    if (hasFeature('digital_clock')) interior.add('Digital Clock');
-    if (hasFeature('lthr_wrppd_strng'))
-      interior.add('Leather Wrapped Steering');
+      // Safety
+      final safetyList = _carDetails!['safety'];
+      if (safetyList is List) {
+        for (var item in safetyList) {
+          if (item is Map && isFeatureTrue(item['value'])) {
+            final label = (item['label'] ?? '').toString();
+            if (label.isNotEmpty) {
+              safety.add(label);
+            }
+          }
+        }
+      }
 
-    final List<String> safety = [];
-    if (hasFeature('abs')) safety.add('Anti-lock Braking System (ABS)');
-    if (hasFeature('side_airbag')) safety.add('Side Airbags');
-    if (hasFeature('chld_sfty_lck')) safety.add('Child Safety Locks');
-    if (hasFeature('engine_imoblizr')) safety.add('Engine Immobilizer');
-    if (hasFeature('seat_belt_wrng')) safety.add('Seat Belt Warning');
+      // Exterior
+      final exteriorList = _carDetails!['exterior'];
+      if (exteriorList is List) {
+        for (var item in exteriorList) {
+          if (item is Map && isFeatureTrue(item['value'])) {
+            final label = (item['label'] ?? '').toString();
+            if (label.isNotEmpty) {
+              exterior.add(label);
+            }
+          }
+        }
+      }
 
-    final List<String> exterior = [];
-    if (hasFeature('alloy_wheels')) exterior.add('Alloy Wheels');
-    if (hasFeature('led_hdlmps')) exterior.add('LED Headlamps');
-    if (hasFeature('led_taillights')) exterior.add('LED Taillights');
-    if (hasFeature('rear_spoiler')) exterior.add('Rear Spoiler');
+      // Entertainment
+      final entertainmentList = _carDetails!['entertainment'];
+      if (entertainmentList is List) {
+        for (var item in entertainmentList) {
+          if (item is Map && isFeatureTrue(item['value'])) {
+            final label = (item['label'] ?? '').toString();
+            if (label.isNotEmpty) {
+              entertainment.add(label);
+            }
+          }
+        }
+      }
+    }
 
     return Column(
       children: [
@@ -1248,11 +1328,16 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
         ],
         if (exterior.isNotEmpty) ...[
           _buildFeatureSubSection('EXTERIOR', exterior),
+          const SizedBox(height: 20),
+        ],
+        if (entertainment.isNotEmpty) ...[
+          _buildFeatureSubSection('ENTERTAINMENT', entertainment),
         ],
         if (comfort.isEmpty &&
             interior.isEmpty &&
             safety.isEmpty &&
-            exterior.isEmpty)
+            exterior.isEmpty &&
+            entertainment.isEmpty)
           const Center(
             child: Padding(
               padding: EdgeInsets.symmetric(vertical: 20),
@@ -1267,8 +1352,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
   }
 
   Widget _buildSpecificationsContent() {
-    final fields = _projectData?['project_fields_data'] ?? {};
-    String val(String key) => (fields[key] ?? '--').toString();
+    String val(String key) => _getAnyDetailValueName(key);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1282,11 +1366,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
         ]),
         const SizedBox(height: 20),
         _buildSpecSection('FUEL & PERFORMANCE', [
-          {
-            'Fuel Type': val('fuel_type') == '45'
-                ? 'Petrol'
-                : (val('fuel_type') == '46' ? 'Diesel' : val('fuel_type')),
-          },
+          {'Fuel Type': val('fuel_type')},
           {'Fuel Tank Capacity': val('fuel_tank_capacity')},
           {'Emission Norm': val('emission_norm_compliance')},
           {'Top Speed': val('top_speed')},
@@ -1311,6 +1391,32 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
   }
 
   Widget _buildSpecSection(String title, List<Map<String, String>> items) {
+    List<Widget> rows = [];
+    for (int i = 0; i < items.length; i += 2) {
+      final item1 = items[i];
+      final item2 = (i + 1 < items.length) ? items[i + 1] : null;
+
+      rows.add(
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: _buildSpecItem(item1.keys.first, item1.values.first),
+              ),
+              const SizedBox(width: 15),
+              Expanded(
+                child: item2 != null
+                    ? _buildSpecItem(item2.keys.first, item2.values.first)
+                    : const SizedBox(),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1323,25 +1429,8 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
             letterSpacing: 0.5,
           ),
         ),
-        const SizedBox(height: 0),
-        GridView.builder(
-          padding: const EdgeInsets.only(top: 10),
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-            crossAxisCount: 2,
-            childAspectRatio: 3.0,
-            crossAxisSpacing: 10,
-            mainAxisSpacing: 1,
-          ),
-          itemCount: items.length,
-          itemBuilder: (context, index) {
-            String label = items[index].keys.first;
-            String value = items[index].values.first;
-            return _buildSpecItem(label, value);
-          },
-        ),
-        const SizedBox(height: 0),
+        const SizedBox(height: 10),
+        ...rows,
       ],
     );
   }
