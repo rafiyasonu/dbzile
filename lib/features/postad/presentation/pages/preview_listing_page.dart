@@ -1,3 +1,4 @@
+import 'package:dbzile/features/profile/presentation/pages/payment_method_page.dart';
 import 'package:flutter/material.dart';
 import 'dart:io';
 import 'package:dbzile/features/profile/presentation/pages/plans_page.dart';
@@ -905,7 +906,9 @@ class PreviewListingPage extends StatelessWidget {
             onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const PlansPage()),
+                MaterialPageRoute(
+                  builder: (context) => const PaymentMethodPage(amount: '499'),
+                ),
               );
             },
             child: Container(

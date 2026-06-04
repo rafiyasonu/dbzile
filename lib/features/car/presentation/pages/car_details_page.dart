@@ -455,18 +455,6 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
               ],
             ),
           ),
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Colors.orange.withOpacity(0.1),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.chat_bubble_outline,
-              color: Colors.orange,
-              size: 20,
-            ),
-          ),
         ],
       ),
     );

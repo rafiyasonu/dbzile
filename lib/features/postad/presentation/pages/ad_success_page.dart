@@ -1,3 +1,4 @@
+import 'package:dbzile/features/profile/presentation/pages/my_ads_page.dart';
 import 'package:flutter/material.dart';
 import '../../../profile/presentation/pages/plans_page.dart';
 import '../../../profile/presentation/pages/payment_method_page.dart';
@@ -18,7 +19,14 @@ class AdSuccessPage extends StatelessWidget {
               Align(
                 alignment: Alignment.topLeft,
                 child: GestureDetector(
-                  onTap: () => Navigator.pop(context),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const MyAdsPage(fromAdSuccess: true),
+                      ),
+                    );
+                  },
                   child: Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
@@ -26,7 +34,11 @@ class AdSuccessPage extends StatelessWidget {
                       shape: BoxShape.circle,
                       border: Border.all(color: Colors.grey.shade200),
                     ),
-                    child: const Icon(Icons.close, size: 20, color: Colors.black),
+                    child: const Icon(
+                      Icons.close,
+                      size: 20,
+                      color: Colors.black,
+                    ),
                   ),
                 ),
               ),
@@ -105,7 +117,8 @@ class AdSuccessPage extends StatelessWidget {
                           ),
                           Container(
                             height: 6,
-                            width: MediaQuery.of(context).size.width * 0.5, // ~60%
+                            width:
+                                MediaQuery.of(context).size.width * 0.5, // ~60%
                             color: const Color(0xFF4CAF50),
                           ),
                         ],
@@ -126,7 +139,8 @@ class AdSuccessPage extends StatelessWidget {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => const PaymentMethodPage(amount: '499'),
+                            builder: (context) =>
+                                const PaymentMethodPage(amount: '499'),
                           ),
                         );
                       },
@@ -158,7 +172,9 @@ class AdSuccessPage extends StatelessWidget {
                       onTap: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (context) => const PlansPage()),
+                          MaterialPageRoute(
+                            builder: (context) => const PlansPage(),
+                          ),
                         );
                       },
                       child: const Text(

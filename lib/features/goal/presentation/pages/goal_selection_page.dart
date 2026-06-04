@@ -1,3 +1,4 @@
+import 'package:dbzile/features/postad/presentation/pages/post_ad_page.dart';
 import 'package:flutter/material.dart';
 import 'package:dbzile/features/home/presentation/pages/home_page.dart';
 import 'package:dbzile/features/car/presentation/pages/car_list_page.dart';
@@ -150,10 +151,7 @@ class GoalSelectionPage extends StatelessWidget {
                 onTap: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(
-                      builder: (context) =>
-                          const SellCarPage(categoryKey: 'used-car'),
-                    ),
+                    MaterialPageRoute(builder: (context) => const PostAdPage()),
                   );
                 },
               ),

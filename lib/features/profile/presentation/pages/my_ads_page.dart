@@ -1,12 +1,16 @@
 import 'dart:convert';
 
+import 'package:dbzile/features/home/presentation/pages/home_page.dart';
+import 'package:dbzile/features/postad/presentation/pages/post_ad_page.dart';
 import 'package:dbzile/features/profile/presentation/pages/plans_page.dart';
+import 'package:dbzile/features/profile/presentation/pages/profile_page.dart';
 import 'package:dbzile/utils/auth_user.dart';
+import 'package:dbzile/features/car/presentation/pages/car_details_page.dart';
 import 'package:flutter/material.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 class MyAdsPage extends StatefulWidget {
-  const MyAdsPage({super.key});
+  final bool fromAdSuccess;
+  const MyAdsPage({super.key, this.fromAdSuccess = false});
 
   @override
   State<MyAdsPage> createState() => _MyAdsPageState();
@@ -205,50 +209,61 @@ class _MyAdsPageState extends State<MyAdsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: const Color(0xFFFBFBFB),
-      body: SafeArea(
-        child: Column(
-          children: [
-            _buildHeader(context),
-            _buildFilterTabs(),
-            Expanded(
-              child: isLoading
-                  ? const Center(
-                      child: CircularProgressIndicator(color: Colors.orange),
-                    )
-                  : errorMessage != null
-                  ? _buildErrorWidget()
-                  : RefreshIndicator(
-                      onRefresh: () => _loadAds(),
-                      child: SingleChildScrollView(
-                        controller: _scrollController,
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        child: Column(
-                          children: [
-                            _buildBoostBanner(context),
-                            if (filteredAds.isEmpty && !isLoading)
-                              _buildEmptyState(),
-                            ...filteredAds.map(
-                              (ad) => _buildAdCard(context, ad),
-                            ),
-                            if (isLoadingMore)
-                              const Padding(
-                                padding: EdgeInsets.all(16),
-                                child: Center(
-                                  child: CircularProgressIndicator(
-                                    color: Colors.orange,
+    return PopScope(
+      canPop: !widget.fromAdSuccess,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (context) => const HomePage()),
+          (route) => false,
+        );
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFFFBFBFB),
+        body: SafeArea(
+          child: Column(
+            children: [
+              _buildHeader(context),
+              _buildFilterTabs(),
+              Expanded(
+                child: isLoading
+                    ? const Center(
+                        child: CircularProgressIndicator(color: Colors.orange),
+                      )
+                    : errorMessage != null
+                    ? _buildErrorWidget()
+                    : RefreshIndicator(
+                        onRefresh: () => _loadAds(),
+                        child: SingleChildScrollView(
+                          controller: _scrollController,
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          child: Column(
+                            children: [
+                              _buildBoostBanner(context),
+                              if (filteredAds.isEmpty && !isLoading)
+                                _buildEmptyState(),
+                              ...filteredAds.map(
+                                (ad) => _buildAdCard(context, ad),
+                              ),
+                              if (isLoadingMore)
+                                const Padding(
+                                  padding: EdgeInsets.all(16),
+                                  child: Center(
+                                    child: CircularProgressIndicator(
+                                      color: Colors.orange,
+                                    ),
                                   ),
                                 ),
-                              ),
-                            const SizedBox(height: 20),
-                          ],
+                              const SizedBox(height: 20),
+                            ],
+                          ),
                         ),
                       ),
-                    ),
-            ),
-            _buildPostAdButton(context),
-          ],
+              ),
+              _buildPostAdButton(context),
+            ],
+          ),
         ),
       ),
     );
@@ -317,7 +332,20 @@ class _MyAdsPageState extends State<MyAdsPage> {
       child: Row(
         children: [
           GestureDetector(
-            onTap: () => Navigator.pop(context),
+            onTap: () {
+              if (widget.fromAdSuccess) {
+                Navigator.pushAndRemoveUntil(
+                  context,
+                  MaterialPageRoute(builder: (context) => const HomePage()),
+                  (route) => false,
+                );
+              } else {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const ProfilePage()),
+                );
+              }
+            },
             child: Container(
               padding: const EdgeInsets.all(8),
               decoration: const BoxDecoration(
@@ -534,293 +562,302 @@ class _MyAdsPageState extends State<MyAdsPage> {
         !imageUrl.contains('/default/noimage.jpg') &&
         !imageUrl.contains('noimage');
 
-    return Container(
-      margin: const EdgeInsets.fromLTRB(15, 0, 15, 15),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.05),
-            blurRadius: 10,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.grey.shade50,
-              borderRadius: const BorderRadius.only(
-                topLeft: Radius.circular(15),
-                topRight: Radius.circular(15),
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const CarDetailsPage()),
+        );
+      },
+      child: Container(
+        margin: const EdgeInsets.fromLTRB(15, 0, 15, 15),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(15),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.05),
+              blurRadius: 10,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade50,
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(15),
+                  topRight: Radius.circular(15),
+                ),
+              ),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      headerText,
+                      style: TextStyle(
+                        fontSize: 10,
+                        color: Colors.grey.shade600,
+                        fontWeight: FontWeight.w800,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: statusColor,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: Text(
+                      status,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    headerText,
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: Colors.grey.shade600,
-                      fontWeight: FontWeight.w800,
-                    ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: statusColor,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Text(
-                    status,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(10),
-                      child: hasValidImage
-                          ? Image.network(
-                              imageUrl,
-                              width: 100,
-                              height: 80,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) {
-                                return Container(
-                                  width: 100,
-                                  height: 80,
-                                  color: Colors.grey.shade200,
-                                  child: const Icon(
-                                    Icons.image_not_supported,
-                                    color: Colors.grey,
-                                    size: 40,
-                                  ),
-                                );
-                              },
-                            )
-                          : Container(
-                              width: 100,
-                              height: 80,
-                              color: Colors.grey.shade200,
-                              child: const Icon(
-                                Icons.directions_car,
-                                color: Colors.grey,
-                                size: 40,
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(10),
+                        child: hasValidImage
+                            ? Image.network(
+                                imageUrl,
+                                width: 100,
+                                height: 80,
+                                fit: BoxFit.cover,
+                                errorBuilder: (context, error, stackTrace) {
+                                  return Container(
+                                    width: 100,
+                                    height: 80,
+                                    color: Colors.grey.shade200,
+                                    child: const Icon(
+                                      Icons.image_not_supported,
+                                      color: Colors.grey,
+                                      size: 40,
+                                    ),
+                                  );
+                                },
+                              )
+                            : Container(
+                                width: 100,
+                                height: 80,
+                                color: Colors.grey.shade200,
+                                child: const Icon(
+                                  Icons.directions_car,
+                                  color: Colors.grey,
+                                  size: 40,
+                                ),
                               ),
-                            ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            ad['project_title'] ?? 'No Title',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              fontWeight: FontWeight.w900,
-                              color: Colors.black,
-                            ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          const SizedBox(height: 4),
-                          if (carDetails.isNotEmpty)
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Text(
-                              carDetails,
-                              style: TextStyle(
-                                fontSize: 11,
-                                color: Colors.grey.shade500,
-                                fontWeight: FontWeight.w600,
+                              ad['project_title'] ?? 'No Title',
+                              style: const TextStyle(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w900,
+                                color: Colors.black,
                               ),
-                              maxLines: 1,
+                              maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
-                          const SizedBox(height: 6),
-                          Row(
-                            children: [
-                              const Icon(
-                                Icons.visibility_outlined,
-                                size: 15,
-                                color: Colors.grey,
-                              ),
-                              const SizedBox(width: 4),
+                            const SizedBox(height: 4),
+                            if (carDetails.isNotEmpty)
                               Text(
-                                ad['no_of_views']?.toString() ?? '0',
-                                style: const TextStyle(
+                                carDetails,
+                                style: TextStyle(
                                   fontSize: 11,
+                                  color: Colors.grey.shade500,
                                   fontWeight: FontWeight.w600,
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            const SizedBox(height: 6),
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.visibility_outlined,
+                                  size: 15,
                                   color: Colors.grey,
                                 ),
-                              ),
-                              const SizedBox(width: 12),
-                              const Icon(
-                                Icons.message_outlined,
-                                size: 15,
-                                color: Colors.grey,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                '${ad['no_of_contact'] ?? 0} inquiries',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w600,
+                                const SizedBox(width: 4),
+                                Text(
+                                  ad['no_of_views']?.toString() ?? '0',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.grey,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                const Icon(
+                                  Icons.message_outlined,
+                                  size: 15,
                                   color: Colors.grey,
                                 ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 15),
-                Row(
-                  children: [
-                    GestureDetector(
-                      onTap: () {
-                        // Handle edit
-                        if (ad['is_editable'] == 1 && ad['edit_url'] != null) {
-                          // TODO: Navigate to edit page
-                          print('Edit ad: ${ad['edit_url']}');
-                        }
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                          border: Border.all(color: Colors.grey.shade200),
-                        ),
-                        child: const Icon(
-                          Icons.edit,
-                          size: 18,
-                          color: Colors.grey,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    if (isExpired)
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () {
-                            // Handle relist
-                            print('Relist ad: ${ad['project_id']}');
-                          },
-                          child: Container(
-                            height: 42,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(25),
-                              border: Border.all(
-                                color: const Color(0xFFFF5252),
-                              ),
-                            ),
-                            child: const Center(
-                              child: Text(
-                                'Relist Now',
-                                style: TextStyle(
-                                  color: Color(0xFFFF5252),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w900,
+                                const SizedBox(width: 4),
+                                Text(
+                                  '${ad['no_of_contact'] ?? 0} inquiries',
+                                  style: const TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w600,
+                                    color: Colors.grey,
+                                  ),
                                 ),
-                              ),
+                              ],
                             ),
-                          ),
-                        ),
-                      )
-                    else if (status == 'Active')
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () {
-                            // Handle mark as sold
-                            print('Mark as sold: ${ad['project_id']}');
-                          },
-                          child: Container(
-                            height: 42,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(25),
-                              border: Border.all(
-                                color: const Color(0xFFFF5252),
-                              ),
-                            ),
-                            child: const Center(
-                              child: Text(
-                                'Mark as Sold',
-                                style: TextStyle(
-                                  color: Color(0xFFFF5252),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                            ),
-                          ),
+                          ],
                         ),
                       ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: GestureDetector(
+                    ],
+                  ),
+                  const SizedBox(height: 15),
+                  Row(
+                    children: [
+                      GestureDetector(
                         onTap: () {
-                          // Handle sale faster / manage contact
-                          final action = ad['action'];
-                          if (action != null && action['url'] != null) {
-                            // TODO: Navigate to action URL
-                            print('Action: ${action['url']}');
+                          // Handle edit
+                          if (ad['is_editable'] == 1 &&
+                              ad['edit_url'] != null) {
+                            // TODO: Navigate to edit page
+                            print('Edit ad: ${ad['edit_url']}');
                           }
                         },
                         child: Container(
-                          height: 42,
+                          padding: const EdgeInsets.all(10),
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(25),
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFFFF5252), Color(0xFFFF6B00)],
+                            color: Colors.white,
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.grey.shade200),
+                          ),
+                          child: const Icon(
+                            Icons.edit,
+                            size: 18,
+                            color: Colors.grey,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      if (isExpired)
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () {
+                              // Handle relist
+                              print('Relist ad: ${ad['project_id']}');
+                            },
+                            child: Container(
+                              height: 42,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(25),
+                                border: Border.all(
+                                  color: const Color(0xFFFF5252),
+                                ),
+                              ),
+                              child: const Center(
+                                child: Text(
+                                  'Relist Now',
+                                  style: TextStyle(
+                                    color: Color(0xFFFF5252),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
-                          child: Center(
-                            child: Text(
-                              status == 'Active'
-                                  ? 'Sale Faster Now'
-                                  : (ad['action']?['text'] ?? 'View Details'),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w900,
+                        )
+                      else if (status == 'Active')
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () {
+                              // Handle mark as sold
+                              print('Mark as sold: ${ad['project_id']}');
+                            },
+                            child: Container(
+                              height: 42,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(25),
+                                border: Border.all(
+                                  color: const Color(0xFFFF5252),
+                                ),
+                              ),
+                              child: const Center(
+                                child: Text(
+                                  'Mark as Sold',
+                                  style: TextStyle(
+                                    color: Color(0xFFFF5252),
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () {
+                            // Handle sale faster / manage contact
+                            final action = ad['action'];
+                            if (action != null && action['url'] != null) {
+                              // TODO: Navigate to action URL
+                              print('Action: ${action['url']}');
+                            }
+                          },
+                          child: Container(
+                            height: 42,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(25),
+                              gradient: const LinearGradient(
+                                colors: [Color(0xFFFF5252), Color(0xFFFF6B00)],
+                              ),
+                            ),
+                            child: Center(
+                              child: Text(
+                                status == 'Active'
+                                    ? 'Sale Faster Now'
+                                    : (ad['action']?['text'] ?? 'View Details'),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w900,
+                                ),
                               ),
                             ),
                           ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -831,8 +868,10 @@ class _MyAdsPageState extends State<MyAdsPage> {
       color: Colors.white,
       child: GestureDetector(
         onTap: () {
-          // TODO: Handle post new ad
-          print('Post new ad');
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const PostAdPage()),
+          );
         },
         child: Container(
           width: double.infinity,

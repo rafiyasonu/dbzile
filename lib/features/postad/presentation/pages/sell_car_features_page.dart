@@ -420,7 +420,7 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
         // Insurance — Yes / No
         _buildDynamicRadioField(
           label: 'Insurance',
-          name: 'advance[insurance]',
+          name: 'basic[insurance]',
           isRequired: false,
           values: const [
             {'key': 'yes', 'name': 'Yes', 'value': 'yes'},
