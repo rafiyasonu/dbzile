@@ -23,10 +23,23 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
   String? _errorMessage;
   Map<String, dynamic>? _projectData;
   Map<String, dynamic>? _carDetails;
+  String? _adsShareUrl;
+  String? _loggedInMemberId;
   bool _isFavorite = false;
   bool _isFavoriteLoading = false;
-  bool _isOwner = false;
   final AuthUser _authUser = AuthUser();
+
+  bool get _isCurrentAdOwner {
+    if (!_authUser.isLoggedIn ||
+        _loggedInMemberId == null ||
+        _loggedInMemberId!.isEmpty) {
+      return false;
+    }
+    final owner = _projectData?['project_owner'];
+    if (owner == null) return false;
+    final ownerId = (owner['member_id'] ?? '').toString();
+    return _loggedInMemberId == ownerId;
+  }
 
   @override
   void initState() {
@@ -55,8 +68,22 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
         setState(() {
           _projectData = response['data']?['projectData'];
           _carDetails = response['data']?['car_details'];
+          _loggedInMemberId = _authUser.isLoggedIn
+              ? (memberData?['member_id']?.toString() ?? '')
+              : '';
+          var shareUrl = (response['data']?['ads_share_url'] ?? '').toString();
+          if (shareUrl.contains('localhost')) {
+            shareUrl = shareUrl.replaceAll(
+              'https://localhost/car-classified-static',
+              'https://stranger-bristle-reference.ngrok-free.dev/car-classified-static',
+            );
+            shareUrl = shareUrl.replaceAll(
+              'http://localhost/car-classified-static',
+              'https://stranger-bristle-reference.ngrok-free.dev/car-classified-static',
+            );
+          }
+          _adsShareUrl = shareUrl.isNotEmpty ? shareUrl : null;
           _isFavorite = response['data']?['is_favorite'] ?? false;
-          _isOwner = response['data']?['is_owner'] ?? false;
           _isLoading = false;
         });
       } else {
@@ -308,7 +335,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
           ],
         ),
       ),
-      bottomNavigationBar: _isOwner
+      bottomNavigationBar: _isCurrentAdOwner
           ? null
           : Container(
               padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 5),
@@ -482,7 +509,27 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  _buildCircleButton(Icons.share_outlined),
+                  _buildCircleButton(
+                    Icons.share_outlined,
+                    onTap: () async {
+                      if (_adsShareUrl != null && _adsShareUrl!.isNotEmpty) {
+                        try {
+                          await launchUrl(
+                            Uri.parse(_adsShareUrl!),
+                            mode: LaunchMode.externalApplication,
+                          );
+                        } catch (e) {
+                          debugPrint('Could not launch share URL: $e');
+                        }
+                      } else {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Share URL not available'),
+                          ),
+                        );
+                      }
+                    },
+                  ),
                 ],
               ),
             ],
@@ -1060,7 +1107,8 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => HighlightedFeaturesPage(carDetails: _carDetails),
+                  builder: (context) =>
+                      HighlightedFeaturesPage(carDetails: _carDetails),
                 ),
               );
             },
@@ -1221,7 +1269,8 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => HighlightedFeaturesPage(carDetails: _carDetails),
+                  builder: (context) =>
+                      HighlightedFeaturesPage(carDetails: _carDetails),
                 ),
               );
             },
