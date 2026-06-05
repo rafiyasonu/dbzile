@@ -167,12 +167,17 @@ class HomeHeader extends StatelessWidget {
                 _buildCategoryItem(
                   context,
                   imagePath: 'assets/images/home_category3.png',
-                  label: 'Heavy',
+                  label: 'Heavy Vehicles',
                 ),
                 _buildCategoryItem(
                   context,
                   imagePath: 'assets/images/home_category4.png',
-                  label: 'Accessories',
+                  label: 'Car Accessories',
+                ),
+                _buildCategoryItem(
+                  context,
+                  imagePath: 'assets/images/home_category1.png',
+                  label: 'Rent a Car',
                 ),
               ],
             ),
@@ -222,7 +227,7 @@ class HomeHeader extends StatelessWidget {
         }
       },
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -267,25 +272,31 @@ class HomeHeader extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
-            IntrinsicWidth(
+            SizedBox(
+              width: 80,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    label,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: isSelected ? Colors.white : Colors.white70,
-                      fontSize: 13,
-                      fontWeight: isSelected
-                          ? FontWeight.w900
-                          : FontWeight.w900,
+                  SizedBox(
+                    height: 32,
+                    child: Text(
+                      label,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: isSelected ? Colors.white : Colors.white70,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w900,
+                        height: 1.2,
+                      ),
                     ),
                   ),
                   if (isSelected)
                     Container(
                       margin: const EdgeInsets.only(top: 5),
                       height: 3,
+                      width: 24,
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(2),

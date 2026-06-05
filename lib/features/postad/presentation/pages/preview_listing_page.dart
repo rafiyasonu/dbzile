@@ -240,12 +240,18 @@ class PreviewListingPage extends StatelessWidget {
               width: double.infinity,
               color: const Color(0xFFE8ECEF),
               child: hasImages
-                  ? (carImages![0] is File
-                        ? Image.file(carImages![0] as File, fit: BoxFit.cover)
-                        : Image.network(
-                            carImages![0].toString(),
-                            fit: BoxFit.cover,
-                          ))
+                  ? (() {
+                      final firstImage = carImages![0];
+                      final firstImageFile = firstImage is Map ? firstImage['file'] : (firstImage is File ? firstImage : null);
+                      if (firstImageFile is File) {
+                        return Image.file(firstImageFile, fit: BoxFit.cover);
+                      } else {
+                        return Image.network(
+                          firstImage.toString(),
+                          fit: BoxFit.cover,
+                        );
+                      }
+                    })()
                   : Image.network(
                       'https://imgd.aeplcdn.com/664x374/n/cw/ec/130591/fronx-exterior-right-front-three-quarter-2.jpeg?isig=0&q=80',
                       fit: BoxFit.cover,
@@ -814,11 +820,16 @@ class PreviewListingPage extends StatelessWidget {
                 // ── Attach image files ────────────────────────────────────────
                 bool hasFiles = false;
                 if (carImages != null && carImages!.isNotEmpty) {
-                  final List<File> files = carImages!
-                      .whereType<File>()
-                      .toList();
-                  if (files.isNotEmpty) {
-                    requestData['projectfile[]'] = files;
+                  final List<String> fileJsons = [];
+                  for (var img in carImages!) {
+                    if (img is Map && img['upload_response'] != null) {
+                      fileJsons.add(jsonEncode(img['upload_response']));
+                    } else if (img is File) {
+                      // Fallback just in case
+                    }
+                  }
+                  if (fileJsons.isNotEmpty) {
+                    requestData['projectfile[]'] = fileJsons;
                     hasFiles = true;
                   }
                 }

@@ -203,17 +203,71 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
     );
   }
 
+  bool _isUploadingImage = false;
+
   Future<void> _pickImage() async {
     final picker = ImagePicker();
     try {
       final XFile? image = await picker.pickImage(source: ImageSource.gallery);
       if (image != null) {
         setState(() {
-          _carImages.add(File(image.path));
+          _isUploadingImage = true;
         });
+
+        final File fileObj = File(image.path);
+        final authUser = AuthUser();
+
+        final response = await authUser.callApi(
+          method: 'CUSTOM_POST',
+          api: 'uploadattachment',
+          data: {
+            'fileinput': fileObj,
+          },
+          extraQuery: {
+            'from': 'postads',
+          },
+          requireAuth: false,
+        );
+
+        if (response != null && response['status'] == 1 && response['upload_response'] != null) {
+          final uploadResponse = response['upload_response'];
+          setState(() {
+            _carImages.add({
+              'file': fileObj,
+              'upload_response': {
+                'file_name': uploadResponse['file_name']?.toString() ?? '',
+                'original_name': uploadResponse['original_name']?.toString() ?? '',
+              },
+            });
+            _isUploadingImage = false;
+          });
+        } else {
+          setState(() {
+            _isUploadingImage = false;
+          });
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(response?['message']?.toString() ?? 'Failed to upload image'),
+                backgroundColor: Colors.red,
+              ),
+            );
+          }
+        }
       }
     } catch (e) {
-      print('Error picking image: $e');
+      setState(() {
+        _isUploadingImage = false;
+      });
+      print('Error picking/uploading image: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error uploading image: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
 
@@ -1603,7 +1657,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
 
   Widget _buildUploadSection() {
     return GestureDetector(
-      onTap: _pickImage,
+      onTap: _isUploadingImage ? null : _pickImage,
       child: CustomPaint(
         painter: DashedBorderPainter(
           color: Colors.grey.shade300,
@@ -1620,16 +1674,26 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Row(
               children: [
-                Image.asset('assets/images/upload_icon.png', height: 50),
+                _isUploadingImage
+                    ? const SizedBox(
+                        height: 50,
+                        width: 50,
+                        child: Center(
+                          child: CircularProgressIndicator(
+                            color: Color(0xFFFF4B2B),
+                          ),
+                        ),
+                      )
+                    : Image.asset('assets/images/upload_icon.png', height: 50),
                 const SizedBox(width: 15),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      const Text(
-                        'Upload Car Image',
-                        style: TextStyle(
+                      Text(
+                        _isUploadingImage ? 'Uploading Image...' : 'Upload Car Image',
+                        style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
                           color: Color(0xFF2D2F3A),
@@ -1643,16 +1707,22 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                             color: Colors.grey.shade600,
                             fontWeight: FontWeight.w500,
                           ),
-                          children: const [
-                            TextSpan(text: 'Drag & drop files here or '),
+                          children: [
                             TextSpan(
-                              text: 'Click',
-                              style: TextStyle(
-                                fontWeight: FontWeight.w900,
-                                color: Color(0xFF2D2F3A),
-                              ),
+                              text: _isUploadingImage
+                                  ? 'Please wait while we upload your image'
+                                  : 'Drag & drop files here or ',
                             ),
-                            TextSpan(text: ' to select files'),
+                            if (!_isUploadingImage) ...const [
+                              TextSpan(
+                                text: 'Click',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  color: Color(0xFF2D2F3A),
+                                ),
+                              ),
+                              TextSpan(text: ' to select files'),
+                            ],
                           ],
                         ),
                       ),
@@ -1679,8 +1749,10 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
         childAspectRatio: 1,
       ),
       itemBuilder: (context, index) {
-        final img = _carImages[index];
-        final bool isAsset = img is String && img.startsWith('assets/');
+        final imgObj = _carImages[index];
+        final File? file = imgObj is Map ? imgObj['file'] as File? : (imgObj is File ? imgObj : null);
+        final String? assetPath = imgObj is String ? imgObj : null;
+        final bool isAsset = assetPath != null && assetPath.startsWith('assets/');
 
         return Stack(
           children: [
@@ -1689,7 +1761,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                 color: const Color(0xFFF3F3F3),
                 borderRadius: BorderRadius.circular(15),
                 image: DecorationImage(
-                  image: isAsset ? AssetImage(img) : FileImage(img),
+                  image: isAsset ? AssetImage(assetPath!) : FileImage(file!),
                   fit: BoxFit.cover,
                 ),
               ),
