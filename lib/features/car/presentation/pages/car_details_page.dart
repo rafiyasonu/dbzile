@@ -321,7 +321,9 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
                         ),
                       ),
                     ),
+                    const SizedBox(height: 10),
                     _buildCarInfo(),
+                    _buildCarImagesSection(),
                     _buildSellerSection(),
                     _buildMapSection(),
                     _buildAdInfo(),
@@ -442,25 +444,45 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
           width: double.infinity,
           color: const Color(0xFF322929),
         ),
-        // Curved light grey section for the image
         ClipPath(
           clipper: HeaderClipper(),
           child: Container(
-            height: 340,
+            height: 338,
             width: double.infinity,
             color: const Color(0xFFF2F2F2),
-            child: Column(
-              children: [
-                const SizedBox(height: 90),
-                Expanded(
-                  child: Image.asset(
+            child: () {
+              final files = _projectData?['project_files'] as List<dynamic>?;
+              String? imageUrl;
+              if (files != null && files.isNotEmpty) {
+                imageUrl = files[0]?.toString();
+              }
+
+              if (imageUrl != null && imageUrl.isNotEmpty) {
+                if (imageUrl.contains('localhost')) {
+                  imageUrl = imageUrl
+                      .replaceAll(
+                        'https://localhost/car-classified-static',
+                        'https://stranger-bristle-reference.ngrok-free.dev/car-classified-static',
+                      )
+                      .replaceAll(
+                        'http://localhost/car-classified-static',
+                        'https://stranger-bristle-reference.ngrok-free.dev/car-classified-static',
+                      );
+                }
+                return Image.network(
+                  imageUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => Image.asset(
                     'assets/images/car_details1.png',
-                    fit: BoxFit.contain,
+                    fit: BoxFit.cover,
                   ),
-                ),
-                const SizedBox(height: 25), // Space for the curve
-              ],
-            ),
+                );
+              }
+              return Image.asset(
+                'assets/images/car_details1.png',
+                fit: BoxFit.cover,
+              );
+            }(),
           ),
         ),
         // Top Navigation Buttons
@@ -723,7 +745,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
     final String formattedPriceVal = _formatPrice(parsedPrice);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 05),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1732,7 +1754,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: Colors.grey.shade100),
+        border: Border.all(color: Colors.grey.shade200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1776,6 +1798,65 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildCarImagesSection() {
+    final List<dynamic>? files =
+        _projectData?['project_files'] as List<dynamic>?;
+    if (files == null || files.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return _buildSectionContainer(
+      title: 'Images',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const SizedBox(height: 15),
+          SizedBox(
+            height: 120,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: files.length,
+              separatorBuilder: (context, index) => const SizedBox(width: 12),
+              itemBuilder: (context, index) {
+                String imageUrl = files[index]?.toString() ?? '';
+                if (imageUrl.contains('localhost')) {
+                  imageUrl = imageUrl
+                      .replaceAll(
+                        'https://localhost/car-classified-static',
+                        'https://stranger-bristle-reference.ngrok-free.dev/car-classified-static',
+                      )
+                      .replaceAll(
+                        'http://localhost/car-classified-static',
+                        'https://stranger-bristle-reference.ngrok-free.dev/car-classified-static',
+                      );
+                }
+
+                return ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    width: 150,
+                    color: Colors.grey.shade100,
+                    child: Image.network(
+                      imageUrl,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Container(
+                        color: Colors.grey.shade200,
+                        child: const Icon(
+                          Icons.image_not_supported,
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
