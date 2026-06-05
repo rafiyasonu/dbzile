@@ -801,13 +801,19 @@ class _FilterPageState extends State<FilterPage> {
     Set<String> currentSelection = _selections['Color']!;
 
     final Map<String, Color> colorMap = {
-      'White': Colors.white,
-      'Black': Colors.black,
-      'Silver': const Color(0xFFC0C0C0),
-      'Gray': Colors.grey,
-      'Red': Colors.red,
-      'Blue': Colors.blue,
-      'Brown': Colors.brown,
+      'white': Colors.white,
+      'black': Colors.black,
+      'silver': const Color(0xFFC0C0C0),
+      'grey': Colors.grey,
+      'gray': Colors.grey,
+      'red': Colors.red,
+      'blue': Colors.blue,
+      'brown': Colors.brown,
+      'gold': const Color(0xFFFFD700),
+      'green': Colors.green,
+      'orange': Colors.orange,
+      'yellow': Colors.yellow,
+      'bronze': const Color(0xFFCD7F32),
     };
 
     return ListView.builder(
@@ -819,15 +825,12 @@ class _FilterPageState extends State<FilterPage> {
         final optionValue = _getOptionValue(option);
         bool isSelected = currentSelection.contains(optionValue);
 
-        Color colorValue = Colors.transparent;
+        Color? colorValue;
         for (var key in colorMap.keys) {
           if (optionLabel.toLowerCase().contains(key.toLowerCase())) {
-            colorValue = colorMap[key]!;
+            colorValue = colorMap[key];
             break;
           }
-        }
-        if (colorValue == Colors.transparent) {
-          colorValue = Colors.grey.shade400;
         }
 
         return InkWell(
@@ -865,23 +868,25 @@ class _FilterPageState extends State<FilterPage> {
                       : null,
                 ),
                 const SizedBox(width: 15),
-                Container(
-                  width: 24,
-                  height: 24,
-                  decoration: BoxDecoration(
-                    color: colorValue,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.grey.shade300),
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withOpacity(0.05),
-                        blurRadius: 4,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
+                if (colorValue != null) ...[
+                  Container(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      color: colorValue,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.grey.shade300),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.05),
+                          blurRadius: 4,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
+                  const SizedBox(width: 12),
+                ],
                 Text(
                   optionLabel,
                   style: TextStyle(
