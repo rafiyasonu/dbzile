@@ -19,6 +19,8 @@ class _FilterPageState extends State<FilterPage> {
   bool _isLoadingModels = false;
   Map<String, dynamic> _fieldOptions = {};
   bool _isLoadingFieldOptions = false;
+  late TextEditingController _minPriceController;
+  late TextEditingController _maxPriceController;
 
   Future<void> _fetchFieldOptions(String brandKey, String modelKey) async {
     setState(() {
@@ -150,7 +152,20 @@ class _FilterPageState extends State<FilterPage> {
   void initState() {
     super.initState();
     _selectedCategoryIndex = widget.initialCategoryIndex ?? 0;
+    _minPriceController = TextEditingController(
+      text: _minPrice.toInt().toString(),
+    );
+    _maxPriceController = TextEditingController(
+      text: _maxPrice.toInt().toString(),
+    );
     _fetchBrands();
+  }
+
+  @override
+  void dispose() {
+    _minPriceController.dispose();
+    _maxPriceController.dispose();
+    super.dispose();
   }
 
   Future<void> _fetchBrands() async {
@@ -906,146 +921,243 @@ class _FilterPageState extends State<FilterPage> {
   }
 
   Widget _buildPriceRangeContent() {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        double trackHeight = constraints.maxHeight - 100;
-        double minPos =
-            (_minPrice - _absMin) / (_absMax - _absMin) * trackHeight;
-        double maxPos =
-            (_maxPrice - _absMin) / (_absMax - _absMin) * trackHeight;
+    return Padding(
+      padding: const EdgeInsets.all(15),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Price Range',
+            style: TextStyle(
+              fontSize: 14,
+              color: Colors.black54,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            '₹${_minPrice.toInt()} – ₹${_maxPrice.toInt()}',
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w900,
+              color: Color(0xFF2D2F3A),
+            ),
+          ),
+          const SizedBox(height: 20),
+          Expanded(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Tall vertical slider on the left
+                Container(
+                  width: 50,
+                  alignment: Alignment.center,
+                  child: SliderTheme(
+                    data: SliderThemeData(
+                      activeTrackColor: const Color(0xFFFF4B2B),
+                      inactiveTrackColor: Colors.grey.shade200,
+                      thumbColor: const Color(0xFFFF4B2B),
+                      overlayColor: const Color(0xFFFF4B2B).withOpacity(0.2),
+                      valueIndicatorColor: const Color(0xFF2D2B2A),
+                      valueIndicatorTextStyle: const TextStyle(
+                        color: Colors.white,
+                      ),
+                      rangeTrackShape: const RectangularRangeSliderTrackShape(),
+                    ),
+                    child: RotatedBox(
+                      quarterTurns: 3,
+                      child: RangeSlider(
+                        values: RangeValues(_minPrice, _maxPrice),
+                        min: _absMin,
+                        max: _absMax,
+                        divisions: 100,
+                        labels: RangeLabels(
+                          '₹${_minPrice.toInt()}',
+                          '₹${_maxPrice.toInt()}',
+                        ),
+                        onChanged: (RangeValues values) {
+                          setState(() {
+                            _minPrice = values.start;
+                            _maxPrice = values.end;
+                            _minPriceController.text = _minPrice
+                                .toInt()
+                                .toString();
+                            _maxPriceController.text = _maxPrice
+                                .toInt()
+                                .toString();
+                          });
+                        },
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 15),
+                // Price labels and Quick Budgets on the right
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const SizedBox(height: 10),
+                        // Input field for Min
+                        _buildPriceInputField(
+                          'Min Price',
+                          _minPriceController,
+                          true,
+                        ),
+                        const SizedBox(height: 15),
+                        // Input field for Max
+                        _buildPriceInputField(
+                          'Max Price',
+                          _maxPriceController,
+                          false,
+                        ),
+                        const SizedBox(height: 25),
+                        const Text(
+                          'Quick Budgets',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFF2D2F3A),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            _buildBudgetChip('Under 5L', 50000, 500000),
+                            _buildBudgetChip('5L - 10L', 500000, 1000000),
+                            _buildBudgetChip('10L - 20L', 1000000, 2000000),
+                            _buildBudgetChip('Above 20L', 2000000, 10000000),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
-        return Padding(
-          padding: const EdgeInsets.all(15),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+  Widget _buildPriceInputField(
+    String label,
+    TextEditingController controller,
+    bool isMin,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            color: Colors.grey.shade500,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 4),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFBFBFB),
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(color: Colors.grey.shade200),
+          ),
+          child: Row(
             children: [
               const Text(
-                'Price Range',
+                '₹',
                 style: TextStyle(
-                  fontSize: 14,
-                  color: Colors.black54,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '₹${_minPrice.toInt()} – ₹${_maxPrice.toInt()}',
-                style: const TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w900,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w800,
                   color: Color(0xFF2D2F3A),
                 ),
               ),
-              const SizedBox(height: 30),
+              const SizedBox(width: 4),
               Expanded(
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Positioned(
-                      left: 80,
-                      top: 10,
-                      height: maxPos + 8,
-                      child: Container(
-                        width: 4,
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFF4B2B),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      top: maxPos,
-                      left: 0,
-                      right: -10,
-                      child: GestureDetector(
-                        onVerticalDragUpdate: (details) {
-                          setState(() {
-                            double newPos = maxPos + details.delta.dy;
-                            double newVal =
-                                _absMin +
-                                (newPos / trackHeight) * (_absMax - _absMin);
-                            _maxPrice = newVal.clamp(
-                              _minPrice + 10000,
-                              _absMax,
-                            );
-                          });
-                        },
-                        child: _buildHandle('Maximum', '₹${_maxPrice.toInt()}'),
-                      ),
-                    ),
-                    Positioned(
-                      top: minPos,
-                      left: 0,
-                      right: -10,
-                      child: GestureDetector(
-                        onVerticalDragUpdate: (details) {
-                          setState(() {
-                            double newPos = minPos + details.delta.dy;
-                            double newVal =
-                                _absMin +
-                                (newPos / trackHeight) * (_absMax - _absMin);
-                            _minPrice = newVal.clamp(
-                              _absMin,
-                              _maxPrice - 10000,
-                            );
-                          });
-                        },
-                        child: _buildHandle('Minimum', '₹${_minPrice.toInt()}'),
-                      ),
-                    ),
-                  ],
+                child: TextField(
+                  controller: controller,
+                  keyboardType: TextInputType.number,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: Color(0xFF2D2F3A),
+                  ),
+                  decoration: const InputDecoration(
+                    border: InputBorder.none,
+                    isDense: true,
+                    contentPadding: EdgeInsets.symmetric(vertical: 8),
+                  ),
+                  onChanged: (val) {
+                    final parsed = double.tryParse(val);
+                    if (parsed != null) {
+                      setState(() {
+                        if (isMin) {
+                          _minPrice = parsed.clamp(_absMin, _absMax);
+                        } else {
+                          _maxPrice = parsed.clamp(_absMin, _absMax);
+                        }
+                      });
+                    }
+                  },
+                  onSubmitted: (val) {
+                    final parsed =
+                        double.tryParse(val) ?? (isMin ? _absMin : _absMax);
+                    setState(() {
+                      if (isMin) {
+                        _minPrice = parsed.clamp(_absMin, _maxPrice - 10000);
+                        _minPriceController.text = _minPrice.toInt().toString();
+                      } else {
+                        _maxPrice = parsed.clamp(_minPrice + 10000, _absMax);
+                        _maxPriceController.text = _maxPrice.toInt().toString();
+                      }
+                    });
+                  },
                 ),
               ),
             ],
           ),
-        );
-      },
+        ),
+      ],
     );
   }
 
-  Widget _buildHandle(String label, String price) {
-    return Row(
-      children: [
-        SizedBox(
-          width: 70,
-          child: Text(
-            label,
-            textAlign: TextAlign.right,
-            style: const TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF2D2F3A),
-            ),
+  Widget _buildBudgetChip(String label, double min, double max) {
+    final isSelected = _minPrice == min && _maxPrice == max;
+    return GestureDetector(
+      onTap: () {
+        setState(() {
+          _minPrice = min;
+          _maxPrice = max;
+          _minPriceController.text = min.toInt().toString();
+          _maxPriceController.text = max.toInt().toString();
+        });
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? const Color(0xFFFFF5F1) : Colors.white,
+          border: Border.all(
+            color: isSelected ? const Color(0xFFFF4B2B) : Colors.grey.shade300,
+            width: isSelected ? 1.5 : 1.0,
+          ),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.w600,
+            color: isSelected ? const Color(0xFFFF4B2B) : Colors.grey.shade700,
           ),
         ),
-        const SizedBox(width: 5),
-        Container(
-          width: 12,
-          height: 12,
-          decoration: BoxDecoration(
-            color: const Color(0xFFFF4B2B),
-            shape: BoxShape.circle,
-            border: Border.all(color: Colors.white, width: 2),
-          ),
-        ),
-        const SizedBox(width: 5),
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
-          decoration: BoxDecoration(
-            color: const Color(0xFF2D2B2A),
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Text(
-            price,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-      ],
+      ),
     );
   }
 
