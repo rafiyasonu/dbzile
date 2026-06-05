@@ -44,10 +44,16 @@ class AuthUser {
       headers["Cookie"] = _sessionCookie!;
     }
 
-    Map<String, String> queryParams = {
+    Map<String, dynamic> queryParams = {
       "originatesoft_lang": currentLang,
-      ...extraQuery.map((k, v) => MapEntry(k, v.toString())),
     };
+    extraQuery.forEach((key, value) {
+      if (value is List) {
+        queryParams[key] = value.map((e) => e.toString()).toList();
+      } else {
+        queryParams[key] = value.toString();
+      }
+    });
 
     // Attach JWT token if available
     if (requireAuth) {

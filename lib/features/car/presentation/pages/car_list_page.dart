@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:flutter/material.dart';
 import 'filter_page.dart';
@@ -27,6 +29,26 @@ class _CarListPageState extends State<CarListPage> {
   bool _isLoadingMore = false;
   final ScrollController _scrollController = ScrollController();
   final AuthUser _authUser = AuthUser();
+  String _currentSort = 'n2o'; // Default sort key
+  Map<String, dynamic> _activeFilters = {};
+
+  void _onFiltersChanged(Map<String, dynamic> filters) {
+    setState(() {
+      _activeFilters = filters;
+      _currentPage = 1;
+      _hasMore = true;
+    });
+    _fetchCarList();
+  }
+
+  void _onSortChanged(String newSortKey) {
+    setState(() {
+      _currentSort = newSortKey;
+      _currentPage = 1;
+      _hasMore = true;
+    });
+    _fetchCarList();
+  }
 
   @override
   void initState() {
@@ -64,7 +86,11 @@ class _CarListPageState extends State<CarListPage> {
 
     try {
       // Build extra query parameters
-      Map<String, dynamic> extraQuery = {"page": _currentPage.toString()};
+      Map<String, dynamic> extraQuery = {
+        "page": _currentPage.toString(),
+        "sort": _currentSort,
+        ..._activeFilters,
+      };
 
       // Add member_id if user is logged in
       if (_authUser.isLoggedIn) {
@@ -126,7 +152,17 @@ class _CarListPageState extends State<CarListPage> {
   }
 
   Map<String, dynamic> _parseCarData(Map<String, dynamic> project) {
-    final highlights = project['highlight_fields_data'] ?? [];
+    dynamic highlights = project['highlight_fields_data'] ?? [];
+    if (highlights is String) {
+      try {
+        highlights = jsonDecode(highlights);
+      } catch (_) {
+        highlights = [];
+      }
+    }
+    if (highlights is! List) {
+      highlights = [];
+    }
 
     String kms = '';
     String transmission = '';
@@ -181,8 +217,18 @@ class _CarListPageState extends State<CarListPage> {
     }
 
     String imageUrl = '';
-    final images = project['images'] ?? [];
-    if (images.isNotEmpty && images[0]['image_url'] != null) {
+    dynamic images = project['images'] ?? [];
+    if (images is String) {
+      try {
+        images = jsonDecode(images);
+      } catch (_) {
+        images = [];
+      }
+    }
+    if (images is List &&
+        images.isNotEmpty &&
+        images[0] is Map &&
+        images[0]['image_url'] != null) {
       imageUrl = images[0]['image_url'];
     }
 
@@ -269,7 +315,11 @@ class _CarListPageState extends State<CarListPage> {
           Column(
             children: [
               const ListHeader(),
-              const FilterBar(),
+              FilterBar(
+                currentSort: _currentSort,
+                onSortChanged: _onSortChanged,
+                onFiltersChanged: _onFiltersChanged,
+              ),
               Expanded(
                 child: RefreshIndicator(
                   onRefresh: () async {
@@ -1688,7 +1738,16 @@ class ListHeader extends StatelessWidget {
 }
 
 class FilterBar extends StatelessWidget {
-  const FilterBar({super.key});
+  final String currentSort;
+  final ValueChanged<String> onSortChanged;
+  final ValueChanged<Map<String, dynamic>> onFiltersChanged;
+
+  const FilterBar({
+    super.key,
+    required this.currentSort,
+    required this.onSortChanged,
+    required this.onFiltersChanged,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1704,8 +1763,8 @@ class FilterBar extends StatelessWidget {
               'Filter',
               Icons.tune,
               hasIcon: true,
-              onTap: () {
-                Navigator.push(
+              onTap: () async {
+                final result = await Navigator.push(
                   context,
                   PageRouteBuilder(
                     pageBuilder: (context, animation, secondaryAnimation) =>
@@ -1727,6 +1786,9 @@ class FilterBar extends StatelessWidget {
                     transitionDuration: const Duration(milliseconds: 400),
                   ),
                 );
+                if (result is Map<String, dynamic>) {
+                  onFiltersChanged(result);
+                }
               },
             ),
             const SizedBox(width: 10),
@@ -1740,7 +1802,10 @@ class FilterBar extends StatelessWidget {
                   context: context,
                   isScrollControlled: true,
                   backgroundColor: Colors.transparent,
-                  builder: (context) => const SortBottomSheet(),
+                  builder: (context) => SortBottomSheet(
+                    currentSort: currentSort,
+                    onSortSelected: onSortChanged,
+                  ),
                 );
               },
             ),
@@ -1749,8 +1814,8 @@ class FilterBar extends StatelessWidget {
               context,
               'Budget',
               Icons.keyboard_arrow_down,
-              onTap: () {
-                Navigator.push(
+              onTap: () async {
+                final result = await Navigator.push(
                   context,
                   PageRouteBuilder(
                     pageBuilder: (context, animation, secondaryAnimation) =>
@@ -1772,6 +1837,9 @@ class FilterBar extends StatelessWidget {
                     transitionDuration: const Duration(milliseconds: 400),
                   ),
                 );
+                if (result is Map<String, dynamic>) {
+                  onFiltersChanged(result);
+                }
               },
             ),
             const SizedBox(width: 10),
@@ -1779,8 +1847,8 @@ class FilterBar extends StatelessWidget {
               context,
               'Brand & Model',
               Icons.keyboard_arrow_down,
-              onTap: () {
-                Navigator.push(
+              onTap: () async {
+                final result = await Navigator.push(
                   context,
                   PageRouteBuilder(
                     pageBuilder: (context, animation, secondaryAnimation) =>
@@ -1802,6 +1870,9 @@ class FilterBar extends StatelessWidget {
                     transitionDuration: const Duration(milliseconds: 400),
                   ),
                 );
+                if (result is Map<String, dynamic>) {
+                  onFiltersChanged(result);
+                }
               },
             ),
           ],
@@ -1868,14 +1939,43 @@ class FilterBar extends StatelessWidget {
 }
 
 class SortBottomSheet extends StatefulWidget {
-  const SortBottomSheet({super.key});
+  final String currentSort;
+  final ValueChanged<String> onSortSelected;
+
+  const SortBottomSheet({
+    super.key,
+    required this.currentSort,
+    required this.onSortSelected,
+  });
 
   @override
   State<SortBottomSheet> createState() => _SortBottomSheetState();
 }
 
 class _SortBottomSheetState extends State<SortBottomSheet> {
-  String _selectedOption = 'Best Match';
+  late String _selectedOption;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.currentSort == 'p_l2h') {
+      _selectedOption = 'Low to High';
+    } else if (widget.currentSort == 'p_h2l') {
+      _selectedOption = 'High to Low';
+    } else if (widget.currentSort == 'km_l2h') {
+      _selectedOption = 'kms_Low to High';
+    } else if (widget.currentSort == 'km_h2l') {
+      _selectedOption = 'kms_High to Low';
+    } else if (widget.currentSort == 'yr_n2o') {
+      _selectedOption = 'New to Old';
+    } else if (widget.currentSort == 'yr_o2n') {
+      _selectedOption = 'Old to New';
+    } else if (widget.currentSort == 'n2o') {
+      _selectedOption = 'Recently Added';
+    } else {
+      _selectedOption = 'Best Match';
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1904,21 +2004,21 @@ class _SortBottomSheetState extends State<SortBottomSheet> {
             ),
           ),
           const SizedBox(height: 20),
-          _buildSortOption('Best Match'),
+          _buildSortOption('Best Match', sortKey: 'o2n'),
           _buildDivider(),
-          _buildSortOption('Recently Added'),
+          _buildSortOption('Recently Added', sortKey: 'n2o'),
           _buildDivider(),
           _buildSectionHeader('PRICE'),
-          _buildSortOption('Low to High'),
-          _buildSortOption('High to Low'),
+          _buildSortOption('Low to High', sortKey: 'p_l2h'),
+          _buildSortOption('High to Low', sortKey: 'p_h2l'),
           _buildDivider(),
           _buildSectionHeader('KMS DRIVEN'),
-          _buildSortOption('Low to High', keyPrefix: 'kms_'),
-          _buildSortOption('High to Low', keyPrefix: 'kms_'),
+          _buildSortOption('Low to High', keyPrefix: 'kms_', sortKey: 'km_l2h'),
+          _buildSortOption('High to Low', keyPrefix: 'kms_', sortKey: 'km_h2l'),
           _buildDivider(),
           _buildSectionHeader('CARS AGE'),
-          _buildSortOption('New to Old'),
-          _buildSortOption('Old to New'),
+          _buildSortOption('New to Old', sortKey: 'yr_n2o'),
+          _buildSortOption('Old to New', sortKey: 'yr_o2n'),
         ],
       ),
     );
@@ -1946,7 +2046,11 @@ class _SortBottomSheetState extends State<SortBottomSheet> {
     );
   }
 
-  Widget _buildSortOption(String label, {String? keyPrefix}) {
+  Widget _buildSortOption(
+    String label, {
+    String? keyPrefix,
+    required String sortKey,
+  }) {
     String uniqueLabel = keyPrefix != null ? '$keyPrefix$label' : label;
     bool isSelected = _selectedOption == uniqueLabel;
 
@@ -1955,6 +2059,7 @@ class _SortBottomSheetState extends State<SortBottomSheet> {
         setState(() {
           _selectedOption = uniqueLabel;
         });
+        widget.onSortSelected(sortKey);
         Future.delayed(const Duration(milliseconds: 200), () {
           Navigator.pop(context);
         });
