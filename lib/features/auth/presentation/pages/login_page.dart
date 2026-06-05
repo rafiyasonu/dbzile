@@ -32,7 +32,8 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   void _onEmailChanged() {
-    if ((_emailHasError || _emailValidationError != null) && _emailController.text.trim().isNotEmpty) {
+    if ((_emailHasError || _emailValidationError != null) &&
+        _emailController.text.trim().isNotEmpty) {
       setState(() {
         _emailHasError = false;
         _emailValidationError = null;
@@ -74,21 +75,18 @@ class _LoginPageState extends State<LoginPage> {
       if (response != null && response['status'].toString() == "1") {
         final otp = response['otp']?.toString() ?? '';
         final message = response['message'] ?? 'OTP sent successfully!';
-        
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(message),
-            backgroundColor: Colors.green,
-          ),
-        );
+
+        // ScaffoldMessenger.of(context).showSnackBar(
+        //   SnackBar(
+        //     content: Text(message),
+        //     backgroundColor: Colors.green,
+        //   ),
+        // );
 
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => OtpPage(
-              email: email,
-              receivedOtp: otp,
-            ),
+            builder: (context) => OtpPage(email: email, receivedOtp: otp),
           ),
         );
       } else {
@@ -96,10 +94,11 @@ class _LoginPageState extends State<LoginPage> {
         if (response != null) {
           dynamic errorVal;
           if (response is Map) {
-            errorVal = response['message'] ??
-                       response['error'] ??
-                       response['msg'] ??
-                       response['errors'];
+            errorVal =
+                response['message'] ??
+                response['error'] ??
+                response['msg'] ??
+                response['errors'];
           } else if (response is List && response.isNotEmpty) {
             errorVal = response;
           }
@@ -108,18 +107,20 @@ class _LoginPageState extends State<LoginPage> {
             if (errorVal is List && errorVal.isNotEmpty) {
               final firstError = errorVal.first;
               if (firstError is Map) {
-                message = firstError['message']?.toString() ??
-                          firstError['error']?.toString() ??
-                          firstError['msg']?.toString() ??
-                          firstError.toString();
+                message =
+                    firstError['message']?.toString() ??
+                    firstError['error']?.toString() ??
+                    firstError['msg']?.toString() ??
+                    firstError.toString();
               } else {
                 message = firstError.toString();
               }
             } else if (errorVal is Map) {
-              message = errorVal['message']?.toString() ??
-                        errorVal['error']?.toString() ??
-                        errorVal['msg']?.toString() ??
-                        errorVal.toString();
+              message =
+                  errorVal['message']?.toString() ??
+                  errorVal['error']?.toString() ??
+                  errorVal['msg']?.toString() ??
+                  errorVal.toString();
             } else {
               message = errorVal.toString();
             }
@@ -133,10 +134,7 @@ class _LoginPageState extends State<LoginPage> {
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error: $e'),
-          backgroundColor: Colors.redAccent,
-        ),
+        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.redAccent),
       );
     } finally {
       if (mounted) {
@@ -161,21 +159,27 @@ class _LoginPageState extends State<LoginPage> {
                 Container(
                   height: 250, // Matched Signup
                   width: double.infinity,
-                  decoration: const BoxDecoration(
-                    color: Color(0xFFF9E8E8),
-                  ),
+                  decoration: const BoxDecoration(color: Color(0xFFF9E8E8)),
                 ),
-                
+
                 // Clouds
                 Positioned(
                   top: 80,
                   left: 40,
-                  child: Image.asset('assets/images/Cloud.png', width: 70, opacity: const AlwaysStoppedAnimation(0.6)),
+                  child: Image.asset(
+                    'assets/images/Cloud.png',
+                    width: 70,
+                    opacity: const AlwaysStoppedAnimation(0.6),
+                  ),
                 ),
                 Positioned(
                   top: 120,
                   right: 50,
-                  child: Image.asset('assets/images/Cloud.png', width: 90, opacity: const AlwaysStoppedAnimation(0.6)),
+                  child: Image.asset(
+                    'assets/images/Cloud.png',
+                    width: 90,
+                    opacity: const AlwaysStoppedAnimation(0.6),
+                  ),
                 ),
 
                 // Buildings
@@ -218,10 +222,7 @@ class _LoginPageState extends State<LoginPage> {
                   right: 15,
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      _buildLogo(),
-                      _buildSkipButton(context),
-                    ],
+                    children: [_buildLogo(), _buildSkipButton(context)],
                   ),
                 ),
               ],
@@ -239,7 +240,10 @@ class _LoginPageState extends State<LoginPage> {
                     topRight: Radius.circular(20),
                   ),
                 ),
-                padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 30),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 15,
+                  vertical: 30,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -286,7 +290,10 @@ class _LoginPageState extends State<LoginPage> {
                       Transform.translate(
                         offset: const Offset(0, -10),
                         child: Padding(
-                          padding: const EdgeInsets.only(left: 4.0, bottom: 0.0),
+                          padding: const EdgeInsets.only(
+                            left: 4.0,
+                            bottom: 0.0,
+                          ),
                           child: Text(
                             _emailValidationError!,
                             style: const TextStyle(
@@ -306,14 +313,13 @@ class _LoginPageState extends State<LoginPage> {
                             child: Padding(
                               padding: EdgeInsets.symmetric(vertical: 8.0),
                               child: CircularProgressIndicator(
-                                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF4B2B)),
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  Color(0xFFFF4B2B),
+                                ),
                               ),
                             ),
                           )
-                        : AuthButton(
-                            text: 'Get OTP',
-                            onTap: _getOtp,
-                          ),
+                        : AuthButton(text: 'Get OTP', onTap: _getOtp),
 
                     const SizedBox(height: 20),
 
@@ -323,13 +329,19 @@ class _LoginPageState extends State<LoginPage> {
                       children: [
                         const Text(
                           'New here? ',
-                          style: TextStyle(color: Colors.black54, fontWeight: FontWeight.w500, fontSize: 16),
+                          style: TextStyle(
+                            color: Colors.black54,
+                            fontWeight: FontWeight.w500,
+                            fontSize: 16,
+                          ),
                         ),
                         GestureDetector(
                           onTap: () {
                             Navigator.pushReplacement(
                               context,
-                              MaterialPageRoute(builder: (context) => const SignupPage()),
+                              MaterialPageRoute(
+                                builder: (context) => const SignupPage(),
+                              ),
                             );
                           },
                           child: const Text(
@@ -382,7 +394,9 @@ class _LoginPageState extends State<LoginPage> {
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => const LocationSelectionPage()),
+          MaterialPageRoute(
+            builder: (context) => const LocationSelectionPage(),
+          ),
         );
       },
       child: Container(

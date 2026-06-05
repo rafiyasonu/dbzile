@@ -326,7 +326,23 @@ class _CarListPageState extends State<CarListPage> {
                           ),
                         ),
 
-                      if (!_isLoading || _carList.isNotEmpty)
+                      if (!_isLoading &&
+                          _carList.isEmpty &&
+                          _errorMessage == null)
+                        const SliverFillRemaining(
+                          child: Center(
+                            child: Text(
+                              'No Ads available',
+                              style: TextStyle(
+                                fontSize: 16,
+                                color: Colors.grey,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                        ),
+
+                      if (_carList.isNotEmpty)
                         SliverList(
                           delegate: SliverChildBuilderDelegate(
                             (context, index) {

@@ -350,12 +350,12 @@ class _OtpPageState extends State<OtpPage> {
             await prefs.setString("member_data", jsonEncode(memberData));
           }
 
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Verification successful!'),
-              backgroundColor: Colors.green,
-            ),
-          );
+          // ScaffoldMessenger.of(context).showSnackBar(
+          //   const SnackBar(
+          //     content: Text('Verification successful!'),
+          //     backgroundColor: Colors.green,
+          //   ),
+          // );
 
           // After successful login, ensure location is selected.
           final locationPrefs = await SharedPreferences.getInstance();
