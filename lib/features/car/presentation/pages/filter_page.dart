@@ -56,36 +56,11 @@ class _FilterPageState extends State<FilterPage> {
 
       if (response != null && response['status'] == 1) {
         final data = response['data'];
-        final Map<String, dynamic> newFieldOptions = {};
-
-        if (data != null && data is Map) {
-          // 1. Parse static_field fields
-          if (data['static_field'] is List) {
-            final List<dynamic> steps = data['static_field'];
-            for (var step in steps) {
-              if (step is Map && step['fields'] is List) {
-                for (var field in step['fields']) {
-                  if (field is Map && field['name'] != null) {
-                    final name = field['name'].toString();
-                    newFieldOptions[name] = field;
-                  }
-                }
-              }
-            }
-          }
-
-          // 2. Merge field_options
-          if (data['field_options'] is Map) {
-            final fieldOpts = Map<String, dynamic>.from(data['field_options']);
-            fieldOpts.forEach((key, value) {
-              newFieldOptions[key] = value;
-            });
-          }
+        if (data != null && data is Map && data['field_options'] is Map) {
+          setState(() {
+            _fieldOptions = Map<String, dynamic>.from(data['field_options']);
+          });
         }
-
-        setState(() {
-          _fieldOptions = newFieldOptions;
-        });
       }
     } catch (e) {
       debugPrint('Error fetching field options: $e');
