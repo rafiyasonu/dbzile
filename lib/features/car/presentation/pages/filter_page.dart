@@ -56,15 +56,92 @@ class _FilterPageState extends State<FilterPage> {
 
       if (response != null && response['status'] == 1) {
         final data = response['data'];
+        final Map<String, dynamic> extractedFieldOptions = {};
+
         if (data != null && data is Map && data['field_options'] is Map) {
-          setState(() {
-            _fieldOptions = Map<String, dynamic>.from(data['field_options']);
-          });
+          extractedFieldOptions.addAll(
+            Map<String, dynamic>.from(data['field_options']),
+          );
         }
+
+        if (data != null && data is Map && data['static_field'] is List) {
+          final List<dynamic> steps = data['static_field'];
+          for (var step in steps) {
+            if (step is Map && step['fields'] is List) {
+              for (var field in step['fields']) {
+                if (field is Map) {
+                  final String? name = field['name']?.toString();
+                  if (name != null) {
+                    extractedFieldOptions[name] = field;
+                    if (name.contains('[') && name.contains(']')) {
+                      final shortName = name.substring(
+                        name.indexOf('[') + 1,
+                        name.indexOf(']'),
+                      );
+                      extractedFieldOptions[shortName] = field;
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        setState(() {
+          _fieldOptions = extractedFieldOptions;
+        });
       }
     } catch (e) {
       debugPrint('Error fetching field options: $e');
     } finally {
+      setState(() => _isLoadingFieldOptions = false);
+    }
+  }
+
+  Future<void> _fetchInitialFieldOptions(String brandKey) async {
+    setState(() {
+      _isLoadingFieldOptions = true;
+    });
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final memberDataStr = prefs.getString('member_data');
+      String memberId = '1';
+      if (memberDataStr != null) {
+        final memberData = jsonDecode(memberDataStr);
+        memberId = memberData['member_id']?.toString() ?? '1';
+      }
+      var stateKey = prefs.getString('selected_state_key') ?? '';
+      if (stateKey.isEmpty && memberDataStr != null) {
+        try {
+          final memberData = jsonDecode(memberDataStr);
+          stateKey = memberData['state_key']?.toString() ?? '';
+        } catch (_) {}
+      }
+
+      final authUser = AuthUser();
+      final response = await authUser.callApi(
+        method: 'GET',
+        api: 'post_ads',
+        data: {
+          'originatesoft_location': stateKey,
+          'member_id': memberId,
+          'category_key': 'used-car',
+          'category_subchild_key': brandKey,
+        },
+        requireAuth: false,
+      );
+
+      String modelKey = '';
+      if (response != null && response['status'] == 1) {
+        final data = response['data'];
+        if (data is List && data.isNotEmpty) {
+          modelKey = data.first['category_sub_subchild_key']?.toString() ?? '';
+        }
+      }
+
+      await _fetchFieldOptions(brandKey, modelKey);
+    } catch (e) {
+      debugPrint('Error fetching initial field options: $e');
       setState(() => _isLoadingFieldOptions = false);
     }
   }
@@ -119,6 +196,11 @@ class _FilterPageState extends State<FilterPage> {
               };
             }).toList();
           });
+
+          if (_dynamicBrands.isNotEmpty) {
+            final firstBrandKey = _dynamicBrands.first['key']!;
+            await _fetchInitialFieldOptions(firstBrandKey);
+          }
         }
       }
     } catch (e) {
@@ -410,9 +492,11 @@ class _FilterPageState extends State<FilterPage> {
               if (isSelected) {
                 _dynamicModels.clear();
                 _selections['Model']!.clear();
+                _fetchFieldOptions('', '');
               } else {
                 currentSelection.add(brandKey);
                 _fetchModelsForBrand(brandKey);
+                _fetchFieldOptions(brandKey, '');
               }
             });
           },
@@ -507,7 +591,10 @@ class _FilterPageState extends State<FilterPage> {
           onTap: () {
             setState(() {
               currentSelection.clear(); // Only single selection for model
-              if (!isSelected) {
+              if (isSelected) {
+                final brandKey = brandSelections.first;
+                _fetchFieldOptions(brandKey, '');
+              } else {
                 currentSelection.add(modelKey);
                 final brandKey = brandSelections.first;
                 _fetchFieldOptions(brandKey, modelKey);
