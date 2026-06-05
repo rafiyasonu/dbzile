@@ -656,7 +656,7 @@ class _FilterPageState extends State<FilterPage> {
       case 'Fuel Type':
         return 'fuel_type';
       case 'Transmission':
-        return 'transmission_typ';
+        return 'transmission_type';
       case 'Color':
         return 'color';
       default:
@@ -695,6 +695,11 @@ class _FilterPageState extends State<FilterPage> {
         _fieldOptions[apiFieldKey]['values'] is List &&
         (_fieldOptions[apiFieldKey]['values'] as List).isNotEmpty) {
       options = _fieldOptions[apiFieldKey]['values'];
+    } else if (apiFieldKey == 'transmission_type' &&
+        _fieldOptions['transmission_typ'] != null &&
+        _fieldOptions['transmission_typ']['values'] is List &&
+        (_fieldOptions['transmission_typ']['values'] as List).isNotEmpty) {
+      options = _fieldOptions['transmission_typ']['values'];
     } else if (apiFieldKey == 'fuel_type' &&
         _fieldOptions['fuel_tank_capacity'] != null &&
         _fieldOptions['fuel_tank_capacity']['values'] is List &&
