@@ -1,4 +1,7 @@
+import 'dart:convert';
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:dbzile/core/api_config.dart';
 
@@ -117,14 +120,17 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
     try {
       final response = await _authUser.callApi(
         method: 'POST',
-        api: 'send_mesage',
+        api: 'sendmessage',
         data: {
-          'chatroom': widget.chatroomId,
+          'channel_id': widget.chatroomId,
+          'senderid': _memberId,
+          'type': 'TEXT',
           'message': text,
-          'member_id': _memberId,
         },
+        extraQuery: {'member_id': _memberId},
         requireAuth: false,
       );
+      print("📩 Send message response: $response");
 
       if (response != null && response['status'].toString() == '1') {
         // Refresh to get server timestamps and message IDs
@@ -133,6 +139,231 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
     } catch (e) {
       debugPrint("⚠️ Send message error: $e");
     }
+  }
+
+  Future<void> _pickAndUploadAttachment() async {
+    final ImagePicker picker = ImagePicker();
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.only(
+          topLeft: Radius.circular(20),
+          topRight: Radius.circular(20),
+        ),
+      ),
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'Select Attachment Source',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF2D2F3A),
+              ),
+            ),
+            const SizedBox(height: 20),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                GestureDetector(
+                  onTap: () => Navigator.pop(context, ImageSource.camera),
+                  child: Column(
+                    children: const [
+                      CircleAvatar(
+                        radius: 25,
+                        backgroundColor: Color(0xFFFF5252),
+                        child: Icon(Icons.camera_alt, color: Colors.white),
+                      ),
+                      SizedBox(height: 8),
+                      Text(
+                        'Camera',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () => Navigator.pop(context, ImageSource.gallery),
+                  child: Column(
+                    children: const [
+                      CircleAvatar(
+                        radius: 25,
+                        backgroundColor: Colors.blue,
+                        child: Icon(Icons.photo_library, color: Colors.white),
+                      ),
+                      SizedBox(height: 8),
+                      Text(
+                        'Gallery',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+
+    if (source == null) return;
+
+    try {
+      final XFile? file = await picker.pickImage(source: source);
+      if (file == null) return;
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          backgroundColor: Colors.green,
+          content: Row(
+            children: [
+              SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  color: Colors.white,
+                  strokeWidth: 2,
+                ),
+              ),
+              SizedBox(width: 15),
+              Text('Uploading attachment...'),
+            ],
+          ),
+          duration: Duration(days: 1),
+        ),
+      );
+
+      final File fileObj = File(file.path);
+      final response = await _authUser.callApi(
+        method: 'CUSTOM_POST',
+        api: 'uploadattachment',
+        data: {'fileinput': fileObj},
+        extraQuery: {'from': 'message'},
+        requireAuth: false,
+      );
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).clearSnackBars();
+
+      if (response != null && response['status'].toString() == '1') {
+        final uploadResponse = response['upload_response'];
+        final fileName = uploadResponse['file_name']?.toString() ?? '';
+        final fileUrl = response['file_url']?.toString() ?? '';
+
+        if (fileName.isNotEmpty) {
+          final String attachmentJson = jsonEncode({
+            'file_name': fileName,
+            'original_name': uploadResponse['original_name']?.toString() ?? '',
+          });
+
+          final tempMsgId = DateTime.now().millisecondsSinceEpoch.toString();
+          final tempMessage = {
+            'message_id': tempMsgId,
+            'message': attachmentJson,
+            'is_file': '1',
+            'sender_id': _memberId,
+            'sending_date': DateTime.now().toString().substring(0, 19),
+            'is_read': '0',
+            'type': 'ATTACHMENT',
+            'sender_profile': {'member_name': 'Me', 'logo': ''},
+          };
+
+          setState(() {
+            _messages.insert(0, tempMessage);
+          });
+
+          final sendResponse = await _authUser.callApi(
+            method: 'POST',
+            api: 'sendmessage',
+            data: {
+              'channel_id': widget.chatroomId,
+              'senderid': _memberId,
+              'type': 'ATTACHMENT',
+              'message': attachmentJson,
+            },
+            extraQuery: {'member_id': _memberId},
+            requireAuth: false,
+          );
+
+          print("📩 Send attachment message response: $sendResponse");
+
+          if (sendResponse != null &&
+              sendResponse['status'].toString() == '1') {
+            _fetchMessages(showLoading: false);
+          }
+        }
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              response?['message'] ?? 'Failed to upload attachment',
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).clearSnackBars();
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error uploading attachment: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  bool _isJson(String str) {
+    final s = str.trim();
+    return s.startsWith('{') && s.endsWith('}');
+  }
+
+  bool _isImageUrl(String url) {
+    final lower = url.toLowerCase();
+    return lower.startsWith('http') &&
+        (lower.contains('/tempfile/') ||
+            lower.contains('/userupload/') ||
+            lower.endsWith('.jpg') ||
+            lower.endsWith('.jpeg') ||
+            lower.endsWith('.png') ||
+            lower.endsWith('.webp') ||
+            lower.endsWith('.gif'));
+  }
+
+  String _resolveImageUrl(String? url) {
+    if (url == null || url.isEmpty) return '';
+    if (url.contains('localhost')) {
+      try {
+        final baseUri = Uri.parse(ApiConfig.baseUrl);
+        final rawUri = Uri.parse(url);
+        return rawUri
+            .replace(
+              scheme: baseUri.scheme,
+              host: baseUri.host,
+              port:
+                  (baseUri.port == 80 ||
+                      baseUri.port == 443 ||
+                      baseUri.port == 0)
+                  ? null
+                  : baseUri.port,
+            )
+            .toString();
+      } catch (e) {
+        debugPrint("⚠️ URL parsing error for $url: $e");
+      }
+    }
+    return url;
   }
 
   String _formatTime(String timeStr) {
@@ -332,6 +563,18 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
     required bool isMe,
     required String time,
   }) {
+    String displayMessage = message;
+    if (_isJson(message)) {
+      try {
+        final parsed = jsonDecode(message);
+        final fileName = parsed['file_name'] ?? '';
+        final baseUrl = ApiConfig.baseUrl.replaceAll('/app/', '');
+        displayMessage = "$baseUrl/userupload/tempfile/$fileName";
+      } catch (_) {
+        displayMessage = message;
+      }
+    }
+
     return Padding(
       padding: const EdgeInsets.only(bottom: 15),
       child: Column(
@@ -359,14 +602,39 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
                   ),
               ],
             ),
-            child: Text(
-              message,
-              style: TextStyle(
-                color: isMe ? Colors.white : const Color(0xFF2D2F3A),
-                fontSize: 14,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
+            child: _isImageUrl(displayMessage)
+                ? ClipRRect(
+                    borderRadius: BorderRadius.circular(10),
+                    child: Image.network(
+                      _resolveImageUrl(displayMessage),
+                      fit: BoxFit.cover,
+                      loadingBuilder: (context, child, loadingProgress) {
+                        if (loadingProgress == null) return child;
+                        return const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(15.0),
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          ),
+                        );
+                      },
+                      errorBuilder: (context, error, stackTrace) => Text(
+                        displayMessage,
+                        style: TextStyle(
+                          color: isMe ? Colors.white : const Color(0xFF2D2F3A),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  )
+                : Text(
+                    displayMessage,
+                    style: TextStyle(
+                      color: isMe ? Colors.white : const Color(0xFF2D2F3A),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
           ),
           const SizedBox(height: 4),
           Text(
@@ -388,13 +656,16 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
       decoration: const BoxDecoration(color: Colors.white),
       child: Row(
         children: [
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Colors.grey.shade100,
-              shape: BoxShape.circle,
+          GestureDetector(
+            onTap: _pickAndUploadAttachment,
+            child: Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: Colors.grey.shade100,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.add, color: Colors.grey, size: 24),
             ),
-            child: const Icon(Icons.add, color: Colors.grey, size: 24),
           ),
           const SizedBox(width: 10),
           Expanded(
