@@ -1,8 +1,10 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'chat_details_page.dart';
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:dbzile/core/api_config.dart';
 import '../../../car/presentation/pages/car_details_page.dart';
+import '../../data/pusher_service.dart';
 
 class ChatListPage extends StatefulWidget {
   const ChatListPage({super.key});
@@ -19,6 +21,8 @@ class _ChatListPageState extends State<ChatListPage> {
   String _memberId = '1';
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
+  Timer? _debounceTimer;
+  final Set<String> _subscribedChatrooms = {};
 
   int _currentPage = 1;
   int _totalPages = 1;
@@ -37,6 +41,14 @@ class _ChatListPageState extends State<ChatListPage> {
   void dispose() {
     _searchController.dispose();
     _scrollController.dispose();
+    _debounceTimer?.cancel();
+    
+    final PusherService pusherService = PusherService();
+    for (var id in _subscribedChatrooms) {
+      pusherService.unsubscribeFromChannel(id, _onPusherMessageReceived);
+    }
+    _subscribedChatrooms.clear();
+    
     super.dispose();
   }
 
@@ -82,7 +94,11 @@ class _ChatListPageState extends State<ChatListPage> {
       final response = await _authUser.callApi(
         method: 'GET',
         api: 'get_conversation_group',
-        extraQuery: {'member_id': _memberId, 'page': _currentPage.toString()},
+        extraQuery: {
+          'member_id': _memberId,
+          'page': _currentPage.toString(),
+          if (_searchQuery.trim().length > 2) 'term': _searchQuery.trim(),
+        },
         requireAuth: false,
       );
 
@@ -102,6 +118,7 @@ class _ChatListPageState extends State<ChatListPage> {
           _isLoadingMore = false;
           _hasMore = _currentPage < _totalPages;
         });
+        _updatePusherSubscriptions();
       } else {
         setState(() {
           _errorMessage =
@@ -116,6 +133,56 @@ class _ChatListPageState extends State<ChatListPage> {
         _errorMessage = 'Error: $e';
         _isLoading = false;
         _isLoadingMore = false;
+      });
+    }
+  }
+
+  void _updatePusherSubscriptions() {
+    final PusherService pusherService = PusherService();
+    final currentChatroomIds = _conversations
+        .map((conv) => conv['chatroom_id']?.toString())
+        .whereType<String>()
+        .toSet();
+
+    final toUnsubscribe = _subscribedChatrooms.difference(currentChatroomIds);
+    for (var id in toUnsubscribe) {
+      pusherService.unsubscribeFromChannel(id, _onPusherMessageReceived);
+    }
+    _subscribedChatrooms.removeAll(toUnsubscribe);
+
+    final toSubscribe = currentChatroomIds.difference(_subscribedChatrooms);
+    for (var id in toSubscribe) {
+      pusherService.subscribeToChannel(id, _onPusherMessageReceived);
+      _subscribedChatrooms.add(id);
+    }
+  }
+
+  void _onPusherMessageReceived(dynamic payload) {
+    if (payload == null) return;
+    debugPrint("Received message via Pusher in ChatListPage: $payload");
+
+    final String? roomid = payload['roomid']?.toString();
+    if (roomid == null) return;
+
+    if (mounted) {
+      setState(() {
+        final index = _conversations.indexWhere(
+          (conv) => conv['chatroom_id']?.toString() == roomid,
+        );
+
+        if (index != -1) {
+          final conversation = Map<String, dynamic>.from(_conversations[index]);
+          conversation['last_message'] = {
+            'message_id': payload['message_id']?.toString(),
+            'message': payload['message'] ?? '',
+            'sending_date': payload['created_datetime'] ?? '',
+            'is_read': '0',
+          };
+          _conversations.removeAt(index);
+          _conversations.insert(0, conversation);
+        } else {
+          _fetchConversations();
+        }
       });
     }
   }
@@ -146,6 +213,8 @@ class _ChatListPageState extends State<ChatListPage> {
   }
 
   List<dynamic> get _filteredConversations {
+    return _conversations;
+    /*
     if (_searchQuery.trim().isEmpty) {
       return _conversations;
     }
@@ -166,6 +235,7 @@ class _ChatListPageState extends State<ChatListPage> {
           hasMatchingUser ||
           lastMessage.contains(_searchQuery.toLowerCase());
     }).toList();
+    */
   }
 
   @override
@@ -290,7 +360,9 @@ class _ChatListPageState extends State<ChatListPage> {
 
         final name = otherUser['member_name'] ?? 'Unknown';
         final logoUrl = _resolveImageUrl(otherUser['logo']);
-        final lastMessageData = conv['last_message'] as Map<String, dynamic>?;
+        final lastMessageData = conv['last_message'] is Map
+            ? conv['last_message'] as Map
+            : null;
         final message = lastMessageData?['message'] ?? '';
         final timeStr = lastMessageData?['sending_date'] ?? '';
 
@@ -378,6 +450,13 @@ class _ChatListPageState extends State<ChatListPage> {
           onChanged: (val) {
             setState(() {
               _searchQuery = val;
+            });
+            _debounceTimer?.cancel();
+            _debounceTimer = Timer(const Duration(milliseconds: 500), () {
+              final query = _searchQuery.trim();
+              if (query.length > 2 || query.isEmpty) {
+                _fetchConversations();
+              }
             });
           },
           decoration: InputDecoration(

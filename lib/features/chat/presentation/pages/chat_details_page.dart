@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:dbzile/core/api_config.dart';
 import '../../../car/presentation/pages/car_details_page.dart';
+import '../../data/pusher_service.dart';
 
 class ChatDetailsPage extends StatefulWidget {
   final String name;
@@ -35,18 +36,67 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
   bool _isLoading = true;
   String? _errorMessage;
   String _memberId = '1';
+  final PusherService _pusherService = PusherService();
 
   @override
   void initState() {
     super.initState();
     _fetchMessages();
+    _subscribeToPusher();
   }
 
   @override
   void dispose() {
+    _pusherService.unsubscribeFromChannel(
+      widget.chatroomId,
+      _onPusherMessageReceived,
+    );
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  void _subscribeToPusher() {
+    _pusherService.subscribeToChannel(
+      widget.chatroomId,
+      _onPusherMessageReceived,
+    );
+  }
+
+  void _onPusherMessageReceived(dynamic payload) {
+    if (payload == null) return;
+    debugPrint("Received message via Pusher in ChatDetailsPage: $payload");
+
+    final String? messageId = payload['message_id']?.toString();
+    if (messageId == null) return;
+
+    // Prevent duplicates
+    final bool alreadyExists = _messages.any(
+      (msg) => msg['message_id']?.toString() == messageId,
+    );
+    if (alreadyExists) return;
+
+    final newMessage = {
+      'message_id': messageId,
+      'message': payload['message'] ?? '',
+      'is_file': payload['type'] == 'ATTACHMENT' ? '1' : null,
+      'sender_id': payload['senderid']?.toString(),
+      'sending_date':
+          payload['created_datetime'] ??
+          DateTime.now().toString().substring(0, 19),
+      'is_read': '0',
+      'type': payload['type'] ?? 'TEXT',
+      'sender_profile': {
+        'member_name': payload['sender_profile']?['name'] ?? 'Unknown',
+        'logo': payload['sender_profile']?['avatar'] ?? '',
+      },
+    };
+
+    if (mounted) {
+      setState(() {
+        _messages.insert(0, newMessage);
+      });
+    }
   }
 
   Future<void> _fetchMessages({bool showLoading = true}) async {
