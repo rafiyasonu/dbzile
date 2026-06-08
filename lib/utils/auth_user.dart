@@ -44,9 +44,7 @@ class AuthUser {
       headers["Cookie"] = _sessionCookie!;
     }
 
-    Map<String, dynamic> queryParams = {
-      "originatesoft_lang": currentLang,
-    };
+    Map<String, dynamic> queryParams = {"originatesoft_lang": currentLang};
     extraQuery.forEach((key, value) {
       if (value is List) {
         queryParams[key] = value.map((e) => e.toString()).toList();

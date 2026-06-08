@@ -93,19 +93,19 @@ class _ContactSellerPageState extends State<ContactSellerPage> {
               ),
             ],
           ),
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              border: Border.all(color: Colors.grey.shade200),
-            ),
-            child: const Icon(
-              Icons.headset_mic_outlined,
-              color: Color(0xFFE8441E),
-              size: 22,
-            ),
-          ),
+          // Container(
+          //   padding: const EdgeInsets.all(10),
+          //   decoration: BoxDecoration(
+          //     color: Colors.white,
+          //     shape: BoxShape.circle,
+          //     border: Border.all(color: Colors.grey.shade200),
+          //   ),
+          //   child: const Icon(
+          //     Icons.headset_mic_outlined,
+          //     color: Color(0xFFE8441E),
+          //     size: 22,
+          //   ),
+          // ),
         ],
       ),
     );
@@ -194,7 +194,9 @@ class _ContactSellerPageState extends State<ContactSellerPage> {
                     )
                   : null,
               borderRadius: BorderRadius.circular(20),
-              border: isSelected ? null : Border.all(color: Colors.grey.shade300),
+              border: isSelected
+                  ? null
+                  : Border.all(color: Colors.grey.shade300),
             ),
             child: Text(
               interest,
@@ -223,10 +225,7 @@ class _ContactSellerPageState extends State<ContactSellerPage> {
         maxLines: null,
         decoration: InputDecoration(
           hintText: 'Note',
-          hintStyle: TextStyle(
-            color: Colors.grey.shade500,
-            fontSize: 14,
-          ),
+          hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 14),
           border: InputBorder.none,
           isDense: true,
           contentPadding: EdgeInsets.zero,
@@ -238,9 +237,7 @@ class _ContactSellerPageState extends State<ContactSellerPage> {
   Widget _buildBottomSection() {
     return Container(
       padding: const EdgeInsets.fromLTRB(15, 20, 15, 28),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-      ),
+      decoration: const BoxDecoration(color: Colors.white),
       child: GestureDetector(
         onTap: () {
           // Handle send message
@@ -251,10 +248,7 @@ class _ContactSellerPageState extends State<ContactSellerPage> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(30),
             gradient: const LinearGradient(
-              colors: [
-                Color(0xFFFF3B3B),
-                Color(0xFFFF6B00),
-              ],
+              colors: [Color(0xFFFF3B3B), Color(0xFFFF6B00)],
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,
             ),

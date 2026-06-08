@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'filter_page.dart';
 import 'contact_seller_page.dart';
 import 'car_details_page.dart';
@@ -1610,8 +1611,32 @@ class _ReportBottomSheetState extends State<ReportBottomSheet> {
   }
 }
 
-class ListHeader extends StatelessWidget {
+class ListHeader extends StatefulWidget {
   const ListHeader({super.key});
+
+  @override
+  State<ListHeader> createState() => _ListHeaderState();
+}
+
+class _ListHeaderState extends State<ListHeader> {
+  String _selectedLocation = 'Kolkata';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLocation();
+  }
+
+  Future<void> _loadLocation() async {
+    final prefs = await SharedPreferences.getInstance();
+    final city = prefs.getString("selected_city");
+    final locality = prefs.getString("selected_locality");
+    if (mounted) {
+      setState(() {
+        _selectedLocation = city ?? locality ?? 'Kolkata';
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1644,7 +1669,9 @@ class ListHeader extends StatelessWidget {
                     MaterialPageRoute(
                       builder: (context) => const LocationSelectionPage(),
                     ),
-                  );
+                  ).then((_) {
+                    _loadLocation();
+                  });
                 },
                 child: Row(
                   children: [
@@ -1668,9 +1695,9 @@ class ListHeader extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    const Text(
-                      'Kolkata',
-                      style: TextStyle(
+                    Text(
+                      _selectedLocation,
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 16,
                         fontWeight: FontWeight.w900,

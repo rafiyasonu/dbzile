@@ -1,8 +1,125 @@
 import 'package:flutter/material.dart';
 import 'chat_details_page.dart';
+import 'package:dbzile/utils/auth_user.dart';
+import 'package:dbzile/core/api_config.dart';
 
-class ChatListPage extends StatelessWidget {
+class ChatListPage extends StatefulWidget {
   const ChatListPage({super.key});
+
+  @override
+  State<ChatListPage> createState() => _ChatListPageState();
+}
+
+class _ChatListPageState extends State<ChatListPage> {
+  final AuthUser _authUser = AuthUser();
+  List<dynamic> _conversations = [];
+  bool _isLoading = true;
+  String? _errorMessage;
+  String _memberId = '1';
+  String _searchQuery = '';
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchConversations();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _fetchConversations() async {
+    if (!mounted) return;
+    setState(() {
+      _isLoading = true;
+      _errorMessage = null;
+    });
+
+    try {
+      if (_authUser.isLoggedIn) {
+        final memberData = await _authUser.getMemberData();
+        if (memberData != null && memberData['member_id'] != null) {
+          _memberId = memberData['member_id'].toString();
+        }
+      }
+
+      final response = await _authUser.callApi(
+        method: 'GET',
+        api: 'get_conversation_group',
+        extraQuery: {'member_id': _memberId},
+        requireAuth: false,
+      );
+
+      if (!mounted) return;
+
+      if (response != null && response['status'].toString() == '1') {
+        final data = response['data'];
+        final List<dynamic> conversations = data['all_conversation'] ?? [];
+        setState(() {
+          _conversations = conversations;
+          _isLoading = false;
+        });
+      } else {
+        setState(() {
+          _errorMessage =
+              response?['message'] ?? 'Failed to load conversations';
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _errorMessage = 'Error: $e';
+        _isLoading = false;
+      });
+    }
+  }
+
+  String _resolveImageUrl(String? url) {
+    if (url == null || url.isEmpty) return '';
+    if (url.contains('localhost')) {
+      try {
+        final baseUri = Uri.parse(ApiConfig.baseUrl);
+        final rawUri = Uri.parse(url);
+        return rawUri
+            .replace(
+              scheme: baseUri.scheme,
+              host: baseUri.host,
+              port:
+                  (baseUri.port == 80 ||
+                      baseUri.port == 443 ||
+                      baseUri.port == 0)
+                  ? null
+                  : baseUri.port,
+            )
+            .toString();
+      } catch (e) {
+        debugPrint("⚠️ URL parsing error for $url: $e");
+      }
+    }
+    return url;
+  }
+
+  List<dynamic> get _filteredConversations {
+    if (_searchQuery.trim().isEmpty) {
+      return _conversations;
+    }
+    return _conversations.where((conv) {
+      final projectTitle = (conv['project_title'] ?? '')
+          .toString()
+          .toLowerCase();
+      final users = conv['users'] as List? ?? [];
+      final hasMatchingUser = users.any((u) {
+        final name = (u['member_name'] ?? '').toString().toLowerCase();
+        return name.contains(_searchQuery.toLowerCase());
+      });
+      return projectTitle.contains(_searchQuery.toLowerCase()) ||
+          hasMatchingUser;
+    }).toList();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -13,42 +130,143 @@ class ChatListPage extends StatelessWidget {
           children: [
             _buildHeader(context),
             _buildSearchBar(),
-        
             Expanded(
-              child: ListView(
-                padding: const EdgeInsets.symmetric(vertical: 15),
-                children: [
-                  _buildChatItem(
-                    context,
-                    name: '9874430637',
-                    message: 'lorem ipsum dolor sit amet lorem',
-                    time: 'Just Now',
-                    unreadCount: 5,
-                    imageUrl: 'assets/images/profile.png',
-                  ),
-                  _buildChatItem(
-                    context,
-                    name: '879874698',
-                    message: 'lorem ipsum dolor sit amet lorem',
-                    time: '1min ago',
-                    unreadCount: 9,
-                    isMoreThanNine: true,
-                    imageUrl: 'assets/images/profile1.png',
-                  ),
-                  _buildChatItem(
-                    context,
-                    name: '9687456325',
-                    message: 'lorem ipsum dolor sit amet lorem',
-                    time: '4min ago',
-                    unreadCount: 0,
-                    imageUrl: 'assets/images/profile2.png',
-                  ),
-                ],
+              child: RefreshIndicator(
+                onRefresh: _fetchConversations,
+                child: _buildBody(),
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildBody() {
+    if (_isLoading && _conversations.isEmpty) {
+      return const Center(
+        child: CircularProgressIndicator(
+          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF4B2B)),
+        ),
+      );
+    }
+
+    if (_errorMessage != null && _conversations.isEmpty) {
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          SizedBox(height: MediaQuery.of(context).size.height * 0.25),
+          Center(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const Icon(
+                  Icons.error_outline_rounded,
+                  size: 50,
+                  color: Colors.grey,
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  _errorMessage!,
+                  style: const TextStyle(color: Colors.grey, fontSize: 15),
+                ),
+                const SizedBox(height: 16),
+                ElevatedButton(
+                  onPressed: _fetchConversations,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFFFF4B2B),
+                    foregroundColor: Colors.white,
+                  ),
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    final list = _filteredConversations;
+    if (list.isEmpty) {
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          SizedBox(height: MediaQuery.of(context).size.height * 0.25),
+          const Center(
+            child: Column(
+              children: [
+                Icon(
+                  Icons.chat_bubble_outline_rounded,
+                  size: 50,
+                  color: Colors.grey,
+                ),
+                SizedBox(height: 16),
+                Text(
+                  'No conversations found',
+                  style: TextStyle(color: Colors.grey, fontSize: 15),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    return ListView.builder(
+      padding: const EdgeInsets.symmetric(vertical: 15),
+      physics: const AlwaysScrollableScrollPhysics(),
+      itemCount: list.length,
+      itemBuilder: (context, index) {
+        final conv = list[index];
+        final chatwith = conv['chatwith']?.toString() ?? '';
+        final usersList = conv['users'] as List? ?? [];
+
+        // Find the other participant in the chat
+        final otherUser = usersList.firstWhere(
+          (u) => u['member_id']?.toString() == chatwith,
+          orElse: () => usersList.firstWhere(
+            (u) => u['member_id']?.toString() != _memberId,
+            orElse: () => usersList.isNotEmpty ? usersList.first : {},
+          ),
+        );
+
+        final name = otherUser['member_name'] ?? 'Unknown';
+        final logoUrl = _resolveImageUrl(otherUser['logo']);
+        final lastMessageData = conv['last_message'] as Map<String, dynamic>?;
+        final message = lastMessageData?['message'] ?? '';
+        final timeStr = lastMessageData?['sending_date'] ?? '';
+
+        // Formats "yyyy-MM-dd HH:mm:ss" to relative time or simpler display
+        String displayTime = '';
+        if (timeStr.isNotEmpty) {
+          try {
+            final dt = DateTime.parse(timeStr);
+            final diff = DateTime.now().difference(dt);
+            if (diff.inMinutes < 60) {
+              displayTime = diff.inMinutes <= 0
+                  ? 'Just Now'
+                  : '${diff.inMinutes}m ago';
+            } else if (diff.inHours < 24) {
+              displayTime = '${diff.inHours}h ago';
+            } else {
+              displayTime = '${diff.inDays}d ago';
+            }
+          } catch (_) {
+            displayTime = timeStr;
+          }
+        }
+
+        return _buildChatItem(
+          context,
+          name: name,
+          message: message,
+          projectTitle: conv['project_title']?.toString() ?? '',
+          time: displayTime,
+          unreadCount: 0, // Mock or retrieve unread count if available in API
+          imageUrl: logoUrl,
+          chatroomId: conv['chatroom_id']?.toString() ?? '',
+        );
+      },
     );
   }
 
@@ -92,16 +310,26 @@ class ChatListPage extends StatelessWidget {
       child: Container(
         height: 50,
         decoration: BoxDecoration(
-          color: Color.fromARGB(255, 240, 240, 240),
+          color: const Color.fromARGB(255, 240, 240, 240),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(color: Colors.grey.shade300, width: 1),
         ),
         child: TextField(
+          controller: _searchController,
+          onChanged: (val) {
+            setState(() {
+              _searchQuery = val;
+            });
+          },
           decoration: InputDecoration(
             prefixIcon: const Icon(Icons.search, color: Colors.grey, size: 24),
             hintText: 'Search here',
             border: InputBorder.none,
-            hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 15, fontWeight: FontWeight.w600),
+            hintStyle: TextStyle(
+              color: Colors.grey.shade500,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+            ),
             contentPadding: const EdgeInsets.symmetric(vertical: 12),
           ),
         ),
@@ -113,9 +341,11 @@ class ChatListPage extends StatelessWidget {
     BuildContext context, {
     required String name,
     required String message,
+    required String projectTitle,
     required String time,
     required int unreadCount,
     required String imageUrl,
+    required String chatroomId,
     bool isMoreThanNine = false,
   }) {
     return InkWell(
@@ -126,6 +356,8 @@ class ChatListPage extends StatelessWidget {
             builder: (context) => ChatDetailsPage(
               name: name,
               imageUrl: imageUrl,
+              chatroomId: chatroomId,
+              projectTitle: projectTitle,
             ),
           ),
         );
@@ -143,11 +375,19 @@ class ChatListPage extends StatelessWidget {
               ),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(30),
-                child: Image.asset(
-                  imageUrl,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => const Icon(Icons.person, color: Colors.grey),
-                ),
+                child: imageUrl.startsWith('http')
+                    ? Image.network(
+                        imageUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) =>
+                            const Icon(Icons.person, color: Colors.grey),
+                      )
+                    : Image.asset(
+                        imageUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) =>
+                            const Icon(Icons.person, color: Colors.grey),
+                      ),
               ),
             ),
             const SizedBox(width: 15),
@@ -163,12 +403,25 @@ class ChatListPage extends StatelessWidget {
                       color: Color(0xFF2D2F3A),
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  if (projectTitle.isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      projectTitle,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Colors.grey,
+                        fontWeight: FontWeight.w400,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                  const SizedBox(height: 4),
                   Text(
-                    message,
+                    message.isNotEmpty ? message : 'No messages yet',
                     style: TextStyle(
                       fontSize: 13,
-                      color: Colors.grey.shade600,
+                      color: Colors.black87,
                       fontWeight: FontWeight.w500,
                     ),
                     maxLines: 1,

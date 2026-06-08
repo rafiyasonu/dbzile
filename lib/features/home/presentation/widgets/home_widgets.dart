@@ -1,4 +1,6 @@
+import 'package:dbzile/features/notification/presentation/pages/notification_page.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../car/presentation/pages/car_list_page.dart';
 import '../../../postad/presentation/pages/post_ad_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
@@ -11,8 +13,32 @@ import '../../../location/presentation/pages/location_selection_page.dart';
 import '../../../auth/presentation/pages/login_page.dart';
 import '../../../../core/session/session.dart';
 
-class HomeHeader extends StatelessWidget {
+class HomeHeader extends StatefulWidget {
   const HomeHeader({super.key});
+
+  @override
+  State<HomeHeader> createState() => _HomeHeaderState();
+}
+
+class _HomeHeaderState extends State<HomeHeader> {
+  String _selectedLocation = 'Kolkata';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadLocation();
+  }
+
+  Future<void> _loadLocation() async {
+    final prefs = await SharedPreferences.getInstance();
+    final city = prefs.getString("selected_city");
+    final locality = prefs.getString("selected_locality");
+    if (mounted) {
+      setState(() {
+        _selectedLocation = city ?? locality ?? 'Kolkata';
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -45,7 +71,9 @@ class HomeHeader extends StatelessWidget {
                     MaterialPageRoute(
                       builder: (context) => const LocationSelectionPage(),
                     ),
-                  );
+                  ).then((_) {
+                    _loadLocation();
+                  });
                 },
                 child: Row(
                   children: [
@@ -69,9 +97,9 @@ class HomeHeader extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 10),
-                    const Text(
-                      'Kolkata',
-                      style: TextStyle(
+                    Text(
+                      _selectedLocation,
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 16,
                         fontWeight: FontWeight.w900,
@@ -81,34 +109,44 @@ class HomeHeader extends StatelessWidget {
                   ],
                 ),
               ),
-              Stack(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
+              GestureDetector(
+                onTap: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => const NotificationPage(),
                     ),
-                    child: const Icon(
-                      Icons.notifications_none,
-                      color: Colors.black,
-                      size: 22,
-                    ),
-                  ),
-                  Positioned(
-                    right: 2,
-                    top: 2,
-                    child: Container(
-                      height: 10,
-                      width: 10,
-                      decoration: BoxDecoration(
-                        color: Colors.red,
+                  );
+                },
+                child: Stack(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
                         shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
+                      ),
+                      child: const Icon(
+                        Icons.notifications_none,
+                        color: Colors.black,
+                        size: 22,
                       ),
                     ),
-                  ),
-                ],
+                    Positioned(
+                      right: 2,
+                      top: 2,
+                      child: Container(
+                        height: 10,
+                        width: 10,
+                        decoration: BoxDecoration(
+                          color: Colors.red,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 2),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),

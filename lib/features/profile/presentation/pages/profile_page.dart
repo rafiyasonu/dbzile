@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:dbzile/features/profile/presentation/pages/my_ads_page.dart';
 import 'package:dbzile/features/profile/presentation/pages/wishlist.dart';
 import 'package:dbzile/features/profile/presentation/pages/plans_page.dart';
+import 'package:dbzile/features/profile/presentation/pages/leads_page.dart';
+import 'package:dbzile/features/notification/presentation/pages/notification_page.dart';
 import 'package:dbzile/core/session/session.dart';
 import 'package:dbzile/features/auth/presentation/pages/login_page.dart';
 
@@ -46,23 +48,41 @@ class ProfilePage extends StatelessWidget {
                           'onTap': () {
                             Navigator.push(
                               context,
-                              MaterialPageRoute(builder: (context) => const PlansPage()),
+                              MaterialPageRoute(
+                                builder: (context) => const PlansPage(),
+                              ),
                             );
-                          }
+                          },
                         },
-                        {'icon': Icons.notifications_none, 'title': 'Notification'},
+                        {
+                          'icon': Icons.notifications_none,
+                          'title': 'Notification',
+                          'onTap': () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => const NotificationPage(),
+                              ),
+                            );
+                          },
+                        },
                       ]),
                       const SizedBox(height: 25),
                       _buildSectionTitle('More'),
                       const SizedBox(height: 10),
                       _buildListSection([
-                        {'icon': Icons.business_outlined, 'title': 'Become our Partner'},
+                        {
+                          'icon': Icons.business_outlined,
+                          'title': 'Become our Partner',
+                        },
                         {'icon': Icons.info_outline, 'title': 'About Us'},
-                        {'icon': Icons.shield_outlined, 'title': 'Privacy & Security'},
+                        {
+                          'icon': Icons.shield_outlined,
+                          'title': 'Privacy & Security',
+                        },
                         {'icon': Icons.help_outline, 'title': 'Help & Support'},
                       ]),
                       const SizedBox(height: 50),
-            
                     ],
                   ),
                 ),
@@ -92,7 +112,11 @@ class ProfilePage extends StatelessWidget {
                         color: Colors.white.withOpacity(0.15),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.arrow_back, color: Colors.white, size: 22),
+                      child: const Icon(
+                        Icons.arrow_back,
+                        color: Colors.white,
+                        size: 22,
+                      ),
                     ),
                   ),
                   const SizedBox(width: 15),
@@ -135,7 +159,9 @@ class ProfilePage extends StatelessWidget {
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white, width: 2),
                   image: const DecorationImage(
-                    image: AssetImage('assets/images/profile.png'), // Placeholder for user image
+                    image: AssetImage(
+                      'assets/images/profile.png',
+                    ), // Placeholder for user image
                     fit: BoxFit.cover,
                   ),
                 ),
@@ -171,7 +197,11 @@ class ProfilePage extends StatelessWidget {
                     const SizedBox(height: 4),
                     Row(
                       children: const [
-                        Icon(Icons.email_outlined, color: Colors.white70, size: 14),
+                        Icon(
+                          Icons.email_outlined,
+                          color: Colors.white70,
+                          size: 14,
+                        ),
                         SizedBox(width: 6),
                         Text(
                           'info@example.com',
@@ -195,7 +225,11 @@ class ProfilePage extends StatelessWidget {
                     shape: BoxShape.circle,
                     border: Border.all(color: Colors.white, width: 1),
                   ),
-                  child: const Icon(Icons.edit_outlined, color: Colors.white, size: 16),
+                  child: const Icon(
+                    Icons.edit_outlined,
+                    color: Colors.white,
+                    size: 16,
+                  ),
                 ),
               ),
             ],
@@ -215,10 +249,7 @@ class ProfilePage extends StatelessWidget {
       pageBuilder: (context, animation, secondaryAnimation) => const SizedBox(),
       transitionBuilder: (context, animation, secondaryAnimation, child) {
         return ScaleTransition(
-          scale: CurvedAnimation(
-            parent: animation,
-            curve: Curves.easeOutBack,
-          ),
+          scale: CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
           child: FadeTransition(
             opacity: animation,
             child: AlertDialog(
@@ -304,9 +335,7 @@ class ProfilePage extends StatelessWidget {
                         ),
                         child: const Text(
                           'Log Out',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: TextStyle(fontWeight: FontWeight.w600),
                         ),
                       ),
                     ),
@@ -367,8 +396,24 @@ class ProfilePage extends StatelessWidget {
               );
             },
           ),
-          _buildOverviewCard(Icons.people_outline, 'Leads', '24', 'New 5'),
-          _buildOverviewCard(Icons.visibility_outlined, 'Views', '30', 'This Month'),
+          _buildOverviewCard(
+            Icons.people_outline,
+            'Leads',
+            '24',
+            'New 5',
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const LeadsPage()),
+              );
+            },
+          ),
+          _buildOverviewCard(
+            Icons.visibility_outlined,
+            'Views',
+            '30',
+            'This Month',
+          ),
           _buildOverviewCard(
             Icons.favorite_border,
             'Wishlist',
@@ -386,70 +431,76 @@ class ProfilePage extends StatelessWidget {
     );
   }
 
-  Widget _buildOverviewCard(IconData icon, String title, String count, String subtitle, {VoidCallback? onTap}) {
+  Widget _buildOverviewCard(
+    IconData icon,
+    String title,
+    String count,
+    String subtitle, {
+    VoidCallback? onTap,
+  }) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-      padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 0),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            padding: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: const Color(0xFFF5F5F5),
-              borderRadius: BorderRadius.circular(10),
+        padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 12, 0),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(15),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.02),
+              blurRadius: 10,
+              offset: const Offset(0, 4),
             ),
-            child: Icon(icon, size: 18, color: const Color(0xFF2D2F3A)),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Colors.grey.shade500,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Text(
-                  count,
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFF2D2F3A),
-                  ),
-                ),
-                Text(
-                  subtitle,
-                  style: TextStyle(
-                    fontSize: 9,
-                    color: Colors.grey.shade400,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF5F5F5),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Icon(icon, size: 18, color: const Color(0xFF2D2F3A)),
             ),
-          ),
-        ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 11,
+                      color: Colors.grey.shade500,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  Text(
+                    count,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFF2D2F3A),
+                    ),
+                  ),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 9,
+                      color: Colors.grey.shade400,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
-}
+    );
+  }
 
   Widget _buildListSection(List<Map<String, dynamic>> items) {
     return Container(
@@ -474,10 +525,17 @@ class ProfilePage extends StatelessWidget {
               GestureDetector(
                 onTap: item['onTap'] as VoidCallback?,
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 15,
+                    vertical: 15,
+                  ),
                   child: Row(
                     children: [
-                      Icon(item['icon'] as IconData, size: 22, color: const Color(0xFF2D2F3A)),
+                      Icon(
+                        item['icon'] as IconData,
+                        size: 22,
+                        color: const Color(0xFF2D2F3A),
+                      ),
                       const SizedBox(width: 15),
                       Expanded(
                         child: Text(
@@ -489,7 +547,11 @@ class ProfilePage extends StatelessWidget {
                           ),
                         ),
                       ),
-                      const Icon(Icons.chevron_right, size: 20, color: Colors.grey),
+                      const Icon(
+                        Icons.chevron_right,
+                        size: 20,
+                        color: Colors.grey,
+                      ),
                     ],
                   ),
                 ),
@@ -509,7 +571,12 @@ class ProfilePage extends StatelessWidget {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => Container(
-        padding: EdgeInsets.fromLTRB(20, 20, 20, MediaQuery.of(context).viewInsets.bottom + 20),
+        padding: EdgeInsets.fromLTRB(
+          20,
+          20,
+          20,
+          MediaQuery.of(context).viewInsets.bottom + 20,
+        ),
         decoration: const BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.only(
@@ -552,7 +619,11 @@ class ProfilePage extends StatelessWidget {
                       color: Color(0xFFFF5252),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.camera_alt, color: Colors.white, size: 18),
+                    child: const Icon(
+                      Icons.camera_alt,
+                      color: Colors.white,
+                      size: 18,
+                    ),
                   ),
                 ),
               ],
@@ -584,7 +655,7 @@ class ProfilePage extends StatelessWidget {
                 ),
               ),
             ),
-              const SizedBox(height: 15),
+            const SizedBox(height: 15),
           ],
         ),
       ),
