@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'chat_details_page.dart';
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:dbzile/core/api_config.dart';
+import '../../../car/presentation/pages/car_details_page.dart';
 
 class ChatListPage extends StatefulWidget {
   const ChatListPage({super.key});
@@ -19,24 +20,56 @@ class _ChatListPageState extends State<ChatListPage> {
   String _searchQuery = '';
   final TextEditingController _searchController = TextEditingController();
 
+  int _currentPage = 1;
+  int _totalPages = 1;
+  bool _hasMore = true;
+  bool _isLoadingMore = false;
+  final ScrollController _scrollController = ScrollController();
+
   @override
   void initState() {
     super.initState();
     _fetchConversations();
+    _scrollController.addListener(_onScroll);
   }
 
   @override
   void dispose() {
     _searchController.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
-  Future<void> _fetchConversations() async {
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 200) {
+      if (!_isLoadingMore && _hasMore) {
+        _loadMoreConversations();
+      }
+    }
+  }
+
+  Future<void> _loadMoreConversations() async {
+    if (_currentPage < _totalPages) {
+      _currentPage++;
+      await _fetchConversations(isLoadMore: true);
+    }
+  }
+
+  Future<void> _fetchConversations({bool isLoadMore = false}) async {
     if (!mounted) return;
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
+    if (isLoadMore) {
+      setState(() {
+        _isLoadingMore = true;
+      });
+    } else {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+        _currentPage = 1;
+        _hasMore = true;
+      });
+    }
 
     try {
       if (_authUser.isLoggedIn) {
@@ -49,7 +82,7 @@ class _ChatListPageState extends State<ChatListPage> {
       final response = await _authUser.callApi(
         method: 'GET',
         api: 'get_conversation_group',
-        extraQuery: {'member_id': _memberId},
+        extraQuery: {'member_id': _memberId, 'page': _currentPage.toString()},
         requireAuth: false,
       );
 
@@ -58,15 +91,23 @@ class _ChatListPageState extends State<ChatListPage> {
       if (response != null && response['status'].toString() == '1') {
         final data = response['data'];
         final List<dynamic> conversations = data['all_conversation'] ?? [];
+        _totalPages = data['total_page'] ?? 1;
         setState(() {
-          _conversations = conversations;
+          if (isLoadMore) {
+            _conversations.addAll(conversations);
+          } else {
+            _conversations = conversations;
+          }
           _isLoading = false;
+          _isLoadingMore = false;
+          _hasMore = _currentPage < _totalPages;
         });
       } else {
         setState(() {
           _errorMessage =
               response?['message'] ?? 'Failed to load conversations';
           _isLoading = false;
+          _isLoadingMore = false;
         });
       }
     } catch (e) {
@@ -74,6 +115,7 @@ class _ChatListPageState extends State<ChatListPage> {
       setState(() {
         _errorMessage = 'Error: $e';
         _isLoading = false;
+        _isLoadingMore = false;
       });
     }
   }
@@ -116,8 +158,13 @@ class _ChatListPageState extends State<ChatListPage> {
         final name = (u['member_name'] ?? '').toString().toLowerCase();
         return name.contains(_searchQuery.toLowerCase());
       });
+      final lastMessageData = conv['last_message'] as Map<String, dynamic>?;
+      final lastMessage = (lastMessageData?['message'] ?? '')
+          .toString()
+          .toLowerCase();
       return projectTitle.contains(_searchQuery.toLowerCase()) ||
-          hasMatchingUser;
+          hasMatchingUser ||
+          lastMessage.contains(_searchQuery.toLowerCase());
     }).toList();
   }
 
@@ -213,10 +260,21 @@ class _ChatListPageState extends State<ChatListPage> {
     }
 
     return ListView.builder(
+      controller: _scrollController,
       padding: const EdgeInsets.symmetric(vertical: 15),
       physics: const AlwaysScrollableScrollPhysics(),
-      itemCount: list.length,
+      itemCount: list.length + (_hasMore ? 1 : 0),
       itemBuilder: (context, index) {
+        if (index == list.length) {
+          return const Padding(
+            padding: EdgeInsets.symmetric(vertical: 16.0),
+            child: Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF4B2B)),
+              ),
+            ),
+          );
+        }
         final conv = list[index];
         final chatwith = conv['chatwith']?.toString() ?? '';
         final usersList = conv['users'] as List? ?? [];
@@ -261,6 +319,7 @@ class _ChatListPageState extends State<ChatListPage> {
           name: name,
           message: message,
           projectTitle: conv['project_title']?.toString() ?? '',
+          projectId: conv['project_id']?.toString() ?? '',
           time: displayTime,
           unreadCount: 0, // Mock or retrieve unread count if available in API
           imageUrl: logoUrl,
@@ -342,6 +401,7 @@ class _ChatListPageState extends State<ChatListPage> {
     required String name,
     required String message,
     required String projectTitle,
+    required String projectId,
     required String time,
     required int unreadCount,
     required String imageUrl,
@@ -358,6 +418,7 @@ class _ChatListPageState extends State<ChatListPage> {
               imageUrl: imageUrl,
               chatroomId: chatroomId,
               projectTitle: projectTitle,
+              projectId: projectId,
             ),
           ),
         );
@@ -409,8 +470,9 @@ class _ChatListPageState extends State<ChatListPage> {
                       projectTitle,
                       style: const TextStyle(
                         fontSize: 12,
-                        color: Colors.grey,
+                        color: Colors.orange,
                         fontWeight: FontWeight.w400,
+                        // decoration: TextDecoration.underline,
                       ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

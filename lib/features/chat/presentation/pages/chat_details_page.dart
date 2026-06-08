@@ -4,12 +4,14 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:dbzile/core/api_config.dart';
+import '../../../car/presentation/pages/car_details_page.dart';
 
 class ChatDetailsPage extends StatefulWidget {
   final String name;
   final String imageUrl;
   final String chatroomId;
   final String projectTitle;
+  final String projectId;
 
   const ChatDetailsPage({
     super.key,
@@ -17,6 +19,7 @@ class ChatDetailsPage extends StatefulWidget {
     required this.imageUrl,
     required this.chatroomId,
     required this.projectTitle,
+    required this.projectId,
   });
 
   @override
@@ -464,15 +467,27 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
                   ),
                 ),
                 if (widget.projectTitle.isNotEmpty)
-                  Text(
-                    widget.projectTitle,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: Colors.grey,
-                      fontWeight: FontWeight.w400,
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) =>
+                              CarDetailsPage(adId: widget.projectId),
+                        ),
+                      );
+                    },
+                    child: Text(
+                      widget.projectTitle,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Colors.orange,
+                        fontWeight: FontWeight.w400,
+                        // decoration: TextDecoration.underline,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
                 // Text(
                 //   'Online',
