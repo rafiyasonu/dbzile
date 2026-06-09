@@ -1,6 +1,7 @@
 import 'package:dbzile/features/notification/presentation/pages/notification_page.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:dbzile/utils/auth_user.dart';
 import '../../../car/presentation/pages/car_list_page.dart';
 import '../../../postad/presentation/pages/post_ad_page.dart';
 import '../../../profile/presentation/pages/profile_page.dart';
@@ -22,11 +23,14 @@ class HomeHeader extends StatefulWidget {
 
 class _HomeHeaderState extends State<HomeHeader> {
   String _selectedLocation = 'Kolkata';
+  List<dynamic> _categories = [];
+  bool _isLoadingCategories = true;
 
   @override
   void initState() {
     super.initState();
     _loadLocation();
+    _fetchCategories();
   }
 
   Future<void> _loadLocation() async {
@@ -37,6 +41,38 @@ class _HomeHeaderState extends State<HomeHeader> {
       setState(() {
         _selectedLocation = city ?? locality ?? 'Kolkata';
       });
+    }
+  }
+
+  Future<void> _fetchCategories() async {
+    try {
+      final response = await AuthUser().callApi(
+        method: 'GET',
+        api: 'get_all_category',
+        requireAuth: false,
+      );
+      if (response != null &&
+          response['status'] == 1 &&
+          response['data'] is List) {
+        if (mounted) {
+          setState(() {
+            _categories = response['data'];
+            _isLoadingCategories = false;
+          });
+        }
+      } else {
+        if (mounted) {
+          setState(() {
+            _isLoadingCategories = false;
+          });
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoadingCategories = false;
+        });
+      }
     }
   }
 
@@ -55,8 +91,8 @@ class _HomeHeaderState extends State<HomeHeader> {
           end: Alignment.bottomRight,
         ),
         borderRadius: const BorderRadius.only(
-          bottomLeft: Radius.circular(20),
-          bottomRight: Radius.circular(20),
+          bottomLeft: Radius.circular(15),
+          bottomRight: Radius.circular(15),
         ),
       ),
       child: Column(
@@ -180,7 +216,7 @@ class _HomeHeaderState extends State<HomeHeader> {
               ),
             ),
           ),
-          const SizedBox(height: 25),
+          const SizedBox(height: 20),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             physics: const BouncingScrollPhysics(),
@@ -205,12 +241,12 @@ class _HomeHeaderState extends State<HomeHeader> {
                 _buildCategoryItem(
                   context,
                   imagePath: 'assets/images/home_category3.png',
-                  label: 'Heavy Vehicles',
+                  label: 'Heavy',
                 ),
                 _buildCategoryItem(
                   context,
                   imagePath: 'assets/images/home_category4.png',
-                  label: 'Car Accessories',
+                  label: 'Accessories',
                 ),
                 _buildCategoryItem(
                   context,
@@ -225,6 +261,35 @@ class _HomeHeaderState extends State<HomeHeader> {
     );
   }
 
+  String? _getCategoryIdByLabel(String label) {
+    String key = '';
+    switch (label) {
+      case 'New Car':
+        key = 'new-car';
+        break;
+      case 'Used Car':
+        key = 'used-car';
+        break;
+      case 'Heavy Vehicles':
+        key = 'heavy-vehicles';
+        break;
+      case 'Car Accessories':
+        key = 'car-accessories';
+        break;
+      case 'Rent a Car':
+        key = 'rent-a-car';
+        break;
+      default:
+        return null;
+    }
+    for (var category in _categories) {
+      if (category['category_key'] == key) {
+        return category['category_id']?.toString();
+      }
+    }
+    return null;
+  }
+
   Widget _buildCategoryItem(
     BuildContext context, {
     String? imagePath,
@@ -236,33 +301,29 @@ class _HomeHeaderState extends State<HomeHeader> {
       splashColor: Colors.transparent,
       highlightColor: Colors.transparent,
       onTap: () {
-        if (label == 'New Car' ||
-            label == 'Used Car' ||
-            label == 'Heavy' ||
-            label == 'Accessories') {
-          Navigator.push(
-            context,
-            PageRouteBuilder(
-              pageBuilder: (context, animation, secondaryAnimation) =>
-                  const CarListPage(),
-              transitionsBuilder:
-                  (context, animation, secondaryAnimation, child) {
-                    const begin = Offset(1.0, 0.0);
-                    const end = Offset.zero;
-                    const curve = Curves.easeOutCubic;
-                    var tween = Tween(
-                      begin: begin,
-                      end: end,
-                    ).chain(CurveTween(curve: curve));
-                    return SlideTransition(
-                      position: animation.drive(tween),
-                      child: child,
-                    );
-                  },
-              transitionDuration: const Duration(milliseconds: 400),
-            ),
-          );
-        }
+        final categoryId = _getCategoryIdByLabel(label);
+        Navigator.push(
+          context,
+          PageRouteBuilder(
+            pageBuilder: (context, animation, secondaryAnimation) =>
+                CarListPage(categoryId: categoryId),
+            transitionsBuilder:
+                (context, animation, secondaryAnimation, child) {
+                  const begin = Offset(1.0, 0.0);
+                  const end = Offset.zero;
+                  const curve = Curves.easeOutCubic;
+                  var tween = Tween(
+                    begin: begin,
+                    end: end,
+                  ).chain(CurveTween(curve: curve));
+                  return SlideTransition(
+                    position: animation.drive(tween),
+                    child: child,
+                  );
+                },
+            transitionDuration: const Duration(milliseconds: 400),
+          ),
+        );
       },
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -311,12 +372,12 @@ class _HomeHeaderState extends State<HomeHeader> {
             ),
             const SizedBox(height: 10),
             SizedBox(
-              width: 80,
+              width: 66,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   SizedBox(
-                    height: 32,
+                    height: 20,
                     child: Text(
                       label,
                       textAlign: TextAlign.center,

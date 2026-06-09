@@ -13,7 +13,8 @@ import 'search_page.dart';
 import 'compare_page.dart';
 
 class CarListPage extends StatefulWidget {
-  const CarListPage({super.key});
+  final String? categoryId;
+  const CarListPage({super.key, this.categoryId});
 
   @override
   State<CarListPage> createState() => _CarListPageState();
@@ -54,6 +55,9 @@ class _CarListPageState extends State<CarListPage> {
   @override
   void initState() {
     super.initState();
+    if (widget.categoryId != null) {
+      _activeFilters['category_id'] = widget.categoryId;
+    }
     _fetchCarList();
     _scrollController.addListener(_onScroll);
   }
