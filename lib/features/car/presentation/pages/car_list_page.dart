@@ -14,7 +14,8 @@ import 'compare_page.dart';
 
 class CarListPage extends StatefulWidget {
   final String? categoryId;
-  const CarListPage({super.key, this.categoryId});
+  final Map<String, dynamic>? initialFilters;
+  const CarListPage({super.key, this.categoryId, this.initialFilters});
 
   @override
   State<CarListPage> createState() => _CarListPageState();
@@ -57,6 +58,9 @@ class _CarListPageState extends State<CarListPage> {
     super.initState();
     if (widget.categoryId != null) {
       _activeFilters['category_id'] = widget.categoryId;
+    }
+    if (widget.initialFilters != null) {
+      _activeFilters.addAll(widget.initialFilters!);
     }
     _fetchCarList();
     _scrollController.addListener(_onScroll);

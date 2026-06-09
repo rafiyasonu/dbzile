@@ -13,6 +13,22 @@ import '../../../profile/presentation/pages/wishlist.dart';
 import '../../../location/presentation/pages/location_selection_page.dart';
 import '../../../auth/presentation/pages/login_page.dart';
 import '../../../../core/session/session.dart';
+import 'package:dbzile/core/api_config.dart';
+
+String? resolveImageUrl(String? url) {
+  if (url == null) return null;
+  if (url.contains('localhost')) {
+    final baseUri = Uri.parse(ApiConfig.baseUrl);
+    final urlUri = Uri.parse(url);
+    final resolvedUri = urlUri.replace(
+      scheme: baseUri.scheme,
+      host: baseUri.host,
+      port: baseUri.hasPort ? baseUri.port : null,
+    );
+    return resolvedUri.toString();
+  }
+  return url;
+}
 
 class HomeHeader extends StatefulWidget {
   const HomeHeader({super.key});
@@ -412,7 +428,8 @@ class _HomeHeaderState extends State<HomeHeader> {
 }
 
 class BannerCarousel extends StatefulWidget {
-  const BannerCarousel({super.key});
+  final List<dynamic>? banners;
+  const BannerCarousel({super.key, this.banners});
 
   @override
   State<BannerCarousel> createState() => _BannerCarouselState();
@@ -420,7 +437,7 @@ class BannerCarousel extends StatefulWidget {
 
 class _BannerCarouselState extends State<BannerCarousel> {
   int _currentPage = 0;
-  final List<String> _banners = [
+  final List<String> _localBanners = [
     'assets/images/home_banner.png',
     'assets/images/banner_background.png',
     'assets/images/banner_background1.png',
@@ -428,6 +445,9 @@ class _BannerCarouselState extends State<BannerCarousel> {
 
   @override
   Widget build(BuildContext context) {
+    final hasBanners = widget.banners != null && widget.banners!.isNotEmpty;
+    final int count = hasBanners ? widget.banners!.length : _localBanners.length;
+
     return Column(
       children: [
         SizedBox(
@@ -438,9 +458,56 @@ class _BannerCarouselState extends State<BannerCarousel> {
                 _currentPage = index;
               });
             },
-            itemCount: _banners.length,
+            itemCount: count,
             itemBuilder: (context, index) {
-              return _buildBanner(context, _banners[index]);
+              if (hasBanners) {
+                final banner = widget.banners![index];
+                final String? imageUrl = banner['image_url'];
+                final String? resolvedUrl = resolveImageUrl(imageUrl);
+                final Map<String, dynamic>? filter = banner['filter'] != null ? Map<String, dynamic>.from(banner['filter']) : null;
+                return GestureDetector(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      PageRouteBuilder(
+                        pageBuilder: (context, animation, secondaryAnimation) =>
+                            CarListPage(initialFilters: filter),
+                        transitionsBuilder:
+                            (context, animation, secondaryAnimation, child) {
+                          const begin = Offset(1.0, 0.0);
+                          const end = Offset.zero;
+                          const curve = Curves.easeOutCubic;
+                          var tween = Tween(
+                            begin: begin,
+                            end: end,
+                          ).chain(CurveTween(curve: curve));
+                          return SlideTransition(
+                            position: animation.drive(tween),
+                            child: child,
+                          );
+                        },
+                        transitionDuration: const Duration(milliseconds: 400),
+                      ),
+                    );
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 15),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(15),
+                      child: resolvedUrl != null && resolvedUrl.isNotEmpty
+                          ? Image.network(
+                              resolvedUrl,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  Image.asset('assets/images/home_banner.png', fit: BoxFit.cover),
+                            )
+                          : Image.asset('assets/images/home_banner.png', fit: BoxFit.cover),
+                    ),
+                  ),
+                );
+              } else {
+                return _buildBanner(context, _localBanners[index]);
+              }
             },
           ),
         ),
@@ -448,7 +515,7 @@ class _BannerCarouselState extends State<BannerCarousel> {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: List.generate(
-            _banners.length,
+            count,
             (index) => Container(
               width: _currentPage == index ? 15 : 8,
               height: _currentPage == index ? 6 : 8,
@@ -539,30 +606,108 @@ class SectionHeader extends StatelessWidget {
 }
 
 class NewCarCard extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final String image;
+  final String? title;
+  final String? subtitle;
+  final String? image;
+  final String? imageUrl;
   final Color bgColor;
   final Color textColor;
+  final Map<String, dynamic>? filter;
 
   const NewCarCard({
     super.key,
-    required this.title,
-    required this.subtitle,
-    required this.image,
-    required this.bgColor,
+    this.title,
+    this.subtitle,
+    this.image,
+    this.imageUrl,
+    this.bgColor = const Color(0xFF1E2A44),
     this.textColor = Colors.white,
+    this.filter,
   });
+
+  Widget _buildFallbackContent() {
+    return Stack(
+      children: [
+        // Background Decorative Shapes
+        Positioned(
+          top: -15,
+          right: -15,
+          child: Container(
+            width: 60,
+            height: 60,
+            decoration: BoxDecoration(
+              color: (textColor == Colors.black
+                      ? Colors.blue.shade50
+                      : Colors.white)
+                  .withOpacity(0.15),
+              shape: BoxShape.circle,
+            ),
+          ),
+        ),
+        Positioned(
+          bottom: 35,
+          left: -10,
+          child: Container(
+            width: 50,
+            height: 50,
+            decoration: BoxDecoration(
+              color: (textColor == Colors.black
+                      ? Colors.blue.shade50
+                      : Colors.white)
+                  .withOpacity(0.1),
+              shape: BoxShape.circle,
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (title != null)
+                Text(
+                  title!,
+                  style: TextStyle(
+                    color: textColor,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w900,
+                    height: 1.2,
+                  ),
+                ),
+              const SizedBox(height: 4),
+              if (subtitle != null)
+                Text(
+                  subtitle!,
+                  style: TextStyle(
+                    color: textColor.withOpacity(0.7),
+                    fontSize: 10,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        if (image != null)
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            child: Image.asset(image!, height: 76, fit: BoxFit.contain),
+          ),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final resolvedUrl = resolveImageUrl(imageUrl);
     return GestureDetector(
       onTap: () {
         Navigator.push(
           context,
           PageRouteBuilder(
             pageBuilder: (context, animation, secondaryAnimation) =>
-                const CarListPage(),
+                CarListPage(initialFilters: filter),
             transitionsBuilder:
                 (context, animation, secondaryAnimation, child) {
                   const begin = Offset(1.0, 0.0);
@@ -597,75 +742,13 @@ class NewCarCard extends StatelessWidget {
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(15),
-          child: Stack(
-            children: [
-              // Background Decorative Shapes
-              Positioned(
-                top: -15,
-                right: -15,
-                child: Container(
-                  width: 60,
-                  height: 60,
-                  decoration: BoxDecoration(
-                    color:
-                        (textColor == Colors.black
-                                ? Colors.blue.shade50
-                                : Colors.white)
-                            .withOpacity(0.15),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-              Positioned(
-                bottom: 35,
-                left: -10,
-                child: Container(
-                  width: 50,
-                  height: 50,
-                  decoration: BoxDecoration(
-                    color:
-                        (textColor == Colors.black
-                                ? Colors.blue.shade50
-                                : Colors.white)
-                            .withOpacity(0.1),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        color: textColor,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w900,
-                        height: 1.2,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        color: textColor.withOpacity(0.7),
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Positioned(
-                bottom: 0,
-                left: 0,
-                right: 0,
-                child: Image.asset(image, height: 76, fit: BoxFit.contain),
-              ),
-            ],
-          ),
+          child: resolvedUrl != null && resolvedUrl.isNotEmpty
+              ? Image.network(
+                  resolvedUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => _buildFallbackContent(),
+                )
+              : _buildFallbackContent(),
         ),
       ),
     );
@@ -673,28 +756,62 @@ class NewCarCard extends StatelessWidget {
 }
 
 class UsedCarDealCard extends StatelessWidget {
-  final String title;
-  final String image;
+  final String? title;
+  final String? image;
+  final String? imageUrl;
   final Color bgColor;
   final Alignment imageAlignment;
+  final Map<String, dynamic>? filter;
 
   const UsedCarDealCard({
     super.key,
-    required this.title,
-    required this.image,
-    required this.bgColor,
+    this.title,
+    this.image,
+    this.imageUrl,
+    this.bgColor = const Color(0xFFC62828),
     this.imageAlignment = Alignment.bottomRight,
+    this.filter,
   });
+
+  Widget _buildFallbackContent() {
+    return Padding(
+      padding: const EdgeInsets.all(12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (title != null)
+            Text(
+              title!,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+                height: 1.1,
+              ),
+            ),
+          const SizedBox(height: 10),
+          if (image != null)
+            Expanded(
+              child: Align(
+                alignment: imageAlignment,
+                child: Image.asset(image!, height: 45, fit: BoxFit.contain),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final resolvedUrl = resolveImageUrl(imageUrl);
     return GestureDetector(
       onTap: () {
         Navigator.push(
           context,
           PageRouteBuilder(
             pageBuilder: (context, animation, secondaryAnimation) =>
-                const CarListPage(),
+                CarListPage(initialFilters: filter),
             transitionsBuilder:
                 (context, animation, secondaryAnimation, child) {
                   const begin = Offset(1.0, 0.0);
@@ -715,36 +832,27 @@ class UsedCarDealCard extends StatelessWidget {
       },
       child: Container(
         height: 100,
-        padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            colors: [const Color(0xFF991C22), const Color(0xFFFF2E39)],
-            stops: const [0, 1],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
+          gradient: resolvedUrl != null && resolvedUrl.isNotEmpty
+              ? null
+              : LinearGradient(
+                  colors: [const Color(0xFF991C22), const Color(0xFFFF2E39)],
+                  stops: const [0, 1],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
           borderRadius: BorderRadius.circular(15),
+          color: bgColor,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              title,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-                height: 1.1,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Expanded(
-              child: Align(
-                alignment: imageAlignment,
-                child: Image.asset(image, height: 45, fit: BoxFit.contain),
-              ),
-            ),
-          ],
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(15),
+          child: resolvedUrl != null && resolvedUrl.isNotEmpty
+              ? Image.network(
+                  resolvedUrl,
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => _buildFallbackContent(),
+                )
+              : _buildFallbackContent(),
         ),
       ),
     );
@@ -752,7 +860,8 @@ class UsedCarDealCard extends StatelessWidget {
 }
 
 class RecommendedCarCard extends StatelessWidget {
-  final String image;
+  final String? image;
+  final String? imageUrl;
   final String year;
   final String brand;
   final String model;
@@ -761,10 +870,12 @@ class RecommendedCarCard extends StatelessWidget {
   final String fuel;
   final String transmission;
   final String price;
+  final String? adId;
 
   const RecommendedCarCard({
     super.key,
-    required this.image,
+    this.image,
+    this.imageUrl,
     required this.year,
     required this.brand,
     required this.model,
@@ -773,15 +884,19 @@ class RecommendedCarCard extends StatelessWidget {
     required this.fuel,
     required this.transmission,
     required this.price,
+    this.adId,
   });
 
   @override
   Widget build(BuildContext context) {
+    final resolvedUrl = resolveImageUrl(imageUrl);
     return GestureDetector(
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => const CarDetailsPage()),
+          MaterialPageRoute(
+            builder: (context) => CarDetailsPage(adId: adId ?? '616'),
+          ),
         );
       },
       child: Container(
@@ -808,12 +923,25 @@ class RecommendedCarCard extends StatelessWidget {
                     topLeft: Radius.circular(15),
                     topRight: Radius.circular(15),
                   ),
-                  child: Image.asset(
-                    image,
-                    height: 140,
-                    width: double.infinity,
-                    fit: BoxFit.cover,
-                  ),
+                  child: resolvedUrl != null && resolvedUrl.isNotEmpty
+                      ? Image.network(
+                          resolvedUrl,
+                          height: 140,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) => Image.asset(
+                            image ?? 'assets/images/recommended_car1.png',
+                            height: 140,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                          ),
+                        )
+                      : Image.asset(
+                          image ?? 'assets/images/recommended_car1.png',
+                          height: 140,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                        ),
                 ),
                 Positioned(
                   top: 12,
@@ -839,7 +967,9 @@ class RecommendedCarCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '$year $brand $model',
+                    '$year $brand $model'.trim(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w800,
@@ -848,6 +978,8 @@ class RecommendedCarCard extends StatelessWidget {
                   ),
                   Text(
                     variant,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 11,
                       color: Colors.grey.shade500,
@@ -857,11 +989,16 @@ class RecommendedCarCard extends StatelessWidget {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      _buildTag(mileage),
-                      const SizedBox(width: 6),
-                      _buildTag(fuel),
-                      const SizedBox(width: 6),
-                      _buildTag(transmission),
+                      if (mileage.isNotEmpty) ...[
+                        _buildTag(mileage),
+                        const SizedBox(width: 6),
+                      ],
+                      if (fuel.isNotEmpty) ...[
+                        _buildTag(fuel),
+                        const SizedBox(width: 6),
+                      ],
+                      if (transmission.isNotEmpty)
+                        _buildTag(transmission),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -1079,72 +1216,118 @@ class HelpCard extends StatelessWidget {
 class AccessoryCard extends StatelessWidget {
   final String title;
   final String price;
-  final String image;
+  final String? image;
+  final String? imageUrl;
+  final Map<String, dynamic>? filter;
 
   const AccessoryCard({
     super.key,
     required this.title,
     required this.price,
-    required this.image,
+    this.image,
+    this.imageUrl,
+    this.filter,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 200,
-      margin: const EdgeInsets.only(left: 15),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.04),
-            blurRadius: 15,
-            offset: const Offset(0, 8),
+    final resolvedUrl = resolveImageUrl(imageUrl);
+    return GestureDetector(
+      onTap: () {
+        Navigator.push(
+          context,
+          PageRouteBuilder(
+            pageBuilder: (context, animation, secondaryAnimation) =>
+                CarListPage(initialFilters: filter),
+            transitionsBuilder:
+                (context, animation, secondaryAnimation, child) {
+                  const begin = Offset(1.0, 0.0);
+                  const end = Offset.zero;
+                  const curve = Curves.easeOutCubic;
+                  var tween = Tween(
+                    begin: begin,
+                    end: end,
+                  ).chain(CurveTween(curve: curve));
+                  return SlideTransition(
+                    position: animation.drive(tween),
+                    child: child,
+                  );
+                },
+            transitionDuration: const Duration(milliseconds: 400),
           ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ClipRRect(
-            borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(15),
-              topRight: Radius.circular(15),
+        );
+      },
+      child: Container(
+        width: 140,
+        margin: const EdgeInsets.only(left: 15),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(15),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.04),
+              blurRadius: 15,
+              offset: const Offset(0, 8),
             ),
-            child: Image.asset(
-              image,
-              height: 140,
-              width: double.infinity,
-              fit: BoxFit.cover,
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(15),
+                topRight: Radius.circular(15),
+              ),
+              child: resolvedUrl != null && resolvedUrl.isNotEmpty
+                  ? Image.network(
+                      resolvedUrl,
+                      height: 100,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Image.asset(
+                        image ?? 'assets/images/accessories.png',
+                        height: 100,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                      ),
+                    )
+                  : Image.asset(
+                      image ?? 'assets/images/accessories.png',
+                      height: 100,
+                      width: double.infinity,
+                      fit: BoxFit.cover,
+                    ),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(15),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFF2D2F3A),
+            Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w800,
+                      color: Color(0xFF2D2F3A),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Starting at just $price',
-                  style: TextStyle(
-                    fontSize: 11,
-                    color: Colors.grey.shade500,
-                    fontWeight: FontWeight.w600,
+                  const SizedBox(height: 5),
+                  Text(
+                    price,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w900,
+                      color: Color(0xFFE53935),
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
