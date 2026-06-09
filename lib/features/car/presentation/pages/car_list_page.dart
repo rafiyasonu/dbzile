@@ -117,6 +117,10 @@ class _CarListPageState extends State<CarListPage> {
         requireAuth: false,
       );
 
+      final responseStr = "CarList Response: $response";
+      final pattern = RegExp('.{1,800}');
+      pattern.allMatches(responseStr).forEach((match) => print(match.group(0)));
+
       if (response != null && response['status'] == 1) {
         final data = response['data'];
         final List<dynamic> projects = data['all_projects'] ?? [];
