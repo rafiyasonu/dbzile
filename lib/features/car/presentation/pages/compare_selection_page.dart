@@ -1,9 +1,228 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:dbzile/utils/auth_user.dart';
 import 'compare_page.dart';
 import 'search_page.dart';
+import 'car_list_page.dart';
 
-class CompareSelectionPage extends StatelessWidget {
+class CompareSelectionPage extends StatefulWidget {
   const CompareSelectionPage({super.key});
+
+  @override
+  State<CompareSelectionPage> createState() => _CompareSelectionPageState();
+}
+
+class _CompareSelectionPageState extends State<CompareSelectionPage> {
+  final AuthUser _authUser = AuthUser();
+  Map<String, dynamic>? _selectedCar1;
+  Map<String, dynamic>? _selectedCar2;
+  List<Map<String, dynamic>> _carsList = [];
+  bool _isLoadingPopular = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchPopularCars();
+  }
+
+  Future<void> _fetchPopularCars() async {
+    if (!mounted) return;
+    setState(() {
+      _isLoadingPopular = true;
+    });
+    try {
+      final response = await _authUser.callApi(
+        method: 'GET',
+        api: 'get_ads_list/',
+        extraQuery: {'page': '1'},
+        requireAuth: false,
+      );
+      if (response != null && response['status'] == 1) {
+        final List<dynamic> projects = response['data']?['all_projects'] ?? [];
+        final List<Map<String, dynamic>> parsed = [];
+        for (var project in projects) {
+          parsed.add(_parseCarData(project));
+        }
+        if (mounted) {
+          setState(() {
+            _carsList = parsed;
+            _isLoadingPopular = false;
+          });
+        }
+      } else {
+        if (mounted) {
+          setState(() {
+            _isLoadingPopular = false;
+          });
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoadingPopular = false;
+        });
+      }
+    }
+  }
+
+  Map<String, dynamic> _parseCarData(Map<String, dynamic> project) {
+    dynamic highlights = project['highlight_fields_data'] ?? [];
+    if (highlights is String) {
+      try {
+        highlights = jsonDecode(highlights);
+      } catch (_) {
+        highlights = [];
+      }
+    }
+    if (highlights is! List) {
+      highlights = [];
+    }
+
+    String kms = '';
+    String transmission = '';
+    String fuelType = '';
+    String modelYear = '';
+    String registrationYear = '';
+    String owner = '';
+    String seatingCapacity = '';
+    String displacement = '';
+
+    for (var field in highlights) {
+      final name = field['name'] ?? '';
+      final value = field['value'] ?? '';
+
+      if (name == 'Kilometers Driven') {
+        kms = value;
+      } else if (name == 'Transmission Type') {
+        transmission = value.replaceAll(' Transmission', '');
+      } else if (name == 'Fuel Type') {
+        fuelType = value;
+      } else if (name == 'Model Year') {
+        modelYear = value;
+      } else if (name == 'Registration Year') {
+        registrationYear = value;
+      } else if (name == 'Owner') {
+        owner = value;
+      } else if (name == 'Seating Capacity') {
+        seatingCapacity = value;
+      } else if (name == 'Displacement') {
+        displacement = value;
+      }
+    }
+
+    String title = project['project_title'] ?? '';
+    if (modelYear.isNotEmpty && !title.contains(modelYear)) {
+      title = '$modelYear $title';
+    }
+
+    String price = '';
+    if (project['price'] != null) {
+      final priceValue = double.tryParse(project['price'].toString()) ?? 0;
+      final currency = project['price_currency'] ?? 'AED';
+      price = '${_formatPrice(priceValue)} $currency';
+    }
+
+    String location = project['location_locality'] ?? '';
+    if (location.isEmpty && project['state_name'] != null) {
+      location = project['state_name'];
+    }
+    if (location.isEmpty && project['country_name'] != null) {
+      location = project['country_name'];
+    }
+
+    String imageUrl = '';
+    dynamic images = project['images'] ?? [];
+    if (images is String) {
+      try {
+        images = jsonDecode(images);
+      } catch (_) {
+        images = [];
+      }
+    }
+    if (images is List &&
+        images.isNotEmpty &&
+        images[0] is Map &&
+        images[0]['image_url'] != null) {
+      imageUrl = images[0]['image_url'];
+    }
+
+    String brand = project['category_subchild_name'] ?? '';
+    String model = project['category_sub_subchild_name'] ?? '';
+
+    bool isFavorite = false;
+    if (project['is_favorite'] != null) {
+      isFavorite =
+          project['is_favorite'] == true || project['is_favorite'] == 1;
+    }
+
+    return {
+      'id': project['project_id'] ?? '',
+      'title': title,
+      'kms': kms.isNotEmpty ? kms : 'N/A',
+      'transmission': transmission.isNotEmpty ? transmission : 'N/A',
+      'fuelType': fuelType.isNotEmpty ? fuelType : 'N/A',
+      'price': price.isNotEmpty ? price : 'Price on request',
+      'priceValue': double.tryParse(project['price'].toString()) ?? 0,
+      'currency': project['price_currency'] ?? 'AED',
+      'imageUrl': imageUrl,
+      'location': location.isNotEmpty ? location : 'Location not specified',
+      'modelYear': modelYear,
+      'registrationYear': registrationYear,
+      'owner': owner,
+      'seatingCapacity': seatingCapacity,
+      'displacement': displacement,
+      'brand': brand,
+      'model': model,
+      'projectData': project,
+      'adsDetailsUrl': project['ads_details_url'] ?? '',
+      'adsShareUrl': project['ads_share_url'] ?? '',
+      'isFeatured': project['is_featured'] == 1,
+      'postedTime': project['posted_time'] ?? '',
+      'memberId': project['member_id'] ?? '',
+      'categoryId': project['category_id'] ?? '',
+      'is_favorite': isFavorite,
+    };
+  }
+
+  String _formatPrice(double price) {
+    if (price >= 10000000) {
+      return '${(price / 10000000).toStringAsFixed(2)} Cr';
+    } else if (price >= 100000) {
+      return '${(price / 100000).toStringAsFixed(2)} Lakh';
+    } else if (price >= 1000) {
+      return '${(price / 1000).toStringAsFixed(2)} K';
+    }
+    return price.toStringAsFixed(2);
+  }
+
+  Future<void> _selectCar(int slot) async {
+    final result = await Navigator.push<Map<String, dynamic>>(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const CarListPage(isSelectionMode: true),
+      ),
+    );
+
+    if (result != null) {
+      setState(() {
+        if (slot == 1) {
+          _selectedCar1 = result;
+        } else {
+          _selectedCar2 = result;
+        }
+      });
+    }
+  }
+
+  void _clearSlot(int slot) {
+    setState(() {
+      if (slot == 1) {
+        _selectedCar1 = null;
+      } else {
+        _selectedCar2 = null;
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -13,32 +232,55 @@ class CompareSelectionPage extends StatelessWidget {
         child: Column(
           children: [
             _buildHeader(context),
-            _buildSearchBar(context),
+            // _buildSearchBar(context),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(15, 10, 15, 30),
                 children: [
-                  _buildComparisonCard(
-                    context,
-                    leftBrand: 'KIA',
-                    leftModel: 'XUV 700',
-                    leftImage: 'assets/images/recommended_car1.png',
-                    rightBrand: 'Hyundai',
-                    rightModel: 'Creta',
-                    rightImage: 'assets/images/recommended_car2.png',
-                    price: '₹1200',
+                  _buildInteractiveSelectionSection(),
+                  const SizedBox(height: 25),
+                  const Padding(
+                    padding: EdgeInsets.symmetric(horizontal: 5),
+                    child: Text(
+                      'Popular Comparisons',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                        color: Color(0xFF2D2F3A),
+                      ),
+                    ),
                   ),
-                  const SizedBox(height: 20),
-                  _buildComparisonCard(
-                    context,
-                    leftBrand: 'KIA',
-                    leftModel: 'XUV 700',
-                    leftImage: 'assets/images/recommended_car1.png',
-                    rightBrand: 'Hyundai',
-                    rightModel: 'Creta',
-                    rightImage: 'assets/images/recommended_car2.png',
-                    price: '₹1200',
-                  ),
+                  const SizedBox(height: 15),
+                  if (_isLoadingPopular)
+                    const Center(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(vertical: 20),
+                        child: CircularProgressIndicator(color: Colors.orange),
+                      ),
+                    )
+                  else if (_carsList.length < 2)
+                    const Center(
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(vertical: 20),
+                        child: Text(
+                          'No dynamic comparisons available',
+                          style: TextStyle(color: Colors.grey),
+                        ),
+                      ),
+                    )
+                  else
+                    ...List.generate(_carsList.length ~/ 2, (index) {
+                      final car1 = _carsList[index * 2];
+                      final car2 = _carsList[index * 2 + 1];
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 20),
+                        child: _buildComparisonCard(
+                          context,
+                          car1: car1,
+                          car2: car2,
+                        ),
+                      );
+                    }),
                 ],
               ),
             ),
@@ -61,7 +303,11 @@ class CompareSelectionPage extends StatelessWidget {
                 color: Colors.white,
                 shape: BoxShape.circle,
               ),
-              child: const Icon(Icons.arrow_back, color: Colors.black, size: 20),
+              child: const Icon(
+                Icons.arrow_back,
+                color: Colors.black,
+                size: 20,
+              ),
             ),
           ),
           const SizedBox(width: 15),
@@ -90,7 +336,7 @@ class CompareSelectionPage extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
         padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
         decoration: BoxDecoration(
-          color: const Color(0xFFF2F2F2).withValues(alpha: 0.5),
+          color: const Color(0xFFF2F2F2).withOpacity(0.5),
           borderRadius: BorderRadius.circular(15),
           border: Border.all(color: Colors.grey.shade200),
         ),
@@ -112,23 +358,251 @@ class CompareSelectionPage extends StatelessWidget {
     );
   }
 
+  Widget _buildInteractiveSelectionSection() {
+    return Container(
+      padding: const EdgeInsets.all(15),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.02),
+            blurRadius: 10,
+            offset: const Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(child: _buildSelectionSlot(1, _selectedCar1)),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 10),
+                child: Text(
+                  'VS',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    color: Colors.grey,
+                  ),
+                ),
+              ),
+              Expanded(child: _buildSelectionSlot(2, _selectedCar2)),
+            ],
+          ),
+          if (_selectedCar1 != null || _selectedCar2 != null) ...[
+            const SizedBox(height: 20),
+            GestureDetector(
+              onTap: (_selectedCar1 != null && _selectedCar2 != null)
+                  ? () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => ComparePage(
+                            car1: _selectedCar1,
+                            car2: _selectedCar2,
+                          ),
+                        ),
+                      );
+                    }
+                  : null,
+              child: Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(25),
+                  gradient: (_selectedCar1 != null && _selectedCar2 != null)
+                      ? const LinearGradient(
+                          colors: [Color(0xFFFF3B3B), Color(0xFFFF6B00)],
+                        )
+                      : LinearGradient(
+                          colors: [Colors.grey.shade300, Colors.grey.shade400],
+                        ),
+                ),
+                child: const Center(
+                  child: Text(
+                    'Compare Selected Cars',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSelectionSlot(int slot, Map<String, dynamic>? car) {
+    if (car == null) {
+      return GestureDetector(
+        onTap: () => _selectCar(slot),
+        child: Container(
+          height: 120,
+          decoration: BoxDecoration(
+            color: const Color(0xFFF8F9FB),
+            borderRadius: BorderRadius.circular(15),
+            border: Border.all(color: Colors.grey.shade200),
+          ),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(
+                Icons.add_circle_outline,
+                color: Colors.grey.shade400,
+                size: 32,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Select Car $slot',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Colors.grey.shade500,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final hasNetworkImage =
+        car['imageUrl'] != null &&
+        car['imageUrl'].toString().isNotEmpty &&
+        car['imageUrl'].toString().startsWith('http');
+
+    return Container(
+      height: 120,
+      decoration: BoxDecoration(
+        color: const Color(0xFFF8F9FB),
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: Colors.grey.shade200),
+      ),
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(15),
+              child: hasNetworkImage
+                  ? Image.network(
+                      car['imageUrl'],
+                      fit: BoxFit.cover,
+                      errorBuilder: (c, e, s) => Container(
+                        color: Colors.grey.shade200,
+                        child: const Icon(
+                          Icons.directions_car,
+                          color: Colors.grey,
+                        ),
+                      ),
+                    )
+                  : Image.asset(
+                      car['imageUrl'] ?? 'assets/images/recommended_car1.png',
+                      fit: BoxFit.cover,
+                      errorBuilder: (c, e, s) => Container(
+                        color: Colors.grey.shade200,
+                        child: const Icon(
+                          Icons.directions_car,
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ),
+            ),
+          ),
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(15),
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.black.withOpacity(0.1),
+                    Colors.black.withOpacity(0.7),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            bottom: 10,
+            left: 10,
+            right: 10,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  car['brand'] ?? '',
+                  style: const TextStyle(
+                    fontSize: 10,
+                    color: Colors.white70,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                Text(
+                  car['title'] ?? '',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Positioned(
+            top: 5,
+            right: 5,
+            child: GestureDetector(
+              onTap: () => _clearSlot(slot),
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: const BoxDecoration(
+                  color: Colors.black54,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.close, color: Colors.white, size: 14),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildComparisonCard(
     BuildContext context, {
-    required String leftBrand,
-    required String leftModel,
-    required String leftImage,
-    required String rightBrand,
-    required String rightModel,
-    required String rightImage,
-    required String price,
+    required Map<String, dynamic> car1,
+    required Map<String, dynamic> car2,
   }) {
+    final title1 = car1['title'] ?? '';
+    final brand1 = car1['brand'] ?? '';
+    final image1 = car1['imageUrl'] ?? '';
+    final price1 = car1['price'] ?? '';
+
+    final title2 = car2['title'] ?? '';
+    final brand2 = car2['brand'] ?? '';
+    final image2 = car2['imageUrl'] ?? '';
+    final price2 = car2['price'] ?? '';
+
+    final hasNetwork1 = image1.toString().startsWith('http');
+    final hasNetwork2 = image2.toString().startsWith('http');
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.03),
+            color: Colors.black.withOpacity(0.03),
             blurRadius: 10,
             offset: const Offset(0, 5),
           ),
@@ -152,7 +626,9 @@ class CompareSelectionPage extends StatelessWidget {
                         child: Container(
                           decoration: BoxDecoration(
                             image: DecorationImage(
-                              image: AssetImage(leftImage),
+                              image: hasNetwork1
+                                  ? NetworkImage(image1) as ImageProvider
+                                  : AssetImage(image1),
                               fit: BoxFit.cover,
                             ),
                           ),
@@ -162,7 +638,9 @@ class CompareSelectionPage extends StatelessWidget {
                         child: Container(
                           decoration: BoxDecoration(
                             image: DecorationImage(
-                              image: AssetImage(rightImage),
+                              image: hasNetwork2
+                                  ? NetworkImage(image2) as ImageProvider
+                                  : AssetImage(image2),
                               fit: BoxFit.cover,
                             ),
                           ),
@@ -201,67 +679,76 @@ class CompareSelectionPage extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          leftBrand,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.black,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            brand1,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.black,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 5),
-                        Text(
-                          leftModel,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFF2D2F3A),
+                          const SizedBox(height: 5),
+                          Text(
+                            title1,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFF2D2F3A),
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 5),
-                        Text(
-                          'Starting at Just $price',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Colors.grey.shade500,
-                            fontWeight: FontWeight.w600,
+                          const SizedBox(height: 5),
+                          Text(
+                            price1,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Colors.grey.shade500,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(
-                          rightBrand,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w900,
-                            color: Colors.black,
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(
+                            brand2,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w900,
+                              color: Colors.black,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 5),
-                        Text(
-                          rightModel,
-                          style: const TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w900,
-                            color: Color(0xFF2D2F3A),
+                          const SizedBox(height: 5),
+                          Text(
+                            title2,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFF2D2F3A),
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 5),
-                        Text(
-                          'Starting at Just $price',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: Colors.grey.shade500,
-                            fontWeight: FontWeight.w600,
+                          const SizedBox(height: 5),
+                          Text(
+                            price2,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Colors.grey.shade500,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ],
                 ),
@@ -270,7 +757,10 @@ class CompareSelectionPage extends StatelessWidget {
                   onTap: () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (context) => const ComparePage()),
+                      MaterialPageRoute(
+                        builder: (context) =>
+                            ComparePage(car1: car1, car2: car2),
+                      ),
                     );
                   },
                   child: Container(
@@ -282,7 +772,7 @@ class CompareSelectionPage extends StatelessWidget {
                     ),
                     child: Center(
                       child: Text(
-                        '${leftModel.toUpperCase()} VS ${rightModel.toUpperCase()}',
+                        'COMPARE NOW',
                         style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,

@@ -15,7 +15,13 @@ import 'compare_page.dart';
 class CarListPage extends StatefulWidget {
   final String? categoryId;
   final Map<String, dynamic>? initialFilters;
-  const CarListPage({super.key, this.categoryId, this.initialFilters});
+  final bool isSelectionMode;
+  const CarListPage({
+    super.key,
+    this.categoryId,
+    this.initialFilters,
+    this.isSelectionMode = false,
+  });
 
   @override
   State<CarListPage> createState() => _CarListPageState();
@@ -414,6 +420,7 @@ class _CarListPageState extends State<CarListPage> {
                                 return CarListCard(
                                   key: ValueKey(car['id']),
                                   carData: car,
+                                  isSelectionMode: widget.isSelectionMode,
                                   isSelected: _selectedCars.any(
                                     (c) => c['id'] == car['id'],
                                   ),
@@ -526,9 +533,23 @@ class _CarListPageState extends State<CarListPage> {
           ),
           GestureDetector(
             onTap: () {
+              if (_selectedCars.length != 2) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    backgroundColor: Colors.red,
+                    content: Text('Please select 2 cars to compare'),
+                  ),
+                );
+                return;
+              }
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (context) => const ComparePage()),
+                MaterialPageRoute(
+                  builder: (context) => ComparePage(
+                    car1: _selectedCars[0],
+                    car2: _selectedCars[1],
+                  ),
+                ),
               );
             },
             child: Container(
@@ -560,6 +581,7 @@ class _CarListPageState extends State<CarListPage> {
 class CarListCard extends StatefulWidget {
   final Map<String, dynamic> carData;
   final bool isSelected;
+  final bool isSelectionMode;
   final ValueChanged<bool> onCompareChanged;
   final Function(String, bool) onFavoriteToggled;
 
@@ -567,6 +589,7 @@ class CarListCard extends StatefulWidget {
     super.key,
     required this.carData,
     required this.isSelected,
+    this.isSelectionMode = false,
     required this.onCompareChanged,
     required this.onFavoriteToggled,
   });
@@ -776,28 +799,32 @@ class _CarListCardState extends State<CarListCard> {
 
     return GestureDetector(
       onTap: () {
-        Navigator.push(
-          context,
-          PageRouteBuilder(
-            pageBuilder: (context, animation, secondaryAnimation) =>
-                CarDetailsPage(adId: widget.carData['id'].toString()),
-            transitionsBuilder:
-                (context, animation, secondaryAnimation, child) {
-                  const begin = Offset(1.0, 0.0);
-                  const end = Offset.zero;
-                  const curve = Curves.easeOutCubic;
-                  var tween = Tween(
-                    begin: begin,
-                    end: end,
-                  ).chain(CurveTween(curve: curve));
-                  return SlideTransition(
-                    position: animation.drive(tween),
-                    child: child,
-                  );
-                },
-            transitionDuration: const Duration(milliseconds: 400),
-          ),
-        );
+        if (widget.isSelectionMode) {
+          Navigator.pop(context, widget.carData);
+        } else {
+          Navigator.push(
+            context,
+            PageRouteBuilder(
+              pageBuilder: (context, animation, secondaryAnimation) =>
+                  CarDetailsPage(adId: widget.carData['id'].toString()),
+              transitionsBuilder:
+                  (context, animation, secondaryAnimation, child) {
+                    const begin = Offset(1.0, 0.0);
+                    const end = Offset.zero;
+                    const curve = Curves.easeOutCubic;
+                    var tween = Tween(
+                      begin: begin,
+                      end: end,
+                    ).chain(CurveTween(curve: curve));
+                    return SlideTransition(
+                      position: animation.drive(tween),
+                      child: child,
+                    );
+                  },
+              transitionDuration: const Duration(milliseconds: 400),
+            ),
+          );
+        }
       },
       child: Container(
         margin: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
