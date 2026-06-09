@@ -446,7 +446,9 @@ class _BannerCarouselState extends State<BannerCarousel> {
   @override
   Widget build(BuildContext context) {
     final hasBanners = widget.banners != null && widget.banners!.isNotEmpty;
-    final int count = hasBanners ? widget.banners!.length : _localBanners.length;
+    final int count = hasBanners
+        ? widget.banners!.length
+        : _localBanners.length;
 
     return Column(
       children: [
@@ -464,7 +466,9 @@ class _BannerCarouselState extends State<BannerCarousel> {
                 final banner = widget.banners![index];
                 final String? imageUrl = banner['image_url'];
                 final String? resolvedUrl = resolveImageUrl(imageUrl);
-                final Map<String, dynamic>? filter = banner['filter'] != null ? Map<String, dynamic>.from(banner['filter']) : null;
+                final Map<String, dynamic>? filter = banner['filter'] != null
+                    ? Map<String, dynamic>.from(banner['filter'])
+                    : null;
                 return GestureDetector(
                   onTap: () {
                     Navigator.push(
@@ -474,18 +478,18 @@ class _BannerCarouselState extends State<BannerCarousel> {
                             CarListPage(initialFilters: filter),
                         transitionsBuilder:
                             (context, animation, secondaryAnimation, child) {
-                          const begin = Offset(1.0, 0.0);
-                          const end = Offset.zero;
-                          const curve = Curves.easeOutCubic;
-                          var tween = Tween(
-                            begin: begin,
-                            end: end,
-                          ).chain(CurveTween(curve: curve));
-                          return SlideTransition(
-                            position: animation.drive(tween),
-                            child: child,
-                          );
-                        },
+                              const begin = Offset(1.0, 0.0);
+                              const end = Offset.zero;
+                              const curve = Curves.easeOutCubic;
+                              var tween = Tween(
+                                begin: begin,
+                                end: end,
+                              ).chain(CurveTween(curve: curve));
+                              return SlideTransition(
+                                position: animation.drive(tween),
+                                child: child,
+                              );
+                            },
                         transitionDuration: const Duration(milliseconds: 400),
                       ),
                     );
@@ -499,9 +503,15 @@ class _BannerCarouselState extends State<BannerCarousel> {
                               resolvedUrl,
                               fit: BoxFit.cover,
                               errorBuilder: (context, error, stackTrace) =>
-                                  Image.asset('assets/images/home_banner.png', fit: BoxFit.cover),
+                                  Image.asset(
+                                    'assets/images/home_banner.png',
+                                    fit: BoxFit.cover,
+                                  ),
                             )
-                          : Image.asset('assets/images/home_banner.png', fit: BoxFit.cover),
+                          : Image.asset(
+                              'assets/images/home_banner.png',
+                              fit: BoxFit.cover,
+                            ),
                     ),
                   ),
                 );
@@ -636,10 +646,11 @@ class NewCarCard extends StatelessWidget {
             width: 60,
             height: 60,
             decoration: BoxDecoration(
-              color: (textColor == Colors.black
-                      ? Colors.blue.shade50
-                      : Colors.white)
-                  .withOpacity(0.15),
+              color:
+                  (textColor == Colors.black
+                          ? Colors.blue.shade50
+                          : Colors.white)
+                      .withOpacity(0.15),
               shape: BoxShape.circle,
             ),
           ),
@@ -651,10 +662,11 @@ class NewCarCard extends StatelessWidget {
             width: 50,
             height: 50,
             decoration: BoxDecoration(
-              color: (textColor == Colors.black
-                      ? Colors.blue.shade50
-                      : Colors.white)
-                  .withOpacity(0.1),
+              color:
+                  (textColor == Colors.black
+                          ? Colors.blue.shade50
+                          : Colors.white)
+                      .withOpacity(0.1),
               shape: BoxShape.circle,
             ),
           ),
@@ -746,7 +758,8 @@ class NewCarCard extends StatelessWidget {
               ? Image.network(
                   resolvedUrl,
                   fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => _buildFallbackContent(),
+                  errorBuilder: (context, error, stackTrace) =>
+                      _buildFallbackContent(),
                 )
               : _buildFallbackContent(),
         ),
@@ -850,7 +863,8 @@ class UsedCarDealCard extends StatelessWidget {
               ? Image.network(
                   resolvedUrl,
                   fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => _buildFallbackContent(),
+                  errorBuilder: (context, error, stackTrace) =>
+                      _buildFallbackContent(),
                 )
               : _buildFallbackContent(),
         ),
@@ -870,6 +884,7 @@ class RecommendedCarCard extends StatelessWidget {
   final String fuel;
   final String transmission;
   final String price;
+  final String? currency;
   final String? adId;
 
   const RecommendedCarCard({
@@ -884,6 +899,7 @@ class RecommendedCarCard extends StatelessWidget {
     required this.fuel,
     required this.transmission,
     required this.price,
+    this.currency,
     this.adId,
   });
 
@@ -929,12 +945,13 @@ class RecommendedCarCard extends StatelessWidget {
                           height: 140,
                           width: double.infinity,
                           fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) => Image.asset(
-                            image ?? 'assets/images/recommended_car1.png',
-                            height: 140,
-                            width: double.infinity,
-                            fit: BoxFit.cover,
-                          ),
+                          errorBuilder: (context, error, stackTrace) =>
+                              Image.asset(
+                                image ?? 'assets/images/recommended_car1.png',
+                                height: 140,
+                                width: double.infinity,
+                                fit: BoxFit.cover,
+                              ),
                         )
                       : Image.asset(
                           image ?? 'assets/images/recommended_car1.png',
@@ -962,29 +979,40 @@ class RecommendedCarCard extends StatelessWidget {
               ],
             ),
             Padding(
-              padding: const EdgeInsets.all(15),
+              padding: const EdgeInsets.all(12),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    '$year $brand $model'.trim(),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF2D2F3A),
-                    ),
-                  ),
+                  // Text(
+                  //   '$year $brand $model'.trim(),
+                  //   maxLines: 1,
+                  //   overflow: TextOverflow.ellipsis,
+                  //   style: const TextStyle(
+                  //     fontSize: 14,
+                  //     fontWeight: FontWeight.w800,
+                  //     color: Color(0xFF2D2F3A),
+                  //   ),
+                  // ),
                   Text(
                     variant,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      fontSize: 11,
-                      color: Colors.grey.shade500,
-                      fontWeight: FontWeight.w500,
+                      fontSize: 15,
+                      color: Colors.black87,
+                      fontWeight: FontWeight.w900,
                     ),
+                  ),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      if (fuel.isNotEmpty) ...[
+                        _buildTag(fuel),
+                        const SizedBox(width: 6),
+                      ],
+                      if (transmission.isNotEmpty)
+                        Flexible(child: _buildTag(transmission)),
+                    ],
                   ),
                   const SizedBox(height: 12),
                   Row(
@@ -993,22 +1021,34 @@ class RecommendedCarCard extends StatelessWidget {
                         _buildTag(mileage),
                         const SizedBox(width: 6),
                       ],
-                      if (fuel.isNotEmpty) ...[
-                        _buildTag(fuel),
-                        const SizedBox(width: 6),
-                      ],
-                      if (transmission.isNotEmpty)
-                        _buildTag(transmission),
+                      Expanded(
+                        child: RichText(
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          text: TextSpan(
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xFF2D2F3A),
+                            ),
+                            children: [
+                              TextSpan(text: price),
+                              if (currency != null && currency!.isNotEmpty) ...[
+                                const TextSpan(text: ' '),
+                                TextSpan(
+                                  text: currency,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.grey.shade600,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
                     ],
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    price,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF2D2F3A),
-                    ),
                   ),
                 ],
               ),
@@ -1028,6 +1068,8 @@ class RecommendedCarCard extends StatelessWidget {
       ),
       child: Text(
         label,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(
           fontSize: 10,
           color: Colors.grey.shade600,
@@ -1519,21 +1561,31 @@ class BusinessBanner extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 18),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 10,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: const Text(
-                      'Explore Now',
-                      style: TextStyle(
-                        color: Color(0xFF2D2F3A),
-                        fontWeight: FontWeight.w900,
-                        fontSize: 14,
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const CarListPage(),
+                        ),
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 10,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: const Text(
+                        'Explore Now',
+                        style: TextStyle(
+                          color: Color(0xFF2D2F3A),
+                          fontWeight: FontWeight.w900,
+                          fontSize: 14,
+                        ),
                       ),
                     ),
                   ),

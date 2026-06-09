@@ -27,6 +27,9 @@ class _HomePageState extends State<HomePage> {
         api: 'home/',
         requireAuth: false,
       );
+      final responseStr = "Response: $response";
+      final pattern = RegExp('.{1,800}');
+      pattern.allMatches(responseStr).forEach((match) => print(match.group(0)));
       if (response != null &&
           response['status'] == 1 &&
           response['data'] != null) {
@@ -287,10 +290,11 @@ class _HomePageState extends State<HomePage> {
                                   final String id =
                                       ad['project_id']?.toString() ?? '';
                                   final String title =
-                                      ad['project_title'] ?? '';
-                                  final String priceVal = ad['price'] ?? '0.00';
+                                      ad['project_title']?.toString() ?? '';
+                                  final String priceVal =
+                                      ad['price']?.toString() ?? '0.00';
                                   final String currency =
-                                      ad['price_currency'] ?? 'AED';
+                                      ad['price_currency']?.toString() ?? 'AED';
                                   final String formattedPrice =
                                       currency.isNotEmpty
                                       ? '$currency $priceVal'
@@ -298,16 +302,19 @@ class _HomePageState extends State<HomePage> {
                                   final String year =
                                       ad['reg_yr']?.toString() ?? '';
                                   final String brand =
-                                      ad['category_subchild_name'] ??
-                                      ad['category_name'] ??
-                                      '';
+                                      (ad['category_subchild_name'] ??
+                                              ad['category_name'] ??
+                                              '')
+                                          .toString();
                                   final String model =
-                                      ad['category_sub_subchild_name'] ?? '';
+                                      (ad['category_sub_subchild_name'] ?? '')
+                                          .toString();
                                   final String variant =
-                                      ad['category_sub_sub_subchild_name'] ??
-                                      '';
+                                      (ad['category_sub_sub_subchild_name'] ??
+                                              '')
+                                          .toString();
                                   final String mileage = ad['kilo_drvn'] != null
-                                      ? '${ad['kilo_drvn']} km'
+                                      ? '${ad['kilo_drvn'].toString()} km'
                                       : '';
 
                                   String fuel = '';
@@ -316,10 +323,11 @@ class _HomePageState extends State<HomePage> {
                                     for (var field
                                         in ad['highlight_fields_data']) {
                                       if (field['name'] == 'Fuel Type') {
-                                        fuel = field['value'] ?? '';
+                                        fuel = field['value']?.toString() ?? '';
                                       } else if (field['name'] ==
                                           'Transmission Type') {
-                                        transmission = field['value'] ?? '';
+                                        transmission =
+                                            field['value']?.toString() ?? '';
                                       }
                                     }
                                   }
@@ -336,11 +344,12 @@ class _HomePageState extends State<HomePage> {
                                     year: year,
                                     brand: brand,
                                     model: model,
-                                    variant: variant,
+                                    variant: title,
                                     mileage: mileage,
                                     fuel: fuel,
                                     transmission: transmission,
-                                    price: formattedPrice,
+                                    price: priceVal,
+                                    currency: currency,
                                   );
                                 }).toList(),
                                 const SizedBox(width: 15),
@@ -412,10 +421,12 @@ class _HomePageState extends State<HomePage> {
                                   accessory,
                                 ) {
                                   final String title =
-                                      accessory['category_sub_subchild_name'] ??
-                                      '';
+                                      (accessory['category_sub_subchild_name'] ??
+                                              '')
+                                          .toString();
                                   final String priceVal =
-                                      accessory['starting_price'] ?? '0.00';
+                                      (accessory['starting_price'] ?? '0.00')
+                                          .toString();
                                   final String formattedPrice = '₹$priceVal';
                                   final String? imageUrl =
                                       accessory['icon_url'];
