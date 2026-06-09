@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:dbzile/utils/auth_user.dart';
+import 'package:dbzile/core/theme/app_colors.dart';
 
 class ComparePage extends StatefulWidget {
   final Map<String, dynamic>? car1;
@@ -42,23 +43,27 @@ class _ComparePageState extends State<ComparePage> {
       final futures = <Future<dynamic>>[];
 
       if (id1 != null && !isDummy1) {
-        futures.add(_authUser.callApi(
-          method: 'GET',
-          api: 'get_ads_details/',
-          data: {'ads_id': id1},
-          requireAuth: false,
-        ));
+        futures.add(
+          _authUser.callApi(
+            method: 'GET',
+            api: 'get_ads_details/',
+            data: {'ads_id': id1},
+            requireAuth: false,
+          ),
+        );
       } else {
         futures.add(Future.value(null));
       }
 
       if (id2 != null && !isDummy2) {
-        futures.add(_authUser.callApi(
-          method: 'GET',
-          api: 'get_ads_details/',
-          data: {'ads_id': id2},
-          requireAuth: false,
-        ));
+        futures.add(
+          _authUser.callApi(
+            method: 'GET',
+            api: 'get_ads_details/',
+            data: {'ads_id': id2},
+            requireAuth: false,
+          ),
+        );
       } else {
         futures.add(Future.value(null));
       }
@@ -81,14 +86,18 @@ class _ComparePageState extends State<ComparePage> {
         setState(() {
           _isLoading = false;
         });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error loading details: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error loading details: $e')));
       }
     }
   }
 
-  String _getDetail(Map<String, dynamic>? details, String key, {String defaultValue = '--'}) {
+  String _getDetail(
+    Map<String, dynamic>? details,
+    String key, {
+    String defaultValue = '--',
+  }) {
     if (details == null) return defaultValue;
     final carDetails = details['car_details'];
     if (carDetails == null) return defaultValue;
@@ -108,14 +117,20 @@ class _ComparePageState extends State<ComparePage> {
     return defaultValue;
   }
 
-  bool _hasFeature(Map<String, dynamic>? details, String categoryKey, String label) {
+  bool _hasFeature(
+    Map<String, dynamic>? details,
+    String categoryKey,
+    String label,
+  ) {
     if (details == null) return false;
     final carDetails = details['car_details'];
     if (carDetails == null) return false;
     final categoryList = carDetails[categoryKey];
     if (categoryList is List) {
       for (var item in categoryList) {
-        if (item is Map && (item['label'] ?? '').toString().toLowerCase().trim() == label.toLowerCase().trim()) {
+        if (item is Map &&
+            (item['label'] ?? '').toString().toLowerCase().trim() ==
+                label.toLowerCase().trim()) {
           final value = item['value'];
           if (value == null) return false;
           final valStr = value.toString().toLowerCase().trim();
@@ -129,7 +144,7 @@ class _ComparePageState extends State<ComparePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FB),
+      backgroundColor: AppColors.scaffoldBackground,
       body: SafeArea(
         child: Column(
           children: [
@@ -137,7 +152,9 @@ class _ComparePageState extends State<ComparePage> {
             Expanded(
               child: _isLoading
                   ? const Center(
-                      child: CircularProgressIndicator(color: Colors.orange),
+                      child: CircularProgressIndicator(
+                        color: AppColors.primary,
+                      ),
                     )
                   : SingleChildScrollView(
                       child: Column(
@@ -169,17 +186,28 @@ class _ComparePageState extends State<ComparePage> {
               decoration: const BoxDecoration(
                 color: Colors.white,
                 shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black12,
+                    blurRadius: 4,
+                    offset: Offset(0, 2),
+                  ),
+                ],
               ),
-              child: const Icon(Icons.arrow_back, color: Colors.black, size: 20),
+              child: const Icon(
+                Icons.arrow_back,
+                color: AppColors.textPrimary,
+                size: 20,
+              ),
             ),
           ),
           const SizedBox(width: 15),
           const Text(
-            'Compare',
+            'Compare Details',
             style: TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w900,
-              color: Color(0xFF2D2F3A),
+              color: AppColors.textPrimary,
             ),
           ),
         ],
@@ -188,76 +216,82 @@ class _ComparePageState extends State<ComparePage> {
   }
 
   Widget _buildVSSection() {
-    final img1 = widget.car1?['imageUrl'] ?? 'assets/images/recommended_car1.png';
-    final img2 = widget.car2?['imageUrl'] ?? 'assets/images/recommended_car2.png';
+    final img1 =
+        widget.car1?['imageUrl'] ?? 'assets/images/recommended_car1.png';
+    final img2 =
+        widget.car2?['imageUrl'] ?? 'assets/images/recommended_car2.png';
 
     final hasNetwork1 = img1.toString().startsWith('http');
     final hasNetwork2 = img2.toString().startsWith('http');
 
     return Container(
-      height: 180,
-      margin: const EdgeInsets.symmetric(vertical: 10),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  decoration: BoxDecoration(
-                    image: DecorationImage(
-                      image: hasNetwork1
-                          ? NetworkImage(img1) as ImageProvider
-                          : AssetImage(img1),
-                      fit: BoxFit.cover,
+      height: 190,
+      margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 15),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      image: DecorationImage(
+                        image: hasNetwork1
+                            ? NetworkImage(img1) as ImageProvider
+                            : AssetImage(img1),
+                        fit: BoxFit.cover,
+                      ),
                     ),
                   ),
                 ),
-              ),
-              Expanded(
-                child: Container(
-                  decoration: BoxDecoration(
-                    image: DecorationImage(
-                      image: hasNetwork2
-                          ? NetworkImage(img2) as ImageProvider
-                          : AssetImage(img2),
-                      fit: BoxFit.cover,
+                Container(width: 2, color: Colors.white),
+                Expanded(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      image: DecorationImage(
+                        image: hasNetwork2
+                            ? NetworkImage(img2) as ImageProvider
+                            : AssetImage(img2),
+                        fit: BoxFit.cover,
+                      ),
                     ),
                   ),
-                ),
-              ),
-            ],
-          ),
-          Container(
-            width: 45,
-            height: 45,
-            decoration: const BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: LinearGradient(
-                colors: [Color(0xFFFF3B3B), Color(0xFFFF6B00)],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black26,
-                  blurRadius: 8,
-                  offset: Offset(0, 4),
                 ),
               ],
             ),
-            child: const Center(
-              child: Text(
-                'Vs',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 16,
+            Container(
+              width: 46,
+              height: 46,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(
+                  colors: [AppColors.primary, AppColors.primaryGradientEnd],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black26,
+                    blurRadius: 8,
+                    offset: Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: const Center(
+                child: Text(
+                  'Vs',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 16,
+                  ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -274,7 +308,7 @@ class _ComparePageState extends State<ComparePage> {
     final price2 = widget.car2?['price'] ?? 'N/A';
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 15),
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -283,51 +317,83 @@ class _ComparePageState extends State<ComparePage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  brand1.toUpperCase(),
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Colors.black),
+                  brand1.toString().toUpperCase(),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.primary,
+                  ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
                 Text(
                   title1,
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF2D2F3A)),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   fuel1,
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade500, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   price1,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF2D2F3A)),
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 20),
+          const SizedBox(width: 25),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
                 Text(
-                  brand2.toUpperCase(),
-                  style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w900, color: Colors.black),
+                  brand2.toString().toUpperCase(),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.primary,
+                  ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
                 Text(
                   title2,
                   textAlign: TextAlign.end,
-                  style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: Color(0xFF2D2F3A)),
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   fuel2,
-                  style: TextStyle(fontSize: 12, color: Colors.grey.shade500, fontWeight: FontWeight.w600),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.textSecondary,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   price2,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w900, color: Color(0xFF2D2F3A)),
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.textPrimary,
+                  ),
                 ),
               ],
             ),
@@ -346,33 +412,73 @@ class _ComparePageState extends State<ComparePage> {
           content: Column(
             children: [
               _buildDataRow(
-                _getDetail(_details1, 'displacement', defaultValue: widget.car1?['displacement'] ?? '--'),
+                _getDetail(
+                  _details1,
+                  'displacement',
+                  defaultValue: widget.car1?['displacement'] ?? '--',
+                ),
                 'Displacement',
-                _getDetail(_details2, 'displacement', defaultValue: widget.car2?['displacement'] ?? '--'),
+                _getDetail(
+                  _details2,
+                  'displacement',
+                  defaultValue: widget.car2?['displacement'] ?? '--',
+                ),
               ),
               _buildDivider(),
               _buildDataRow(
-                _getDetail(_details1, 'reg_yr', defaultValue: widget.car1?['registrationYear'] ?? '--'),
+                _getDetail(
+                  _details1,
+                  'reg_yr',
+                  defaultValue: widget.car1?['registrationYear'] ?? '--',
+                ),
                 'Reg. Year',
-                _getDetail(_details2, 'reg_yr', defaultValue: widget.car2?['registrationYear'] ?? '--'),
+                _getDetail(
+                  _details2,
+                  'reg_yr',
+                  defaultValue: widget.car2?['registrationYear'] ?? '--',
+                ),
               ),
               _buildDivider(),
               _buildDataRow(
-                _getDetail(_details1, 'kilo_drvn', defaultValue: widget.car1?['kms'] ?? '--'),
+                _getDetail(
+                  _details1,
+                  'kilo_drvn',
+                  defaultValue: widget.car1?['kms'] ?? '--',
+                ),
                 'Kms Driven',
-                _getDetail(_details2, 'kilo_drvn', defaultValue: widget.car2?['kms'] ?? '--'),
+                _getDetail(
+                  _details2,
+                  'kilo_drvn',
+                  defaultValue: widget.car2?['kms'] ?? '--',
+                ),
               ),
               _buildDivider(),
               _buildDataRow(
-                _getDetail(_details1, 'transmission_type', defaultValue: widget.car1?['transmission'] ?? '--'),
+                _getDetail(
+                  _details1,
+                  'transmission_type',
+                  defaultValue: widget.car1?['transmission'] ?? '--',
+                ),
                 'Transmission',
-                _getDetail(_details2, 'transmission_type', defaultValue: widget.car2?['transmission'] ?? '--'),
+                _getDetail(
+                  _details2,
+                  'transmission_type',
+                  defaultValue: widget.car2?['transmission'] ?? '--',
+                ),
               ),
               _buildDivider(),
               _buildDataRow(
-                _getDetail(_details1, 'seating_capacity', defaultValue: widget.car1?['seatingCapacity'] ?? '--'),
+                _getDetail(
+                  _details1,
+                  'seating_capacity',
+                  defaultValue: widget.car1?['seatingCapacity'] ?? '--',
+                ),
                 'Seating',
-                _getDetail(_details2, 'seating_capacity', defaultValue: widget.car2?['seatingCapacity'] ?? '--'),
+                _getDetail(
+                  _details2,
+                  'seating_capacity',
+                  defaultValue: widget.car2?['seatingCapacity'] ?? '--',
+                ),
               ),
             ],
           ),
@@ -383,15 +489,31 @@ class _ComparePageState extends State<ComparePage> {
           isExpanded: false,
           content: Column(
             children: [
-              _buildFeatureRow('Air Conditioner', 'interior_comfort', 'Air Conditioner'),
+              _buildFeatureRow(
+                'Air Conditioner',
+                'interior_comfort',
+                'Air Conditioner',
+              ),
               _buildDivider(),
-              _buildFeatureRow('Power Steering', 'interior_comfort', 'Power Steering'),
+              _buildFeatureRow(
+                'Power Steering',
+                'interior_comfort',
+                'Power Steering',
+              ),
               _buildDivider(),
-              _buildFeatureRow('Anti Lock Braking System', 'safety', 'Anti Lock Braking System'),
+              _buildFeatureRow(
+                'Anti Lock Braking System',
+                'safety',
+                'Anti Lock Braking System',
+              ),
               _buildDivider(),
               _buildFeatureRow('Driver Airbag', 'safety', 'Driver Airbag'),
               _buildDivider(),
-              _buildFeatureRow('Passenger Airbag', 'safety', 'Passenger Airbag'),
+              _buildFeatureRow(
+                'Passenger Airbag',
+                'safety',
+                'Passenger Airbag',
+              ),
               _buildDivider(),
               _buildFeatureRow('Alloy Wheels', 'exterior', 'Alloy Wheels'),
               _buildDivider(),
@@ -447,35 +569,47 @@ class _ComparePageState extends State<ComparePage> {
     );
   }
 
-  Widget _buildSectionCard(String title, {required bool isExpanded, Widget? content}) {
-    return _SectionCard(
-      title: title,
-      isExpanded: isExpanded,
-      content: content,
-    );
+  Widget _buildSectionCard(
+    String title, {
+    required bool isExpanded,
+    Widget? content,
+  }) {
+    return _SectionCard(title: title, isExpanded: isExpanded, content: content);
   }
 
   Widget _buildDataRow(String left, String label, String right) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(vertical: 14),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Expanded(
             child: Text(
               left,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF2D2F3A)),
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w900,
+                color: AppColors.textPrimary,
+              ),
             ),
           ),
           Text(
             label,
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey.shade400),
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textSecondary,
+            ),
           ),
           Expanded(
             child: Text(
               right,
               textAlign: TextAlign.end,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w900, color: Color(0xFF2D2F3A)),
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w900,
+                color: AppColors.textPrimary,
+              ),
             ),
           ),
         ],
@@ -483,33 +617,62 @@ class _ComparePageState extends State<ComparePage> {
     );
   }
 
-  Widget _buildFeatureRow(String label, String categoryKey, String featureName) {
+  Widget _buildFeatureRow(
+    String label,
+    String categoryKey,
+    String featureName,
+  ) {
     final has1 = _hasFeature(_details1, categoryKey, featureName);
     final has2 = _hasFeature(_details2, categoryKey, featureName);
 
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(vertical: 14),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Expanded(
-            child: Icon(
-              has1 ? Icons.check_circle : Icons.cancel,
-              color: has1 ? Colors.green : Colors.red.shade300,
-              size: 20,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: has1
+                      ? Colors.green.withValues(alpha: 0.1)
+                      : Colors.red.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  has1 ? Icons.check : Icons.close,
+                  color: has1 ? Colors.green : Colors.red.shade400,
+                  size: 14,
+                ),
+              ),
             ),
           ),
           Text(
             label,
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Colors.grey.shade400),
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: AppColors.textSecondary,
+            ),
           ),
           Expanded(
             child: Align(
               alignment: Alignment.centerRight,
-              child: Icon(
-                has2 ? Icons.check_circle : Icons.cancel,
-                color: has2 ? Colors.green : Colors.red.shade300,
-                size: 20,
+              child: Container(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
+                  color: has2
+                      ? Colors.green.withValues(alpha: 0.1)
+                      : Colors.red.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(
+                  has2 ? Icons.check : Icons.close,
+                  color: has2 ? Colors.green : Colors.red.shade400,
+                  size: 14,
+                ),
               ),
             ),
           ),
@@ -519,7 +682,7 @@ class _ComparePageState extends State<ComparePage> {
   }
 
   Widget _buildDivider() {
-    return Divider(height: 1, color: Colors.grey.shade100);
+    return const Divider(height: 1, color: AppColors.divider);
   }
 }
 
@@ -553,7 +716,7 @@ class _SectionCardState extends State<_SectionCard> {
       margin: const EdgeInsets.symmetric(horizontal: 15),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(15),
+        borderRadius: BorderRadius.circular(20),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withOpacity(0.02),
@@ -575,18 +738,31 @@ class _SectionCardState extends State<_SectionCard> {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(
-                    widget.title,
-                    style: const TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                      color: Color(0xFF2D2F3A),
-                    ),
+                  Row(
+                    children: [
+                      Container(
+                        width: 3,
+                        height: 14,
+                        decoration: BoxDecoration(
+                          color: AppColors.primary,
+                          borderRadius: BorderRadius.circular(1.5),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Text(
+                        widget.title,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ],
                   ),
                   Icon(
                     _isExpanded ? Icons.remove : Icons.add,
-                    size: 20,
-                    color: const Color(0xFF2D2F3A),
+                    size: 18,
+                    color: AppColors.textPrimary,
                   ),
                 ],
               ),

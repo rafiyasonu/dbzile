@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:dbzile/utils/auth_user.dart';
+import 'package:dbzile/core/theme/app_colors.dart';
 import 'compare_page.dart';
 import 'search_page.dart';
 import 'car_list_page.dart';
@@ -227,44 +228,61 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF8F9FB),
+      backgroundColor: AppColors.scaffoldBackground,
       body: SafeArea(
         child: Column(
           children: [
             _buildHeader(context),
-            // _buildSearchBar(context),
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(15, 10, 15, 30),
                 children: [
                   _buildInteractiveSelectionSection(),
-                  const SizedBox(height: 25),
-                  const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 5),
-                    child: Text(
-                      'Popular Comparisons',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w900,
-                        color: Color(0xFF2D2F3A),
-                      ),
+                  const SizedBox(height: 30),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 5),
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 4,
+                          height: 18,
+                          decoration: BoxDecoration(
+                            color: AppColors.primary,
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Text(
+                          'Popular Comparisons',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                            color: AppColors.textPrimary,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 15),
                   if (_isLoadingPopular)
                     const Center(
                       child: Padding(
-                        padding: EdgeInsets.symmetric(vertical: 20),
-                        child: CircularProgressIndicator(color: Colors.orange),
+                        padding: EdgeInsets.symmetric(vertical: 40),
+                        child: CircularProgressIndicator(
+                          color: AppColors.primary,
+                        ),
                       ),
                     )
                   else if (_carsList.length < 2)
                     const Center(
                       child: Padding(
-                        padding: EdgeInsets.symmetric(vertical: 20),
+                        padding: EdgeInsets.symmetric(vertical: 40),
                         child: Text(
                           'No dynamic comparisons available',
-                          style: TextStyle(color: Colors.grey),
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     )
@@ -302,10 +320,17 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
               decoration: const BoxDecoration(
                 color: Colors.white,
                 shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black12,
+                    blurRadius: 4,
+                    offset: Offset(0, 2),
+                  ),
+                ],
               ),
               child: const Icon(
                 Icons.arrow_back,
-                color: Colors.black,
+                color: AppColors.textPrimary,
                 size: 20,
               ),
             ),
@@ -316,7 +341,7 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w900,
-              color: Color(0xFF2D2F3A),
+              color: AppColors.textPrimary,
             ),
           ),
         ],
@@ -324,51 +349,19 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
     );
   }
 
-  Widget _buildSearchBar(BuildContext context) {
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const SearchPage()),
-        );
-      },
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
-        decoration: BoxDecoration(
-          color: const Color(0xFFF2F2F2).withOpacity(0.5),
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(color: Colors.grey.shade200),
-        ),
-        child: Row(
-          children: [
-            Icon(Icons.search, color: Colors.grey.shade500, size: 22),
-            const SizedBox(width: 12),
-            Text(
-              'Search cars..',
-              style: TextStyle(
-                color: Colors.grey.shade500,
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildInteractiveSelectionSection() {
+    final hasBoth = _selectedCar1 != null && _selectedCar2 != null;
+
     return Container(
-      padding: const EdgeInsets.all(15),
+      padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
+            color: AppColors.primary.withValues(alpha: 0.05),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
           ),
         ],
       ),
@@ -377,14 +370,25 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
           Row(
             children: [
               Expanded(child: _buildSelectionSlot(1, _selectedCar1)),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 10),
-                child: Text(
-                  'VS',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w900,
-                    color: Colors.grey,
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                child: Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: hasBoth
+                        ? AppColors.primary.withValues(alpha: 0.1)
+                        : const Color(0xFFF2F2F2),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Text(
+                    'VS',
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w900,
+                      color: hasBoth
+                          ? AppColors.primary
+                          : AppColors.textSecondary,
+                    ),
                   ),
                 ),
               ),
@@ -392,9 +396,9 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
             ],
           ),
           if (_selectedCar1 != null || _selectedCar2 != null) ...[
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
             GestureDetector(
-              onTap: (_selectedCar1 != null && _selectedCar2 != null)
+              onTap: hasBoth
                   ? () {
                       Navigator.push(
                         context,
@@ -409,12 +413,26 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
                   : null,
               child: Container(
                 width: double.infinity,
-                padding: const EdgeInsets.symmetric(vertical: 14),
+                padding: const EdgeInsets.symmetric(vertical: 16),
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(25),
-                  gradient: (_selectedCar1 != null && _selectedCar2 != null)
+                  borderRadius: BorderRadius.circular(30),
+                  boxShadow: hasBoth
+                      ? [
+                          BoxShadow(
+                            color: AppColors.primary.withValues(alpha: 0.3),
+                            blurRadius: 12,
+                            offset: const Offset(0, 6),
+                          ),
+                        ]
+                      : [],
+                  gradient: hasBoth
                       ? const LinearGradient(
-                          colors: [Color(0xFFFF3B3B), Color(0xFFFF6B00)],
+                          colors: [
+                            AppColors.primary,
+                            AppColors.primaryGradientEnd,
+                          ],
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
                         )
                       : LinearGradient(
                           colors: [Colors.grey.shade300, Colors.grey.shade400],
@@ -426,7 +444,8 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 15,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w900,
+                      letterSpacing: 0.5,
                     ),
                   ),
                 ),
@@ -443,27 +462,37 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
       return GestureDetector(
         onTap: () => _selectCar(slot),
         child: Container(
-          height: 120,
+          height: 130,
           decoration: BoxDecoration(
-            color: const Color(0xFFF8F9FB),
-            borderRadius: BorderRadius.circular(15),
-            border: Border.all(color: Colors.grey.shade200),
+            color: const Color(0xFFFFF9F8),
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: AppColors.primary.withValues(alpha: 0.2),
+              width: 1.5,
+            ),
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                Icons.add_circle_outline,
-                color: Colors.grey.shade400,
-                size: 32,
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.primary.withValues(alpha: 0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.add,
+                  color: AppColors.primary,
+                  size: 26,
+                ),
               ),
               const SizedBox(height: 8),
               Text(
                 'Select Car $slot',
-                style: TextStyle(
+                style: const TextStyle(
                   fontSize: 12,
-                  color: Colors.grey.shade500,
-                  fontWeight: FontWeight.w700,
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             ],
@@ -478,17 +507,20 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
         car['imageUrl'].toString().startsWith('http');
 
     return Container(
-      height: 120,
+      height: 130,
       decoration: BoxDecoration(
         color: const Color(0xFFF8F9FB),
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: Colors.grey.shade200),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: AppColors.primary.withValues(alpha: 0.5),
+          width: 2,
+        ),
       ),
       child: Stack(
         children: [
           Positioned.fill(
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(15),
+              borderRadius: BorderRadius.circular(18),
               child: hasNetworkImage
                   ? Image.network(
                       car['imageUrl'],
@@ -517,59 +549,60 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
           Positioned.fill(
             child: Container(
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(15),
+                borderRadius: BorderRadius.circular(18),
                 gradient: LinearGradient(
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Colors.black.withOpacity(0.1),
-                    Colors.black.withOpacity(0.7),
+                    Colors.black.withOpacity(0.05),
+                    Colors.black.withOpacity(0.75),
                   ],
                 ),
               ),
             ),
           ),
           Positioned(
-            bottom: 10,
-            left: 10,
-            right: 10,
+            bottom: 12,
+            left: 12,
+            right: 12,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
-                  car['brand'] ?? '',
+                  car['brand'].toString().toUpperCase(),
                   style: const TextStyle(
                     fontSize: 10,
                     color: Colors.white70,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w900,
                   ),
                 ),
+                const SizedBox(height: 2),
                 Text(
                   car['title'] ?? '',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
-                    fontSize: 12,
+                    fontSize: 13,
                     color: Colors.white,
-                    fontWeight: FontWeight.bold,
+                    fontWeight: FontWeight.w900,
                   ),
                 ),
               ],
             ),
           ),
           Positioned(
-            top: 5,
-            right: 5,
+            top: 8,
+            right: 8,
             child: GestureDetector(
               onTap: () => _clearSlot(slot),
               child: Container(
-                padding: const EdgeInsets.all(4),
+                padding: const EdgeInsets.all(5),
                 decoration: const BoxDecoration(
                   color: Colors.black54,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.close, color: Colors.white, size: 14),
+                child: const Icon(Icons.close, color: Colors.white, size: 12),
               ),
             ),
           ),
@@ -599,12 +632,12 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.03),
-            blurRadius: 10,
-            offset: const Offset(0, 5),
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 12,
+            offset: const Offset(0, 6),
           ),
         ],
       ),
@@ -612,11 +645,11 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
         children: [
           ClipRRect(
             borderRadius: const BorderRadius.only(
-              topLeft: Radius.circular(20),
-              topRight: Radius.circular(20),
+              topLeft: Radius.circular(24),
+              topRight: Radius.circular(24),
             ),
             child: SizedBox(
-              height: 140,
+              height: 145,
               child: Stack(
                 alignment: Alignment.center,
                 children: [
@@ -634,6 +667,7 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
                           ),
                         ),
                       ),
+                      Container(width: 2, color: Colors.grey.shade100),
                       Expanded(
                         child: Container(
                           decoration: BoxDecoration(
@@ -649,13 +683,23 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
                     ],
                   ),
                   Container(
-                    width: 40,
-                    height: 40,
+                    width: 42,
+                    height: 42,
                     decoration: const BoxDecoration(
                       shape: BoxShape.circle,
                       gradient: LinearGradient(
-                        colors: [Color(0xFFFF3B3B), Color(0xFFFF6B00)],
+                        colors: [
+                          AppColors.primary,
+                          AppColors.primaryGradientEnd,
+                        ],
                       ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black26,
+                          blurRadius: 6,
+                          offset: Offset(0, 3),
+                        ),
+                      ],
                     ),
                     child: const Center(
                       child: Text(
@@ -663,7 +707,7 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
                         style: TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w900,
-                          fontSize: 14,
+                          fontSize: 15,
                         ),
                       ),
                     ),
@@ -673,7 +717,7 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
             ),
           ),
           Padding(
-            padding: const EdgeInsets.all(15),
+            padding: const EdgeInsets.all(18),
             child: Column(
               children: [
                 Row(
@@ -684,14 +728,14 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            brand1,
+                            brand1.toString().toUpperCase(),
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: 11,
                               fontWeight: FontWeight.w900,
-                              color: Colors.black,
+                              color: AppColors.primary,
                             ),
                           ),
-                          const SizedBox(height: 5),
+                          const SizedBox(height: 4),
                           Text(
                             title1,
                             maxLines: 1,
@@ -699,52 +743,53 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
                             style: const TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w900,
-                              color: Color(0xFF2D2F3A),
+                              color: AppColors.textPrimary,
                             ),
                           ),
-                          const SizedBox(height: 5),
+                          const SizedBox(height: 4),
                           Text(
                             price1,
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: Colors.grey.shade500,
-                              fontWeight: FontWeight.w600,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(width: 10),
+                    const SizedBox(width: 15),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.end,
                         children: [
                           Text(
-                            brand2,
+                            brand2.toString().toUpperCase(),
                             style: const TextStyle(
-                              fontSize: 12,
+                              fontSize: 11,
                               fontWeight: FontWeight.w900,
-                              color: Colors.black,
+                              color: AppColors.primary,
                             ),
                           ),
-                          const SizedBox(height: 5),
+                          const SizedBox(height: 4),
                           Text(
                             title2,
+                            textAlign: TextAlign.end,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w900,
-                              color: Color(0xFF2D2F3A),
+                              color: AppColors.textPrimary,
                             ),
                           ),
-                          const SizedBox(height: 5),
+                          const SizedBox(height: 4),
                           Text(
                             price2,
-                            style: TextStyle(
-                              fontSize: 11,
-                              color: Colors.grey.shade500,
-                              fontWeight: FontWeight.w600,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
                         ],
@@ -767,16 +812,21 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
                     width: double.infinity,
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     decoration: BoxDecoration(
-                      border: Border.all(color: Colors.grey.shade200),
+                      border: Border.all(
+                        color: AppColors.primary.withValues(alpha: 0.3),
+                        width: 1.5,
+                      ),
+                      color: AppColors.primary.withValues(alpha: 0.05),
                       borderRadius: BorderRadius.circular(25),
                     ),
                     child: Center(
                       child: Text(
                         'COMPARE NOW',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                          color: Colors.grey,
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.primary,
+                          letterSpacing: 0.5,
                         ),
                       ),
                     ),
