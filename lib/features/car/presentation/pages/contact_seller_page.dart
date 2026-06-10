@@ -1,21 +1,156 @@
 import 'package:flutter/material.dart';
+import 'package:dbzile/utils/auth_user.dart';
 
 class ContactSellerPage extends StatefulWidget {
-  const ContactSellerPage({super.key});
+  final String projectId;
+  final String carTitle;
+  final String carSubtitle;
+  final String carSpecs;
+  final String carPrice;
+  final String? imageUrl;
+
+  const ContactSellerPage({
+    super.key,
+    required this.projectId,
+    required this.carTitle,
+    required this.carSubtitle,
+    required this.carSpecs,
+    required this.carPrice,
+    this.imageUrl,
+  });
 
   @override
   State<ContactSellerPage> createState() => _ContactSellerPageState();
 }
 
 class _ContactSellerPageState extends State<ContactSellerPage> {
-  String _selectedInterest = 'General Enquiry';
+  final AuthUser _authUser = AuthUser();
+  bool _isLoggedIn = false;
+  String? _memberId;
+  bool _isLoading = false;
 
-  final List<String> _interests = [
-    'General Enquiry',
-    'Price Negotiations',
-    'Availability',
-    'Urgent Purchase',
-  ];
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
+  final TextEditingController _noteController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    _isLoggedIn = _authUser.isLoggedIn;
+    if (_isLoggedIn) {
+      _loadMemberData();
+    }
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _phoneController.dispose();
+    _noteController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadMemberData() async {
+    final memberData = await _authUser.getMemberData();
+    if (memberData != null) {
+      setState(() {
+        _memberId = memberData['member_id']?.toString();
+        _nameController.text = memberData['member_name']?.toString() ?? '';
+        _emailController.text = memberData['member_email']?.toString() ?? '';
+        _phoneController.text =
+            memberData['member_mobile']?.toString() ??
+            memberData['member_phone']?.toString() ??
+            '';
+      });
+    }
+  }
+
+  Future<void> _submitLead() async {
+    final name = _nameController.text.trim();
+    final phone = _phoneController.text.trim();
+    final email = _emailController.text.trim();
+    final note = _noteController.text.trim();
+
+    if (name.isEmpty) {
+      _showSnackBar('Please enter your name', Colors.orange);
+      return;
+    }
+    if (phone.isEmpty) {
+      _showSnackBar('Please enter your phone number', Colors.orange);
+      return;
+    }
+    if (email.isEmpty) {
+      _showSnackBar('Please enter your email address', Colors.orange);
+      return;
+    }
+
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final Map<String, dynamic> requestData = {
+        'name': name,
+        'phone': phone,
+        'email': email,
+        'project_id': widget.projectId,
+        'message': note.isNotEmpty
+            ? note
+            : 'I am interested in this car to buy',
+      };
+
+      final Map<String, dynamic> extraQuery = {};
+      if (_memberId != null && _memberId!.isNotEmpty) {
+        extraQuery['member_id'] = _memberId!;
+      }
+
+      final response = await _authUser.callApi(
+        method: 'CUSTOM_POST',
+        api: 'send_lead',
+        data: requestData,
+        extraQuery: extraQuery,
+        requireAuth: _isLoggedIn,
+      );
+
+      setState(() {
+        _isLoading = false;
+      });
+
+      if (response != null && response['status'] == 1) {
+        _showSnackBar(
+          response['message'] ?? 'Request sent successfully!',
+          Colors.green,
+        );
+        Future.delayed(const Duration(seconds: 1), () {
+          if (mounted) {
+            Navigator.pop(context);
+          }
+        });
+      } else {
+        _showSnackBar(
+          response?['message'] ?? 'Failed to send enquiry',
+          Colors.red,
+        );
+      }
+    } catch (e) {
+      setState(() {
+        _isLoading = false;
+      });
+      _showSnackBar('Error: $e', Colors.red);
+    }
+  }
+
+  void _showSnackBar(String msg, Color color) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(msg),
+        backgroundColor: color,
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -32,20 +167,37 @@ class _ContactSellerPageState extends State<ContactSellerPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const SizedBox(height: 0),
                     _buildCarCard(),
                     const SizedBox(height: 20),
+                    _buildTextField(
+                      label: 'Your Name*',
+                      controller: _nameController,
+                      hintText: 'Enter your name',
+                    ),
+                    const SizedBox(height: 15),
+                    _buildTextField(
+                      label: 'Phone Number*',
+                      controller: _phoneController,
+                      hintText: 'Enter your phone number',
+                      keyboardType: TextInputType.phone,
+                    ),
+                    const SizedBox(height: 15),
+                    _buildTextField(
+                      label: 'Email Address*',
+                      controller: _emailController,
+                      hintText: 'Enter your email address',
+                      keyboardType: TextInputType.emailAddress,
+                    ),
+
                     const Text(
-                      'i\'m Interested in',
+                      'Message Note',
                       style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
                         color: Color(0xFF2D2F3A),
                       ),
                     ),
-                    const SizedBox(height: 15),
-                    _buildInterestsOptions(),
-                    const SizedBox(height: 20),
+                    const SizedBox(height: 10),
                     _buildNoteTextField(),
                     const SizedBox(height: 30),
                   ],
@@ -93,19 +245,6 @@ class _ContactSellerPageState extends State<ContactSellerPage> {
               ),
             ],
           ),
-          // Container(
-          //   padding: const EdgeInsets.all(10),
-          //   decoration: BoxDecoration(
-          //     color: Colors.white,
-          //     shape: BoxShape.circle,
-          //     border: Border.all(color: Colors.grey.shade200),
-          //   ),
-          //   child: const Icon(
-          //     Icons.headset_mic_outlined,
-          //     color: Color(0xFFE8441E),
-          //     size: 22,
-          //   ),
-          // ),
         ],
       ),
     );
@@ -128,10 +267,21 @@ class _ContactSellerPageState extends State<ContactSellerPage> {
               width: 100,
               height: 80,
               color: const Color(0xFFF5F5F5),
-              child: Image.asset(
-                'assets/images/car_details1.png',
-                fit: BoxFit.contain,
-              ),
+              child: widget.imageUrl != null && widget.imageUrl!.isNotEmpty
+                  ? Image.network(
+                      widget.imageUrl!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => const Icon(
+                        Icons.directions_car,
+                        color: Colors.grey,
+                        size: 40,
+                      ),
+                    )
+                  : const Icon(
+                      Icons.directions_car,
+                      color: Colors.grey,
+                      size: 40,
+                    ),
             ),
           ),
           const SizedBox(width: 12),
@@ -140,27 +290,31 @@ class _ContactSellerPageState extends State<ContactSellerPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  '2017 Tata Tiago 1.2 Revotron',
-                  style: TextStyle(
+                Text(
+                  widget.carTitle,
+                  style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
                     color: Color(0xFF2D2F3A),
                   ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '11,000 Kms  •  Manul  •  Petrol',
+                  widget.carSpecs,
                   style: TextStyle(
                     fontSize: 11,
                     color: Colors.grey.shade500,
                     fontWeight: FontWeight.w500,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 6),
-                const Text(
-                  '₹3.55 Lakh',
-                  style: TextStyle(
+                Text(
+                  widget.carPrice,
+                  style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w900,
                     color: Color(0xFF2D2F3A),
@@ -174,41 +328,47 @@ class _ContactSellerPageState extends State<ContactSellerPage> {
     );
   }
 
-  Widget _buildInterestsOptions() {
-    return Wrap(
-      spacing: 10,
-      runSpacing: 10,
-      children: _interests.map((interest) {
-        final isSelected = _selectedInterest == interest;
-        return GestureDetector(
-          onTap: () => setState(() => _selectedInterest = interest),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-            decoration: BoxDecoration(
-              color: isSelected ? null : Colors.white,
-              gradient: isSelected
-                  ? const LinearGradient(
-                      colors: [Color(0xFFFF3B3B), Color(0xFFFF6B00)],
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                    )
-                  : null,
-              borderRadius: BorderRadius.circular(20),
-              border: isSelected
-                  ? null
-                  : Border.all(color: Colors.grey.shade300),
+  Widget _buildTextField({
+    required String label,
+    required TextEditingController controller,
+    required String hintText,
+    TextInputType keyboardType = TextInputType.text,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            fontSize: 14,
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF2D2F3A),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 15),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.grey.shade300),
+          ),
+          child: TextField(
+            controller: controller,
+            keyboardType: keyboardType,
+            decoration: InputDecoration(
+              hintText: hintText,
+              hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 14),
+              border: InputBorder.none,
             ),
-            child: Text(
-              interest,
-              style: TextStyle(
-                color: isSelected ? Colors.white : Colors.grey.shade600,
-                fontSize: 13,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-              ),
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF2D2F3A),
             ),
           ),
-        );
-      }).toList(),
+        ),
+      ],
     );
   }
 
@@ -222,6 +382,7 @@ class _ContactSellerPageState extends State<ContactSellerPage> {
         border: Border.all(color: Colors.grey.shade300),
       ),
       child: TextField(
+        controller: _noteController,
         maxLines: null,
         decoration: InputDecoration(
           hintText: 'Note',
@@ -239,9 +400,7 @@ class _ContactSellerPageState extends State<ContactSellerPage> {
       padding: const EdgeInsets.fromLTRB(15, 20, 15, 28),
       decoration: const BoxDecoration(color: Colors.white),
       child: GestureDetector(
-        onTap: () {
-          // Handle send message
-        },
+        onTap: _isLoading ? null : _submitLead,
         child: Container(
           width: double.infinity,
           height: 52,
@@ -253,15 +412,24 @@ class _ContactSellerPageState extends State<ContactSellerPage> {
               end: Alignment.centerRight,
             ),
           ),
-          child: const Center(
-            child: Text(
-              'Send Message',
-              style: TextStyle(
-                color: Colors.white,
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
+          child: Center(
+            child: _isLoading
+                ? const SizedBox(
+                    width: 24,
+                    height: 24,
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
+                      strokeWidth: 2.5,
+                    ),
+                  )
+                : const Text(
+                    'Send Message',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
           ),
         ),
       ),

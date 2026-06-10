@@ -6,9 +6,35 @@ import 'package:dbzile/features/profile/presentation/pages/leads_page.dart';
 import 'package:dbzile/features/notification/presentation/pages/notification_page.dart';
 import 'package:dbzile/core/session/session.dart';
 import 'package:dbzile/features/auth/presentation/pages/login_page.dart';
+import 'package:dbzile/core/api_config.dart';
 
-class ProfilePage extends StatelessWidget {
+import 'package:dbzile/utils/auth_user.dart';
+
+class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
+
+  @override
+  State<ProfilePage> createState() => _ProfilePageState();
+}
+
+class _ProfilePageState extends State<ProfilePage> {
+  final AuthUser _authUser = AuthUser();
+  Map<String, dynamic>? _memberData;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadProfileData();
+  }
+
+  Future<void> _loadProfileData() async {
+    final data = await _authUser.getMemberData();
+    if (mounted) {
+      setState(() {
+        _memberData = data;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -95,6 +121,38 @@ class ProfilePage extends StatelessWidget {
   }
 
   Widget _buildHeader(BuildContext context) {
+    final name = _memberData?['member_name']?.toString() ?? 'John Doe';
+    final mobileCode = _memberData?['member_mobile_code']?.toString() ?? '';
+    final mobile = _memberData?['member_mobile']?.toString() ?? '9812345698';
+    final email =
+        _memberData?['member_email']?.toString() ?? 'info@example.com';
+    String? logoUrl = _memberData?['logo']?.toString();
+    if (logoUrl != null && logoUrl.isNotEmpty) {
+      if (logoUrl.contains('localhost')) {
+        final String siteBase = ApiConfig.baseUrl.replaceAll('/app/', '/');
+        if (logoUrl.startsWith('https://localhost/car-classified-static/')) {
+          logoUrl = logoUrl.replaceAll(
+            'https://localhost/car-classified-static/',
+            siteBase,
+          );
+        } else if (logoUrl.startsWith(
+          'http://localhost/car-classified-static/',
+        )) {
+          logoUrl = logoUrl.replaceAll(
+            'http://localhost/car-classified-static/',
+            siteBase,
+          );
+        } else {
+          final uri = Uri.parse(ApiConfig.baseUrl);
+          logoUrl = logoUrl.replaceAll('localhost', uri.host);
+        }
+      }
+    }
+
+    final ImageProvider profileImage = (logoUrl != null && logoUrl.isNotEmpty)
+        ? NetworkImage(logoUrl)
+        : const AssetImage('assets/images/profile.png') as ImageProvider;
+
     return Padding(
       padding: const EdgeInsets.fromLTRB(15, 5, 15, 30),
       child: Column(
@@ -158,10 +216,8 @@ class ProfilePage extends StatelessWidget {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(color: Colors.white, width: 2),
-                  image: const DecorationImage(
-                    image: AssetImage(
-                      'assets/images/profile.png',
-                    ), // Placeholder for user image
+                  image: DecorationImage(
+                    image: profileImage,
                     fit: BoxFit.cover,
                   ),
                 ),
@@ -171,9 +227,9 @@ class ProfilePage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'John Doe',
-                      style: TextStyle(
+                    Text(
+                      name,
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 17,
                         fontWeight: FontWeight.w900,
@@ -181,12 +237,18 @@ class ProfilePage extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Row(
-                      children: const [
-                        Icon(Icons.phone, color: Colors.white70, size: 14),
-                        SizedBox(width: 6),
+                      children: [
+                        const Icon(
+                          Icons.phone,
+                          color: Colors.white70,
+                          size: 14,
+                        ),
+                        const SizedBox(width: 6),
                         Text(
-                          '9812345698',
-                          style: TextStyle(
+                          mobileCode.isNotEmpty
+                              ? '$mobileCode $mobile'
+                              : mobile,
+                          style: const TextStyle(
                             color: Colors.white70,
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
@@ -196,16 +258,16 @@ class ProfilePage extends StatelessWidget {
                     ),
                     const SizedBox(height: 4),
                     Row(
-                      children: const [
-                        Icon(
+                      children: [
+                        const Icon(
                           Icons.email_outlined,
                           color: Colors.white70,
                           size: 14,
                         ),
-                        SizedBox(width: 6),
+                        const SizedBox(width: 6),
                         Text(
-                          'info@example.com',
-                          style: TextStyle(
+                          email,
+                          style: const TextStyle(
                             color: Colors.white70,
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
@@ -566,6 +628,37 @@ class ProfilePage extends StatelessWidget {
   }
 
   void _showEditProfileBottomSheet(BuildContext context) {
+    final name = _memberData?['member_name']?.toString() ?? 'John Doe';
+    final email =
+        _memberData?['member_email']?.toString() ?? 'info@example.com';
+    final mobile = _memberData?['member_mobile']?.toString() ?? '9812345698';
+    String? logoUrl = _memberData?['logo']?.toString();
+    if (logoUrl != null && logoUrl.isNotEmpty) {
+      if (logoUrl.contains('localhost')) {
+        final String siteBase = ApiConfig.baseUrl.replaceAll('/app/', '/');
+        if (logoUrl.startsWith('https://localhost/car-classified-static/')) {
+          logoUrl = logoUrl.replaceAll(
+            'https://localhost/car-classified-static/',
+            siteBase,
+          );
+        } else if (logoUrl.startsWith(
+          'http://localhost/car-classified-static/',
+        )) {
+          logoUrl = logoUrl.replaceAll(
+            'http://localhost/car-classified-static/',
+            siteBase,
+          );
+        } else {
+          final uri = Uri.parse(ApiConfig.baseUrl);
+          logoUrl = logoUrl.replaceAll('localhost', uri.host);
+        }
+      }
+    }
+
+    final ImageProvider profileImage = (logoUrl != null && logoUrl.isNotEmpty)
+        ? NetworkImage(logoUrl)
+        : const AssetImage('assets/images/profile.png') as ImageProvider;
+
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -604,8 +697,8 @@ class ProfilePage extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(color: Colors.grey.shade200, width: 3),
-                    image: const DecorationImage(
-                      image: AssetImage('assets/images/profile.png'),
+                    image: DecorationImage(
+                      image: profileImage,
                       fit: BoxFit.cover,
                     ),
                   ),
@@ -629,11 +722,11 @@ class ProfilePage extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 30),
-            _buildEditField('Full Name', 'John Doe'),
+            _buildEditField('Full Name', name),
             const SizedBox(height: 15),
-            _buildEditField('Email ID', 'info@example.com'),
+            _buildEditField('Email ID', email),
             const SizedBox(height: 15),
-            _buildEditField('Mobile Number', '9812345698'),
+            _buildEditField('Mobile Number', mobile),
             const SizedBox(height: 30),
             Container(
               width: double.infinity,

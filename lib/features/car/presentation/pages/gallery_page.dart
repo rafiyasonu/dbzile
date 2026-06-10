@@ -47,7 +47,7 @@ class _GalleryPageState extends State<GalleryPage> {
       if (context != null) {
         final renderBox = context.findRenderObject() as RenderBox;
         final position = renderBox.localToGlobal(Offset.zero).dy;
-        
+
         if (position < threshold) {
           newIndex = i;
         } else {
@@ -57,7 +57,8 @@ class _GalleryPageState extends State<GalleryPage> {
     }
 
     // Special case: if we are at the bottom of the scroll view, highlight the last section
-    if (_scrollController.position.pixels >= _scrollController.position.maxScrollExtent - 50) {
+    if (_scrollController.position.pixels >=
+        _scrollController.position.maxScrollExtent - 50) {
       newIndex = _sectionKeys.length - 1;
     }
 
@@ -108,7 +109,10 @@ class _GalleryPageState extends State<GalleryPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Exterior Section
-                      Container(key: _sectionKeys[0], child: _buildSectionTitle('Exterior')),
+                      Container(
+                        key: _sectionKeys[0],
+                        child: _buildSectionTitle('Exterior'),
+                      ),
                       const SizedBox(height: 10),
                       _buildImageCard('assets/images/car_details1.png'),
                       const SizedBox(height: 12),
@@ -116,7 +120,10 @@ class _GalleryPageState extends State<GalleryPage> {
                       const SizedBox(height: 20),
 
                       // Interior Section
-                      Container(key: _sectionKeys[1], child: _buildSectionTitle('Interior')),
+                      Container(
+                        key: _sectionKeys[1],
+                        child: _buildSectionTitle('Interior'),
+                      ),
                       const SizedBox(height: 10),
                       _buildImageCard('assets/images/interior.png'),
                       const SizedBox(height: 12),
@@ -124,7 +131,10 @@ class _GalleryPageState extends State<GalleryPage> {
                       const SizedBox(height: 20),
 
                       // Features Section
-                      Container(key: _sectionKeys[2], child: _buildSectionTitle('Features')),
+                      Container(
+                        key: _sectionKeys[2],
+                        child: _buildSectionTitle('Features'),
+                      ),
                       const SizedBox(height: 10),
                       _buildImageCard('assets/images/features.png'),
                       const SizedBox(height: 12),
@@ -132,28 +142,36 @@ class _GalleryPageState extends State<GalleryPage> {
                       const SizedBox(height: 20),
 
                       // Highlights Section
-                      Container(key: _sectionKeys[3], child: _buildSectionTitle('Highlights')),
+                      Container(
+                        key: _sectionKeys[3],
+                        child: _buildSectionTitle('Highlights'),
+                      ),
                       const SizedBox(height: 10),
                       _buildImageCard('assets/images/car_details1.png'),
                       const SizedBox(height: 20),
 
                       // Tyres Section
-                      Container(key: _sectionKeys[4], child: _buildSectionTitle('Tyres')),
+                      Container(
+                        key: _sectionKeys[4],
+                        child: _buildSectionTitle('Tyres'),
+                      ),
                       const SizedBox(height: 10),
                       _buildImageCard('assets/images/tyers.png'),
                       const SizedBox(height: 12),
                       _buildImageCard('assets/images/tyers.png'),
-                      const SizedBox(height: 30), // Increased padding to allow scrolling to top
+                      const SizedBox(
+                        height: 30,
+                      ), // Increased padding to allow scrolling to top
                     ],
                   ),
                 ),
               ),
             ),
-                const SizedBox(height: 20),
+            const SizedBox(height: 20),
           ],
         ),
       ),
-      bottomNavigationBar: _buildBottomSection(),
+      // bottomNavigationBar: _buildBottomSection(),
     );
   }
 
@@ -211,7 +229,11 @@ class _GalleryPageState extends State<GalleryPage> {
     );
   }
 
-  Widget _buildThumbIcon(String label, dynamic iconData, {bool isSelected = false}) {
+  Widget _buildThumbIcon(
+    String label,
+    dynamic iconData, {
+    bool isSelected = false,
+  }) {
     return Column(
       children: [
         Container(
@@ -236,10 +258,7 @@ class _GalleryPageState extends State<GalleryPage> {
                       color: Colors.white,
                       child: Icon(iconData, color: Colors.deepOrange, size: 30),
                     )
-                  : Image.asset(
-                      iconData,
-                      fit: BoxFit.cover,
-                    ),
+                  : Image.asset(iconData, fit: BoxFit.cover),
             ),
           ),
         ),
@@ -277,98 +296,95 @@ class _GalleryPageState extends State<GalleryPage> {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(12),
-        child: Image.asset(
-          assetPath,
-          fit: BoxFit.cover,
-        ),
+        child: Image.asset(assetPath, fit: BoxFit.cover),
       ),
     );
   }
 
-  Widget _buildBottomSection() {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(15, 15, 15, 2),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-      ),
-      child: SafeArea(
-        top: false,
-        child: Row(
-          children: [
-            Expanded(
-              child: GestureDetector(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const ContactSellerPage(),
-                    ),
-                  );
-                },
-                child: Container(
-                  height: 50,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(30),
-                    gradient: const LinearGradient(
-                      colors: [
-                        Color(0xFFFF3B3B),
-                        Color(0xFFFF6B00),
-                      ],
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                    ),
-                  ),
-                  child: const Center(
-                    child: Text(
-                      'Contact Now',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: GestureDetector(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => const BookTestDrivePage()),
-                  );
-                },
-                child: Container(
-                  height: 50,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(30),
-                    gradient: const LinearGradient(
-                      colors: [
-                        Color(0xFF991C22),
-                        Color(0xFFFF2E39),
-                      ],
-                      begin: Alignment.centerLeft,
-                      end: Alignment.centerRight,
-                    ),
-                  ),
-                  child: const Center(
-                    child: Text(
-                      'Free Test Drive',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  // Widget _buildBottomSection() {
+  //   return Container(
+  //     padding: const EdgeInsets.fromLTRB(15, 15, 15, 2),
+  //     decoration: const BoxDecoration(
+  //       color: Colors.white,
+  //     ),
+  //     child: SafeArea(
+  //       top: false,
+  //       child: Row(
+  //         children: [
+  //           Expanded(
+  //             child: GestureDetector(
+  //               onTap: () {
+  //                 Navigator.push(
+  //                   context,
+  //                   MaterialPageRoute(
+  //                     builder: (context) => const ContactSellerPage(),
+  //                   ),
+  //                 );
+  //               },
+  //               child: Container(
+  //                 height: 50,
+  //                 decoration: BoxDecoration(
+  //                   borderRadius: BorderRadius.circular(30),
+  //                   gradient: const LinearGradient(
+  //                     colors: [
+  //                       Color(0xFFFF3B3B),
+  //                       Color(0xFFFF6B00),
+  //                     ],
+  //                     begin: Alignment.centerLeft,
+  //                     end: Alignment.centerRight,
+  //                   ),
+  //                 ),
+  //                 child: const Center(
+  //                   child: Text(
+  //                     'Contact Now',
+  //                     style: TextStyle(
+  //                       color: Colors.white,
+  //                       fontSize: 15,
+  //                       fontWeight: FontWeight.w700,
+  //                     ),
+  //                   ),
+  //                 ),
+  //               ),
+  //             ),
+  //           ),
+  //           const SizedBox(width: 12),
+  //           Expanded(
+  //             child: GestureDetector(
+  //               onTap: () {
+  //                 Navigator.push(
+  //                   context,
+  //                   MaterialPageRoute(builder: (context) => const BookTestDrivePage()),
+  //                 );
+  //               },
+  //               child: Container(
+  //                 height: 50,
+  //                 decoration: BoxDecoration(
+  //                   borderRadius: BorderRadius.circular(30),
+  //                   gradient: const LinearGradient(
+  //                     colors: [
+  //                       Color(0xFF991C22),
+  //                       Color(0xFFFF2E39),
+  //                     ],
+  //                     begin: Alignment.centerLeft,
+  //                     end: Alignment.centerRight,
+  //                   ),
+  //                 ),
+  //                 child: const Center(
+  //                   child: Text(
+  //                     'Free Test Drive',
+  //                     style: TextStyle(
+  //                       color: Colors.white,
+  //                       fontSize: 15,
+  //                       fontWeight: FontWeight.w700,
+  //                     ),
+  //                   ),
+  //                 ),
+  //               ),
+  //             ),
+  //           ),
+  //         ],
+  //       ),
+  //     ),
+  //   );
+  // }
 }

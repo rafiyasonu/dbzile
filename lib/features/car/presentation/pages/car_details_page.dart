@@ -362,10 +362,73 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
                       Expanded(
                         child: GestureDetector(
                           onTap: () {
+                            final project = _projectData?['project'] ?? {};
+                            final fields = _projectData?['project_fields_data'] ?? {};
+                            final category = _projectData?['project_category'] ?? {};
+
+                            final title = project['project_title'] ?? 'No Title';
+
+                            final brand = category['category_subchild_name'] ?? '';
+                            final model = category['category_sub_subchild_name'] ?? '';
+                            String subtitle = "${brand} ${model}".trim();
+                            if (subtitle.isEmpty) {
+                              subtitle = category['category_name'] ?? '';
+                            }
+
+                            final kmsVal = fields['kilo_drvn'];
+                            final kms = kmsVal != null ? "$kmsVal Kms" : 'N/A Kms';
+
+                            String transmission =
+                                fields['gearbox'] ?? fields['transmission_type'] ?? 'N/A';
+                            if (transmission == '22') {
+                              transmission = 'Automatic';
+                            } else if (transmission == '21') {
+                              transmission = 'Manual';
+                            }
+
+                            String fuel = fields['fuel_type'] ?? 'N/A';
+                            if (fuel == '45') {
+                              fuel = 'Petrol';
+                            } else if (fuel == '46') {
+                              fuel = 'Diesel';
+                            }
+
+                            final specsStr = "$kms  •  $transmission  •  $fuel";
+                            final priceVal = project['price'] ?? '0.00';
+                            final currency = (project['price_currency'] ?? '').toString().trim();
+                            final displayCurrency = currency.isNotEmpty ? currency : 'AED';
+                            double parsedPrice = double.tryParse(priceVal.toString()) ?? 0;
+                            final String formattedPriceVal = _formatPrice(parsedPrice);
+                            final priceStr = parsedPrice > 0 ? "$formattedPriceVal $displayCurrency" : "N/A";
+
+                            final files = _projectData?['project_files'] as List<dynamic>?;
+                            String? imageUrl;
+                            if (files != null && files.isNotEmpty) {
+                              imageUrl = files[0]?.toString();
+                              if (imageUrl != null && imageUrl.contains('localhost')) {
+                                imageUrl = imageUrl
+                                    .replaceAll(
+                                      'https://localhost/car-classified-static',
+                                      'https://stranger-bristle-reference.ngrok-free.dev/car-classified-static',
+                                    )
+                                    .replaceAll(
+                                      'http://localhost/car-classified-static',
+                                      'https://stranger-bristle-reference.ngrok-free.dev/car-classified-static',
+                                    );
+                              }
+                            }
+
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => const ContactSellerPage(),
+                                builder: (context) => ContactSellerPage(
+                                  projectId: widget.adId,
+                                  carTitle: title,
+                                  carSubtitle: subtitle,
+                                  carSpecs: specsStr,
+                                  carPrice: priceStr,
+                                  imageUrl: imageUrl,
+                                ),
                               ),
                             );
                           },
