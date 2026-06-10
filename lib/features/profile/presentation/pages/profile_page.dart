@@ -904,65 +904,80 @@ class _ProfilePageState extends State<ProfilePage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
-                  'Edit Profile',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFF2D2F3A),
-                  ),
-                ),
-                const SizedBox(height: 25),
-                GestureDetector(
-                  onTap: () => _pickAndCropImage(
-                    context,
-                    onUploadSuccess: () {
-                      setSheetState(() {});
-                    },
-                  ),
-                  child: Stack(
-                    children: [
-                      Container(
-                        width: 100,
-                        height: 100,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: Colors.grey.shade200,
-                            width: 3,
-                          ),
-                          image: DecorationImage(
-                            image: profileImage,
-                            fit: BoxFit.cover,
+                Flexible(
+                  child: SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const SizedBox(height: 15),
+                        const Text(
+                          'Edit Profile',
+                          style: TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFF2D2F3A),
                           ),
                         ),
-                      ),
-                      Positioned(
-                        bottom: 0,
-                        right: 0,
-                        child: Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFFF5252),
-                            shape: BoxShape.circle,
+                        const SizedBox(height: 25),
+                        GestureDetector(
+                          onTap: () => _pickAndCropImage(
+                            context,
+                            onUploadSuccess: () {
+                              setSheetState(() {});
+                            },
                           ),
-                          child: const Icon(
-                            Icons.camera_alt,
-                            color: Colors.white,
-                            size: 18,
+                          child: Stack(
+                            children: [
+                              Container(
+                                width: 100,
+                                height: 100,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.grey.shade200,
+                                    width: 3,
+                                  ),
+                                  image: DecorationImage(
+                                    image: profileImage,
+                                    fit: BoxFit.cover,
+                                  ),
+                                ),
+                              ),
+                              Positioned(
+                                bottom: 0,
+                                right: 0,
+                                child: Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFFFF5252),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.camera_alt,
+                                    color: Colors.white,
+                                    size: 18,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 30),
+                        _buildEditField('Full Name', _nameController),
+                        const SizedBox(height: 15),
+                        _buildEditField(
+                          'Email ID',
+                          _emailController,
+                          enabled: false,
+                        ),
+                        const SizedBox(height: 15),
+                        _buildEditField('Mobile Number', _phoneController),
+                        const SizedBox(height: 20),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 30),
-                _buildEditField('Full Name', _nameController),
                 const SizedBox(height: 15),
-                _buildEditField('Email ID', _emailController, enabled: false),
-                const SizedBox(height: 15),
-                _buildEditField('Mobile Number', _phoneController),
-                const SizedBox(height: 30),
                 GestureDetector(
                   onTap: () => _saveProfileInfo(context),
                   child: Container(
@@ -986,7 +1001,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                   ),
                 ),
-                const SizedBox(height: 15),
+                const SizedBox(height: 5),
               ],
             ),
           );
