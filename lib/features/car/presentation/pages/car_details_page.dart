@@ -363,23 +363,39 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
                         child: GestureDetector(
                           onTap: () {
                             final project = _projectData?['project'] ?? {};
-                            final fields = _projectData?['project_fields_data'] ?? {};
-                            final category = _projectData?['project_category'] ?? {};
+                            final fields =
+                                _projectData?['project_fields_data'] ?? {};
+                            final category =
+                                _projectData?['project_category'] ?? {};
 
-                            final title = project['project_title'] ?? 'No Title';
+                            final title =
+                                project['project_title'] ?? 'No Title';
 
-                            final brand = category['category_subchild_name'] ?? '';
-                            final model = category['category_sub_subchild_name'] ?? '';
-                            String subtitle = "${brand} ${model}".trim();
+                            final brand =
+                                category['category_subchild_name'] ?? '';
+                            final model =
+                                category['category_sub_subchild_name'] ?? '';
+                            String subtitle = '';
+                            if (brand.isNotEmpty && model.isNotEmpty) {
+                              subtitle = "$brand • $model";
+                            } else if (brand.isNotEmpty) {
+                              subtitle = brand;
+                            } else if (model.isNotEmpty) {
+                              subtitle = model;
+                            }
                             if (subtitle.isEmpty) {
                               subtitle = category['category_name'] ?? '';
                             }
 
                             final kmsVal = fields['kilo_drvn'];
-                            final kms = kmsVal != null ? "$kmsVal Kms" : 'N/A Kms';
+                            final kms = kmsVal != null
+                                ? "$kmsVal Kms"
+                                : 'N/A Kms';
 
                             String transmission =
-                                fields['gearbox'] ?? fields['transmission_type'] ?? 'N/A';
+                                fields['gearbox'] ??
+                                fields['transmission_type'] ??
+                                'N/A';
                             if (transmission == '22') {
                               transmission = 'Automatic';
                             } else if (transmission == '21') {
@@ -395,17 +411,29 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
 
                             final specsStr = "$kms  •  $transmission  •  $fuel";
                             final priceVal = project['price'] ?? '0.00';
-                            final currency = (project['price_currency'] ?? '').toString().trim();
-                            final displayCurrency = currency.isNotEmpty ? currency : 'AED';
-                            double parsedPrice = double.tryParse(priceVal.toString()) ?? 0;
-                            final String formattedPriceVal = _formatPrice(parsedPrice);
-                            final priceStr = parsedPrice > 0 ? "$formattedPriceVal $displayCurrency" : "N/A";
+                            final currency = (project['price_currency'] ?? '')
+                                .toString()
+                                .trim();
+                            final displayCurrency = currency.isNotEmpty
+                                ? currency
+                                : 'AED';
+                            double parsedPrice =
+                                double.tryParse(priceVal.toString()) ?? 0;
+                            final String formattedPriceVal = _formatPrice(
+                              parsedPrice,
+                            );
+                            final priceStr = parsedPrice > 0
+                                ? "$formattedPriceVal $displayCurrency"
+                                : "N/A";
 
-                            final files = _projectData?['project_files'] as List<dynamic>?;
+                            final files =
+                                _projectData?['project_files']
+                                    as List<dynamic>?;
                             String? imageUrl;
                             if (files != null && files.isNotEmpty) {
                               imageUrl = files[0]?.toString();
-                              if (imageUrl != null && imageUrl.contains('localhost')) {
+                              if (imageUrl != null &&
+                                  imageUrl.contains('localhost')) {
                                 imageUrl = imageUrl
                                     .replaceAll(
                                       'https://localhost/car-classified-static',
@@ -776,7 +804,14 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
 
     final brand = category['category_subchild_name'] ?? '';
     final model = category['category_sub_subchild_name'] ?? '';
-    String subtitle = "${brand} ${model}".trim();
+    String subtitle = '';
+    if (brand.isNotEmpty && model.isNotEmpty) {
+      subtitle = "$brand • $model";
+    } else if (brand.isNotEmpty) {
+      subtitle = brand;
+    } else if (model.isNotEmpty) {
+      subtitle = model;
+    }
     if (subtitle.isEmpty) {
       subtitle = category['category_name'] ?? '';
     }

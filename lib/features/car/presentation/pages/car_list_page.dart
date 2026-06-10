@@ -215,6 +215,51 @@ class _CarListPageState extends State<CarListPage> {
       }
     }
 
+    if (kms.isEmpty &&
+        project['kilo_drvn'] != null &&
+        project['kilo_drvn'].toString().isNotEmpty) {
+      kms = project['kilo_drvn'].toString();
+      final doubleVal = double.tryParse(kms);
+      if (doubleVal != null) {
+        kms = "${_formatPrice(doubleVal)} km";
+      }
+    }
+    if (transmission.isEmpty &&
+        project['transmission_type'] != null &&
+        project['transmission_type'].toString().isNotEmpty) {
+      final transVal = project['transmission_type'].toString();
+      if (transVal == '22') {
+        transmission = 'Manual';
+      } else if (transVal == '23') {
+        transmission = 'Automatic';
+      } else {
+        transmission = transVal;
+      }
+    }
+    if (fuelType.isEmpty &&
+        project['fuel_type'] != null &&
+        project['fuel_type'].toString().isNotEmpty) {
+      final fuelVal = project['fuel_type'].toString();
+      if (fuelVal == '45') {
+        fuelType = 'Petrol';
+      } else if (fuelVal == '46') {
+        fuelType = 'Diesel';
+      } else if (fuelVal == '47') {
+        fuelType = 'CNG';
+      } else if (fuelVal == '48') {
+        fuelType = 'Electric';
+      } else if (fuelVal == '49') {
+        fuelType = 'Hybrid';
+      } else {
+        fuelType = fuelVal;
+      }
+    }
+    if (modelYear.isEmpty &&
+        project['reg_yr'] != null &&
+        project['reg_yr'].toString().isNotEmpty) {
+      modelYear = project['reg_yr'].toString();
+    }
+
     String title = project['project_title'] ?? '';
     if (modelYear.isNotEmpty && !title.contains(modelYear)) {
       title = '$modelYear $title';
