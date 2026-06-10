@@ -1,3 +1,4 @@
+import 'package:dbzile/core/api_config.dart';
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:flutter/material.dart';
 import 'dart:async';
@@ -102,7 +103,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
       print('DEBUG categoryKey: ${widget.categoryKey}');
       print('DEBUG selectedBrandKey: ${widget.selectedBrandKey}');
       print('DEBUG selectedModelKey: ${widget.selectedModelKey}');
-      
+
       final response;
       if (widget.adId != null) {
         response = await authUser.callApi(
@@ -182,7 +183,8 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
           for (var field in flattenedFields) {
             if (field is Map && field['name'] != null) {
               final name = field['name'].toString();
-              if (field['pre_value'] != null && field['pre_value'].toString().isNotEmpty) {
+              if (field['pre_value'] != null &&
+                  field['pre_value'].toString().isNotEmpty) {
                 _selectedValues[name] = field['pre_value'].toString();
               }
             }
@@ -197,20 +199,24 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                 _selectedValues['price'] = project['price'].toString();
               }
               if (project['price_currency'] != null) {
-                _selectedValues['price_currency'] = project['price_currency'].toString();
+                _selectedValues['price_currency'] = project['price_currency']
+                    .toString();
               }
               if (project['posted_as'] != null) {
-                _selectedValues['basic[posted_as]'] = project['posted_as'].toString();
+                _selectedValues['basic[posted_as]'] = project['posted_as']
+                    .toString();
               }
             }
 
             final contact = projectData['project_contact'];
             if (contact is Map) {
               if (contact['contact_phone'] != null) {
-                _selectedValues['basic[contact_phone]'] = contact['contact_phone'].toString();
+                _selectedValues['basic[contact_phone]'] =
+                    contact['contact_phone'].toString();
               }
               if (contact['contact_whatsapp'] != null) {
-                _selectedValues['basic[contact_whatsapp]'] = contact['contact_whatsapp'].toString();
+                _selectedValues['basic[contact_whatsapp]'] =
+                    contact['contact_whatsapp'].toString();
               }
             }
 
@@ -250,7 +256,10 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                   if (isLocationField && locAddr.isNotEmpty) {
                     _selectedValues[name] = locAddr;
                     _selectedValues['address'] = locAddr;
-                    _locationControllers.putIfAbsent(name, () => TextEditingController(text: locAddr));
+                    _locationControllers.putIfAbsent(
+                      name,
+                      () => TextEditingController(text: locAddr),
+                    );
                     _locationControllers[name]?.text = locAddr;
                     _locationSelected[name] = true;
                   }
@@ -263,9 +272,24 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
             if (files is List) {
               for (var file in files) {
                 if (file is Map) {
+                  String url =
+                      (file['file_url'] ??
+                              file['url'] ??
+                              file['file_name'] ??
+                              '')
+                          .toString();
+                  if (url.isNotEmpty &&
+                      !url.startsWith('http://') &&
+                      !url.startsWith('https://')) {
+                    final String siteBase = ApiConfig.baseUrl.replaceAll(
+                      '/app/',
+                      '/',
+                    );
+                    url = '$siteBase$url';
+                  }
                   _carImages.add({
                     'file': null,
-                    'url': file['file_url'] ?? file['url'] ?? file['file_name'] ?? '',
+                    'url': url,
                     'upload_response': {
                       'file_name': file['file_name']?.toString() ?? '',
                       'original_name': file['original_name']?.toString() ?? '',
@@ -315,11 +339,22 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
       RegExp(r'[^a-z0-9]'),
       '',
     );
+    final type = (field['type']?.toString() ?? '').toLowerCase();
 
-    final List<String> uploadKeywords = ['image', 'photo', 'upload', 'pic'];
+    final List<String> uploadKeywords = [
+      'image',
+      'photo',
+      'upload',
+      'pic',
+      'file',
+      'document',
+    ];
 
     return uploadKeywords.any(
-      (keyword) => label.contains(keyword) || name.contains(keyword),
+      (keyword) =>
+          label.contains(keyword) ||
+          name.contains(keyword) ||
+          type.contains(keyword),
     );
   }
 
@@ -340,23 +375,22 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
         final response = await authUser.callApi(
           method: 'CUSTOM_POST',
           api: 'uploadattachment',
-          data: {
-            'fileinput': fileObj,
-          },
-          extraQuery: {
-            'from': 'postads',
-          },
+          data: {'fileinput': fileObj},
+          extraQuery: {'from': 'postads'},
           requireAuth: false,
         );
 
-        if (response != null && response['status'] == 1 && response['upload_response'] != null) {
+        if (response != null &&
+            response['status'] == 1 &&
+            response['upload_response'] != null) {
           final uploadResponse = response['upload_response'];
           setState(() {
             _carImages.add({
               'file': fileObj,
               'upload_response': {
                 'file_name': uploadResponse['file_name']?.toString() ?? '',
-                'original_name': uploadResponse['original_name']?.toString() ?? '',
+                'original_name':
+                    uploadResponse['original_name']?.toString() ?? '',
               },
             });
             _isUploadingImage = false;
@@ -368,7 +402,9 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
           if (mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
-                content: Text(response?['message']?.toString() ?? 'Failed to upload image'),
+                content: Text(
+                  response?['message']?.toString() ?? 'Failed to upload image',
+                ),
                 backgroundColor: Colors.red,
               ),
             );
@@ -430,16 +466,18 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                     ),
 
                     // Show loader or dynamic fields
-                    _isLoading ? _buildLoader() : _buildDynamicFields(),
-                    _buildPriceField(),
-                    _buildPriceSuggestion(),
-                    const SizedBox(height: 20),
-
-                    _buildUploadSection(),
-                    const SizedBox(height: 25),
-
-                    _buildImageGrid(),
-                    const SizedBox(height: 20),
+                    if (_isLoading)
+                      _buildLoader()
+                    else ...[
+                      _buildDynamicFields(),
+                      _buildPriceField(),
+                      _buildPriceSuggestion(),
+                      const SizedBox(height: 20),
+                      _buildUploadSection(),
+                      const SizedBox(height: 25),
+                      _buildImageGrid(),
+                      const SizedBox(height: 20),
+                    ],
                   ],
                 ),
               ),
@@ -1812,7 +1850,9 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Text(
-                        _isUploadingImage ? 'Uploading Image...' : 'Upload Car Image',
+                        _isUploadingImage
+                            ? 'Uploading Image...'
+                            : 'Upload Car Image',
                         style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
@@ -1870,9 +1910,12 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
       ),
       itemBuilder: (context, index) {
         final imgObj = _carImages[index];
-        final File? file = imgObj is Map ? imgObj['file'] as File? : (imgObj is File ? imgObj : null);
+        final File? file = imgObj is Map
+            ? imgObj['file'] as File?
+            : (imgObj is File ? imgObj : null);
         final String? assetPath = imgObj is String ? imgObj : null;
-        final bool isAsset = assetPath != null && assetPath.startsWith('assets/');
+        final bool isAsset =
+            assetPath != null && assetPath.startsWith('assets/');
 
         ImageProvider imageProvider;
         if (isAsset) {
@@ -1880,7 +1923,9 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
         } else if (file != null) {
           imageProvider = FileImage(file);
         } else {
-          final String url = imgObj is Map ? (imgObj['url'] ?? imgObj['file_url'] ?? '').toString() : imgObj.toString();
+          final String url = imgObj is Map
+              ? (imgObj['url'] ?? imgObj['file_url'] ?? '').toString()
+              : imgObj.toString();
           imageProvider = NetworkImage(url);
         }
 
@@ -1890,10 +1935,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
               decoration: BoxDecoration(
                 color: const Color(0xFFF3F3F3),
                 borderRadius: BorderRadius.circular(15),
-                image: DecorationImage(
-                  image: imageProvider,
-                  fit: BoxFit.cover,
-                ),
+                image: DecorationImage(image: imageProvider, fit: BoxFit.cover),
               ),
             ),
             Positioned(
@@ -2019,7 +2061,14 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                   padding: const EdgeInsets.symmetric(horizontal: 6),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
-                      value: (currencyOptions.contains(_selectedValues['price_currency']) && (_selectedValues['price_currency']?.toString().isNotEmpty ?? false))
+                      value:
+                          (currencyOptions.contains(
+                                _selectedValues['price_currency'],
+                              ) &&
+                              (_selectedValues['price_currency']
+                                      ?.toString()
+                                      .isNotEmpty ??
+                                  false))
                           ? (_selectedValues['price_currency'] as String?)
                           : null,
                       hint: const Text(
