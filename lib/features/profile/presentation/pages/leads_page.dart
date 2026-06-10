@@ -1,93 +1,140 @@
 import 'package:flutter/material.dart';
+import 'package:dbzile/utils/auth_user.dart';
+import 'package:dbzile/core/api_config.dart';
 
-class LeadModel {
-  final String id;
-  final String carImage;
-  final String carTitle;
-  final String timeAgo;
-  final String kilometers;
-  final String transmission;
-  final String fuelType;
-  final String price;
+class LeadsPage extends StatefulWidget {
+  final String? projectId;
+  const LeadsPage({super.key, this.projectId});
 
-  LeadModel({
-    required this.id,
-    required this.carImage,
-    required this.carTitle,
-    required this.timeAgo,
-    required this.kilometers,
-    required this.transmission,
-    required this.fuelType,
-    required this.price,
-  });
+  @override
+  State<LeadsPage> createState() => _LeadsPageState();
 }
 
-class LeadsPage extends StatelessWidget {
-  const LeadsPage({super.key});
+class _LeadsPageState extends State<LeadsPage> {
+  final AuthUser _authUser = AuthUser();
+  List<dynamic> _leads = [];
+  bool _isLoading = true;
+  int _currentPage = 1;
+  int _totalPages = 1;
+  bool _isLoadingMore = false;
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchLeads();
+    _scrollController.addListener(_scrollListener);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scrollListener() {
+    if (_scrollController.position.pixels >=
+            _scrollController.position.maxScrollExtent - 200 &&
+        !_isLoadingMore &&
+        _currentPage < _totalPages) {
+      _fetchMoreLeads();
+    }
+  }
+
+  Future<void> _fetchLeads() async {
+    if (!mounted) return;
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      final memberData = await _authUser.getMemberData();
+      final memberId = memberData?['member_id']?.toString() ?? '1';
+
+      final response = await _authUser.callApi(
+        method: 'POST',
+        api: 'get_lead_list',
+        extraQuery: {
+          'member_id': memberId,
+          if (widget.projectId != null) 'project_id': widget.projectId!,
+          'page': '1',
+        },
+        requireAuth: true,
+      );
+
+      if (response != null && response['status'] == 1) {
+        final data = response['data'];
+        if (mounted) {
+          setState(() {
+            _leads = data['all_lead'] ?? [];
+            _currentPage = int.tryParse(data['current_page']?.toString() ?? '1') ?? 1;
+            _totalPages = int.tryParse(data['total_page']?.toString() ?? '1') ?? 1;
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Error fetching leads: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
+
+  Future<void> _fetchMoreLeads() async {
+    if (!mounted) return;
+    setState(() {
+      _isLoadingMore = true;
+    });
+
+    try {
+      final memberData = await _authUser.getMemberData();
+      final memberId = memberData?['member_id']?.toString() ?? '1';
+      final nextPage = _currentPage + 1;
+
+      final response = await _authUser.callApi(
+        method: 'POST',
+        api: 'get_lead_list',
+        extraQuery: {
+          'member_id': memberId,
+          if (widget.projectId != null) 'project_id': widget.projectId!,
+          'page': nextPage.toString(),
+        },
+        requireAuth: true,
+      );
+
+      if (response != null && response['status'] == 1) {
+        final data = response['data'];
+        if (mounted) {
+          setState(() {
+            final newLeads = data['all_lead'] ?? [];
+            _leads.addAll(newLeads);
+            _currentPage = nextPage;
+          });
+        }
+      }
+    } catch (e) {
+      debugPrint('Error fetching more leads: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isLoadingMore = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    // Premium Mock Leads
-    final List<LeadModel> leads = [
-      LeadModel(
-        id: '1',
-        carImage: 'assets/images/buy_car1.png',
-        carTitle: '2017 Tata Tiago 1.2 Revotron',
-        timeAgo: '2 min ago...',
-        kilometers: '11,000 Kms',
-        transmission: 'Manual',
-        fuelType: 'Petrol',
-        price: '₹3.55 Lakh',
-      ),
-      LeadModel(
-        id: '2',
-        carImage: 'assets/images/buy_car2.png',
-        carTitle: '2019 Hyundai Creta 1.6 VTVT',
-        timeAgo: '15 min ago...',
-        kilometers: '35,000 Kms',
-        transmission: 'Manual',
-        fuelType: 'Petrol',
-        price: '₹9.80 Lakh',
-      ),
-      LeadModel(
-        id: '3',
-        carImage: 'assets/images/buy_car3.png',
-        carTitle: '2021 Mahindra Thar LX 4-Str',
-        timeAgo: '1 hour ago...',
-        kilometers: '18,500 Kms',
-        transmission: 'Automatic',
-        fuelType: 'Diesel',
-        price: '₹14.25 Lakh',
-      ),
-      LeadModel(
-        id: '4',
-        carImage: 'assets/images/recommended_car1.png',
-        carTitle: '2018 Maruti Suzuki Swift VXI',
-        timeAgo: '3 hours ago...',
-        kilometers: '42,000 Kms',
-        transmission: 'Manual',
-        fuelType: 'Petrol',
-        price: '₹5.15 Lakh',
-      ),
-      LeadModel(
-        id: '5',
-        carImage: 'assets/images/recommended_car2.png',
-        carTitle: '2020 Honda Civic ZX CVT',
-        timeAgo: '1 day ago...',
-        kilometers: '24,000 Kms',
-        transmission: 'Automatic',
-        fuelType: 'Petrol',
-        price: '₹17.90 Lakh',
-      ),
-    ];
-
     return Scaffold(
       backgroundColor: const Color(0xFFFAFAFA),
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Custom Header matching the screenshot
+            // Custom Header
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 15.0),
               child: Row(
@@ -101,7 +148,7 @@ class LeadsPage extends StatelessWidget {
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.04),
+                            color: Colors.black.withValues(alpha: 0.04),
                             blurRadius: 6,
                             offset: const Offset(0, 2),
                           ),
@@ -130,101 +177,188 @@ class LeadsPage extends StatelessWidget {
 
             // Leads List
             Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                itemCount: leads.length,
-                physics: const BouncingScrollPhysics(),
-                itemBuilder: (context, index) {
-                  final lead = leads[index];
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 16),
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(15),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withOpacity(0.02),
-                          blurRadius: 10,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        // Car Image Container
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: Container(
-                            width: 100,
-                            height: 70,
-                            color: const Color(0xFFF7F7F7),
-                            child: Image.asset(
-                              lead.carImage,
-                              fit: BoxFit.cover,
-                              errorBuilder: (context, error, stackTrace) {
-                                return const Icon(
-                                  Icons.directions_car_rounded,
-                                  color: Colors.grey,
-                                  size: 30,
-                                );
-                              },
+              child: _isLoading
+                  ? const Center(
+                      child: CircularProgressIndicator(color: Colors.orange),
+                    )
+                  : _leads.isEmpty
+                      ? const Center(
+                          child: Text(
+                            'No leads found',
+                            style: TextStyle(
+                              fontSize: 16,
+                              color: Colors.grey,
+                              fontWeight: FontWeight.w600,
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 16),
+                        )
+                      : ListView.builder(
+                          controller: _scrollController,
+                          padding: const EdgeInsets.symmetric(horizontal: 20.0),
+                          itemCount: _leads.length + (_isLoadingMore ? 1 : 0),
+                          physics: const BouncingScrollPhysics(),
+                          itemBuilder: (context, index) {
+                            if (index == _leads.length) {
+                              return const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 16.0),
+                                child: Center(
+                                  child: CircularProgressIndicator(color: Colors.orange),
+                                ),
+                              );
+                            }
 
-                        // Lead Details
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                lead.timeAgo,
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: Colors.grey,
-                                  fontWeight: FontWeight.w500,
-                                ),
+                            final lead = _leads[index];
+                            String imageUrl = lead['project_image']?.toString() ?? '';
+                            if (imageUrl.contains('localhost')) {
+                              final String siteBase = ApiConfig.baseUrl.replaceAll('/app/', '/');
+                              if (imageUrl.startsWith('https://localhost/car-classified-static/')) {
+                                imageUrl = imageUrl.replaceAll('https://localhost/car-classified-static/', siteBase);
+                              } else if (imageUrl.startsWith('http://localhost/car-classified-static/')) {
+                                imageUrl = imageUrl.replaceAll('http://localhost/car-classified-static/', siteBase);
+                              } else {
+                                final uri = Uri.parse(ApiConfig.baseUrl);
+                                imageUrl = imageUrl.replaceAll('localhost', uri.host);
+                              }
+                            }
+
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 16),
+                              padding: const EdgeInsets.all(12),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(15),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.02),
+                                    blurRadius: 10,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ],
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                lead.carTitle,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w800,
-                                  color: Color(0xFF2D2F3A),
-                                ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Row(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      // Car Image Container
+                                      ClipRRect(
+                                        borderRadius: BorderRadius.circular(10),
+                                        child: Container(
+                                          width: 80,
+                                          height: 60,
+                                          color: const Color(0xFFF7F7F7),
+                                          child: imageUrl.isNotEmpty
+                                              ? Image.network(
+                                                  imageUrl,
+                                                  fit: BoxFit.cover,
+                                                  errorBuilder: (context, error, stackTrace) =>
+                                                      const Icon(Icons.directions_car, color: Colors.grey),
+                                                )
+                                              : const Icon(
+                                                  Icons.directions_car_rounded,
+                                                  color: Colors.grey,
+                                                  size: 30,
+                                                ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      // Title & time
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment: CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              lead['project_title']?.toString() ?? 'No Title',
+                                              maxLines: 2,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                fontSize: 14,
+                                                fontWeight: FontWeight.w800,
+                                                color: Color(0xFF2D2F3A),
+                                              ),
+                                            ),
+                                            const SizedBox(height: 4),
+                                            Text(
+                                              lead['posted_time']?.toString() ?? lead['created_date']?.toString() ?? '',
+                                              style: const TextStyle(
+                                                fontSize: 11,
+                                                color: Colors.grey,
+                                                fontWeight: FontWeight.w500,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 12),
+                                  const Divider(height: 1, color: Color(0xFFF2F2F2)),
+                                  const SizedBox(height: 12),
+                                  // Buyer Info
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.person_outline, size: 14, color: Colors.grey),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        lead['name']?.toString() ?? '',
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.bold,
+                                          color: Color(0xFF2D2F3A),
+                                        ),
+                                      ),
+                                      const Spacer(),
+                                      const Icon(Icons.phone_outlined, size: 14, color: Colors.grey),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        lead['phone']?.toString() ?? '',
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          fontWeight: FontWeight.w600,
+                                          color: Colors.grey,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    children: [
+                                      const Icon(Icons.email_outlined, size: 14, color: Colors.grey),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        lead['email']?.toString() ?? '',
+                                        style: const TextStyle(
+                                          fontSize: 13,
+                                          color: Colors.grey,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  if (lead['message'] != null && lead['message'].toString().isNotEmpty) ...[
+                                    const SizedBox(height: 10),
+                                    Container(
+                                      width: double.infinity,
+                                      padding: const EdgeInsets.all(10),
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFF8F9FB),
+                                        borderRadius: BorderRadius.circular(8),
+                                      ),
+                                      child: Text(
+                                        lead['message'].toString(),
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          height: 1.4,
+                                          color: Color(0xFF2D2F3A),
+                                        ),
+                                      ),
+                                    ),
+                                  ]
+                                ],
                               ),
-                              const SizedBox(height: 4),
-                              Text(
-                                '${lead.kilometers} • ${lead.transmission} • ${lead.fuelType}',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  color: Colors.grey,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                lead.price,
-                                style: const TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w900,
-                                  color: Color(0xFF2D2F3A),
-                                ),
-                              ),
-                            ],
-                          ),
+                            );
+                          },
                         ),
-                      ],
-                    ),
-                  );
-                },
-              ),
             ),
           ],
         ),

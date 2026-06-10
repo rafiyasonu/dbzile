@@ -7,6 +7,11 @@ import 'package:dbzile/features/notification/presentation/pages/notification_pag
 import 'package:dbzile/core/session/session.dart';
 import 'package:dbzile/features/auth/presentation/pages/login_page.dart';
 import 'package:dbzile/core/api_config.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'dart:convert';
+import 'dart:io';
+import 'package:image_picker/image_picker.dart';
+import 'package:image_cropper/image_cropper.dart';
 
 import 'package:dbzile/utils/auth_user.dart';
 
@@ -21,10 +26,22 @@ class _ProfilePageState extends State<ProfilePage> {
   final AuthUser _authUser = AuthUser();
   Map<String, dynamic>? _memberData;
 
+  final TextEditingController _nameController = TextEditingController();
+  final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
+
   @override
   void initState() {
     super.initState();
     _loadProfileData();
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    _emailController.dispose();
+    _phoneController.dispose();
+    super.dispose();
   }
 
   Future<void> _loadProfileData() async {
@@ -32,7 +49,210 @@ class _ProfilePageState extends State<ProfilePage> {
     if (mounted) {
       setState(() {
         _memberData = data;
+        if (data != null) {
+          _nameController.text = data['member_name']?.toString() ?? '';
+          _emailController.text = data['member_email']?.toString() ?? '';
+          _phoneController.text = data['member_mobile']?.toString() ?? '';
+        }
       });
+    }
+  }
+
+  Future<void> _pickAndCropImage(
+    BuildContext context, {
+    VoidCallback? onUploadSuccess,
+  }) async {
+    try {
+      final ImagePicker picker = ImagePicker();
+      final XFile? image = await picker.pickImage(source: ImageSource.gallery);
+      if (image == null) return;
+
+      final croppedFile = await ImageCropper().cropImage(
+        sourcePath: image.path,
+        compressFormat: ImageCompressFormat.png,
+        aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
+        uiSettings: [
+          AndroidUiSettings(
+            toolbarTitle: 'Crop Profile Picture',
+            toolbarColor: Colors.deepOrange,
+            toolbarWidgetColor: Colors.white,
+            initAspectRatio: CropAspectRatioPreset.square,
+            lockAspectRatio: true,
+          ),
+          IOSUiSettings(
+            title: 'Crop Profile Picture',
+            aspectRatioLockEnabled: true,
+          ),
+        ],
+      );
+
+      if (croppedFile == null) return;
+
+      if (!context.mounted) return;
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => const Center(
+          child: CircularProgressIndicator(color: Colors.orange),
+        ),
+      );
+
+      final bytes = await File(croppedFile.path).readAsBytes();
+      final base64String = base64Encode(bytes);
+
+      final String pathLower = croppedFile.path.toLowerCase();
+      String mimeType = 'image/png';
+      if (pathLower.endsWith('.jpg') || pathLower.endsWith('.jpeg')) {
+        mimeType = 'image/jpeg';
+      }
+      final String requestBase64 = 'data:$mimeType;base64,$base64String';
+
+      final response = await _authUser.callApi(
+        method: 'CUSTOM_POST',
+        api: 'save_logo_member',
+        extraQuery: {'member_id': _memberData?['member_id']?.toString() ?? '1'},
+        data: {'member_logo': requestBase64},
+        requireAuth: true,
+      );
+
+      print(
+        "DEBUG: save_logo_member payload base64 length: ${requestBase64.length}",
+      );
+      print("DEBUG: save_logo_member response: $response");
+
+      if (!context.mounted) return;
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context); // Close loading dialog
+      }
+
+      if (response != null && response['status'].toString() == "1") {
+        final newLogo = response['data']?['logo']?.toString();
+        if (newLogo != null) {
+          final prefs = await SharedPreferences.getInstance();
+          final String? currentDataStr = prefs.getString("member_data");
+          if (currentDataStr != null) {
+            final Map<String, dynamic> currentData = jsonDecode(currentDataStr);
+            currentData['logo'] = newLogo;
+            await prefs.setString("member_data", jsonEncode(currentData));
+          }
+          await _loadProfileData();
+          if (onUploadSuccess != null) {
+            onUploadSuccess();
+          }
+          if (!context.mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Profile picture updated successfully!'),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+      } else {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              response?['message'] ?? 'Failed to upload profile picture',
+            ),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error updating profile picture: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  Future<void> _saveProfileInfo(BuildContext context) async {
+    final name = _nameController.text.trim();
+    final phone = _phoneController.text.trim();
+
+    if (name.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Name cannot be empty'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+    if (phone.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Mobile number cannot be empty'),
+          backgroundColor: Colors.orange,
+        ),
+      );
+      return;
+    }
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) =>
+          const Center(child: CircularProgressIndicator(color: Colors.orange)),
+    );
+
+    try {
+      final response = await _authUser.callApi(
+        method: 'CUSTOM_POST',
+        api: 'save_name_phone',
+        extraQuery: {'member_id': _memberData?['member_id']?.toString() ?? '1'},
+        data: {'name': name, 'phone': phone},
+        requireAuth: true,
+      );
+
+      if (!context.mounted) return;
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context); // Close loading dialog
+      }
+
+      if (response != null && response['status'].toString() == "1") {
+        final prefs = await SharedPreferences.getInstance();
+        final String? currentDataStr = prefs.getString("member_data");
+        if (currentDataStr != null) {
+          final Map<String, dynamic> currentData = jsonDecode(currentDataStr);
+          currentData['member_name'] = name;
+          currentData['member_mobile'] = phone;
+          await prefs.setString("member_data", jsonEncode(currentData));
+        }
+        await _loadProfileData();
+        if (!context.mounted) return;
+        if (Navigator.canPop(context)) {
+          Navigator.pop(context); // Close bottom sheet
+        }
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Profile updated successfully!'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      } else {
+        if (!context.mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(response?['message'] ?? 'Failed to update profile'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      if (!context.mounted) return;
+      if (Navigator.canPop(context)) {
+        Navigator.pop(context);
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Error updating profile: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
     }
   }
 
@@ -628,134 +848,158 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   void _showEditProfileBottomSheet(BuildContext context) {
-    final name = _memberData?['member_name']?.toString() ?? 'John Doe';
-    final email =
-        _memberData?['member_email']?.toString() ?? 'info@example.com';
-    final mobile = _memberData?['member_mobile']?.toString() ?? '9812345698';
-    String? logoUrl = _memberData?['logo']?.toString();
-    if (logoUrl != null && logoUrl.isNotEmpty) {
-      if (logoUrl.contains('localhost')) {
-        final String siteBase = ApiConfig.baseUrl.replaceAll('/app/', '/');
-        if (logoUrl.startsWith('https://localhost/car-classified-static/')) {
-          logoUrl = logoUrl.replaceAll(
-            'https://localhost/car-classified-static/',
-            siteBase,
-          );
-        } else if (logoUrl.startsWith(
-          'http://localhost/car-classified-static/',
-        )) {
-          logoUrl = logoUrl.replaceAll(
-            'http://localhost/car-classified-static/',
-            siteBase,
-          );
-        } else {
-          final uri = Uri.parse(ApiConfig.baseUrl);
-          logoUrl = logoUrl.replaceAll('localhost', uri.host);
-        }
-      }
-    }
-
-    final ImageProvider profileImage = (logoUrl != null && logoUrl.isNotEmpty)
-        ? NetworkImage(logoUrl)
-        : const AssetImage('assets/images/profile.png') as ImageProvider;
-
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (context) => Container(
-        padding: EdgeInsets.fromLTRB(
-          20,
-          20,
-          20,
-          MediaQuery.of(context).viewInsets.bottom + 20,
-        ),
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.only(
-            topLeft: Radius.circular(30),
-            topRight: Radius.circular(30),
-          ),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text(
-              'Edit Profile',
-              style: TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w900,
-                color: Color(0xFF2D2F3A),
+      builder: (context) => StatefulBuilder(
+        builder: (context, setSheetState) {
+          String? logoUrl = _memberData?['logo']?.toString();
+          if (logoUrl != null && logoUrl.isNotEmpty) {
+            if (logoUrl.contains('localhost')) {
+              final String siteBase = ApiConfig.baseUrl.replaceAll(
+                '/app/',
+                '/',
+              );
+              if (logoUrl.startsWith(
+                'https://localhost/car-classified-static/',
+              )) {
+                logoUrl = logoUrl.replaceAll(
+                  'https://localhost/car-classified-static/',
+                  siteBase,
+                );
+              } else if (logoUrl.startsWith(
+                'http://localhost/car-classified-static/',
+              )) {
+                logoUrl = logoUrl.replaceAll(
+                  'http://localhost/car-classified-static/',
+                  siteBase,
+                );
+              } else {
+                final uri = Uri.parse(ApiConfig.baseUrl);
+                logoUrl = logoUrl.replaceAll('localhost', uri.host);
+              }
+            }
+          }
+
+          final ImageProvider profileImage =
+              (logoUrl != null && logoUrl.isNotEmpty)
+              ? NetworkImage(logoUrl)
+              : const AssetImage('assets/images/profile.png') as ImageProvider;
+
+          return Container(
+            padding: EdgeInsets.fromLTRB(
+              20,
+              20,
+              20,
+              MediaQuery.of(context).viewInsets.bottom + 20,
+            ),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(30),
+                topRight: Radius.circular(30),
               ),
             ),
-            const SizedBox(height: 25),
-            Stack(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Container(
-                  width: 100,
-                  height: 100,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: Colors.grey.shade200, width: 3),
-                    image: DecorationImage(
-                      image: profileImage,
-                      fit: BoxFit.cover,
-                    ),
+                const Text(
+                  'Edit Profile',
+                  style: TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF2D2F3A),
                   ),
                 ),
-                Positioned(
-                  bottom: 0,
-                  right: 0,
+                const SizedBox(height: 25),
+                GestureDetector(
+                  onTap: () => _pickAndCropImage(
+                    context,
+                    onUploadSuccess: () {
+                      setSheetState(() {});
+                    },
+                  ),
+                  child: Stack(
+                    children: [
+                      Container(
+                        width: 100,
+                        height: 100,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(
+                            color: Colors.grey.shade200,
+                            width: 3,
+                          ),
+                          image: DecorationImage(
+                            image: profileImage,
+                            fit: BoxFit.cover,
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        bottom: 0,
+                        right: 0,
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFFF5252),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.camera_alt,
+                            color: Colors.white,
+                            size: 18,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 30),
+                _buildEditField('Full Name', _nameController),
+                const SizedBox(height: 15),
+                _buildEditField('Email ID', _emailController, enabled: false),
+                const SizedBox(height: 15),
+                _buildEditField('Mobile Number', _phoneController),
+                const SizedBox(height: 30),
+                GestureDetector(
+                  onTap: () => _saveProfileInfo(context),
                   child: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFFF5252),
-                      shape: BoxShape.circle,
+                    width: double.infinity,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(30),
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFFF5252), Color(0xFFFF6B00)],
+                      ),
                     ),
-                    child: const Icon(
-                      Icons.camera_alt,
-                      color: Colors.white,
-                      size: 18,
+                    child: const Center(
+                      child: Text(
+                        'Save Changes',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
                     ),
                   ),
                 ),
+                const SizedBox(height: 15),
               ],
             ),
-            const SizedBox(height: 30),
-            _buildEditField('Full Name', name),
-            const SizedBox(height: 15),
-            _buildEditField('Email ID', email),
-            const SizedBox(height: 15),
-            _buildEditField('Mobile Number', mobile),
-            const SizedBox(height: 30),
-            Container(
-              width: double.infinity,
-              height: 50,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(30),
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFFF5252), Color(0xFFFF6B00)],
-                ),
-              ),
-              child: const Center(
-                child: Text(
-                  'Save Changes',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w900,
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 15),
-          ],
-        ),
+          );
+        },
       ),
     );
   }
 
-  Widget _buildEditField(String label, String value) {
+  Widget _buildEditField(
+    String label,
+    TextEditingController controller, {
+    bool enabled = true,
+  }) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -771,20 +1015,21 @@ class _ProfilePageState extends State<ProfilePage> {
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 15),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8F9FB),
+            color: enabled ? const Color(0xFFF8F9FB) : const Color(0xFFEFEFEF),
             borderRadius: BorderRadius.circular(15),
             border: Border.all(color: Colors.grey.shade200),
           ),
           child: TextField(
-            controller: TextEditingController(text: value),
+            controller: controller,
+            enabled: enabled,
             decoration: const InputDecoration(
               border: InputBorder.none,
               hintStyle: TextStyle(color: Colors.grey, fontSize: 14),
             ),
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 14,
               fontWeight: FontWeight.w600,
-              color: Color(0xFF2D2F3A),
+              color: enabled ? const Color(0xFF2D2F3A) : Colors.grey,
             ),
           ),
         ),
