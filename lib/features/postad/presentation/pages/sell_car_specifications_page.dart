@@ -1225,6 +1225,18 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
         }
       }
 
+      // Resolve the prefilled value: project_fields_data stores values under the
+      // raw snake_case key (e.g. "clutch_type"), but fieldName is the API param
+      // form name (e.g. "advance[clutch_type]"). Sync the raw-key value into the
+      // fieldName key so builders that read selectedValues[fieldName] will find it.
+      if (!widget.selectedValues.containsKey(fieldName) ||
+          (widget.selectedValues[fieldName]?.toString().isEmpty ?? true)) {
+        final rawValue = widget.selectedValues[meta.key];
+        if (rawValue != null && rawValue.toString().isNotEmpty) {
+          widget.selectedValues[fieldName] = rawValue;
+        }
+      }
+
       Widget fieldWidget;
       if (isRadioField && activeValues.isNotEmpty) {
         fieldWidget = _buildDynamicRadioField(
@@ -1245,7 +1257,9 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
         fieldWidget = _buildDynamicTextField(
           label: meta.label,
           name: fieldName,
-          initialValue: widget.selectedValues[fieldName]?.toString(),
+          initialValue:
+              widget.selectedValues[fieldName]?.toString() ??
+              widget.selectedValues[meta.key]?.toString(),
           isRequired: false,
         );
       }

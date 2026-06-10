@@ -2355,6 +2355,7 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
                 staticFields: staticFields,
                 selectedValues: selectedValues,
                 carImages: carImages,
+                fieldOptions: fieldOptions,
                 categoryId: widget.categoryId,
                 selectedBrandId: widget.selectedBrandId,
                 selectedModelId: widget.selectedModelId,

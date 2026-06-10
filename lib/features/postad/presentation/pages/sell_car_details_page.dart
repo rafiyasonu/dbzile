@@ -220,6 +220,20 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
               }
             }
 
+            // 2b. Prefill spec/feature fields from project_fields_data.
+            //     The API returns these under raw snake_case keys
+            //     (e.g. "clutch_type", "engine_type"). The SellCarSpecificationsPage
+            //     and SellCarFeaturesPage builders map those to their API param names
+            //     (advance[clutch_type] etc.) at render time.
+            final fieldsData = projectData['project_fields_data'];
+            if (fieldsData is Map) {
+              fieldsData.forEach((key, value) {
+                if (value != null && value.toString().isNotEmpty) {
+                  _selectedValues[key.toString()] = value.toString();
+                }
+              });
+            }
+
             final location = projectData['project_location'];
             if (location is Map) {
               final locAddr = location['location_locality']?.toString() ?? '';
@@ -267,36 +281,53 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
               }
             }
 
-            // 3. Populate pre-existing files/images
-            final files = projectData['project_files'];
-            if (files is List) {
-              for (var file in files) {
-                if (file is Map) {
-                  String url =
-                      (file['file_url'] ??
-                              file['url'] ??
-                              file['file_name'] ??
-                              '')
-                          .toString();
-                  if (url.isNotEmpty &&
-                      !url.startsWith('http://') &&
-                      !url.startsWith('https://')) {
-                    final String siteBase = ApiConfig.baseUrl.replaceAll(
-                      '/app/',
-                      '/',
-                    );
-                    url = '$siteBase$url';
+            // 3. Populate pre-existing files/images from the hidden
+            //    'projectfileprevious[]' static field (contains full URL +
+            //    file_name/original_name as returned by edit_ads API).
+            for (var field in flattenedFields) {
+              if (field is! Map) continue;
+              final fieldName = field['name']?.toString() ?? '';
+              if (fieldName != 'projectfileprevious[]') continue;
+
+              final preValue = field['pre_value'];
+              if (preValue is! List) break;
+
+              final String siteBase = ApiConfig.baseUrl.replaceAll('/app/', '/');
+
+              for (var fileObj in preValue) {
+                if (fileObj is! Map) continue;
+
+                // Use the URL provided; replace localhost with real host.
+                String url = fileObj['url']?.toString() ?? '';
+                if (url.isEmpty) continue;
+
+                if (url.contains('localhost')) {
+                  url = url
+                      .replaceAll(
+                        'https://localhost/car-classified-static/',
+                        siteBase,
+                      )
+                      .replaceAll(
+                        'http://localhost/car-classified-static/',
+                        siteBase,
+                      );
+                  // Fallback: replace bare localhost with actual host
+                  if (url.contains('localhost')) {
+                    final uri = Uri.parse(siteBase);
+                    url = url.replaceAll('localhost', uri.host);
                   }
-                  _carImages.add({
-                    'file': null,
-                    'url': url,
-                    'upload_response': {
-                      'file_name': file['file_name']?.toString() ?? '',
-                      'original_name': file['original_name']?.toString() ?? '',
-                    },
-                  });
                 }
+
+                _carImages.add({
+                  'file': null,
+                  'url': url,
+                  'upload_response': {
+                    'file_name': fileObj['file_name']?.toString() ?? '',
+                    'original_name': fileObj['original_name']?.toString() ?? '',
+                  },
+                });
               }
+              break; // Only one such field exists
             }
           }
         }

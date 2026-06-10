@@ -420,45 +420,99 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
         const SizedBox(height: 15),
 
         // Insurance — Yes / No
-        _buildDynamicRadioField(
-          label: 'Insurance',
-          name: 'basic[insurance]',
-          isRequired: false,
-          values: const [
-            {'key': 'yes', 'name': 'Yes', 'value': 'yes'},
-            {'key': 'no', 'name': 'No', 'value': 'no'},
-          ],
-        ),
+        // Sync raw key into param name before building
+        ...() {
+          const insName = 'basic[insurance]';
+          const insRaw = 'insurance';
+          if (!(widget.selectedValues.containsKey(insName)) ||
+              (widget.selectedValues[insName]?.toString().isEmpty ?? true)) {
+            final v = widget.selectedValues[insRaw];
+            if (v != null && v.toString().isNotEmpty) {
+              widget.selectedValues[insName] = v;
+            }
+          }
+          return [
+            _buildDynamicRadioField(
+              label: 'Insurance',
+              name: insName,
+              isRequired: false,
+              values: const [
+                {'key': 'yes', 'name': 'Yes', 'value': 'yes'},
+                {'key': 'no', 'name': 'No', 'value': 'no'},
+              ],
+            ),
+          ];
+        }(),
         const SizedBox(height: 15),
 
         // Warranty — Yes / No / Does not apply
-        _buildDynamicRadioField(
-          label: 'Warranty',
-          name: 'advance[warranty]',
-          isRequired: false,
-          values: const [
-            {'key': 'yes', 'name': 'Yes', 'value': 'yes'},
-            {'key': 'no', 'name': 'No', 'value': 'no'},
-            {
-              'key': 'does_not_apply',
-              'name': 'Does not apply',
-              'value': 'does_not_apply',
-            },
-          ],
-        ),
+        ...() {
+          const wName = 'advance[warranty]';
+          const wRaw = 'warranty';
+          if (!(widget.selectedValues.containsKey(wName)) ||
+              (widget.selectedValues[wName]?.toString().isEmpty ?? true)) {
+            final v = widget.selectedValues[wRaw];
+            if (v != null && v.toString().isNotEmpty) {
+              widget.selectedValues[wName] = v;
+            }
+          }
+          return [
+            _buildDynamicRadioField(
+              label: 'Warranty',
+              name: wName,
+              isRequired: false,
+              values: const [
+                {'key': 'yes', 'name': 'Yes', 'value': 'yes'},
+                {'key': 'no', 'name': 'No', 'value': 'no'},
+                {
+                  'key': 'does_not_apply',
+                  'name': 'Does not apply',
+                  'value': 'does_not_apply',
+                },
+              ],
+            ),
+          ];
+        }(),
         const SizedBox(height: 15),
 
         // Model Year — year picker
-        _buildYearPickerField(label: 'Model Year', name: 'advance[model_yr]'),
+        // Sync raw key
+        ...() {
+          const mName = 'advance[model_yr]';
+          const mRaw = 'model_yr';
+          if (!(widget.selectedValues.containsKey(mName)) ||
+              (widget.selectedValues[mName]?.toString().isEmpty ?? true)) {
+            final v = widget.selectedValues[mRaw];
+            if (v != null && v.toString().isNotEmpty) {
+              widget.selectedValues[mName] = v;
+            }
+          }
+          return [_buildYearPickerField(label: 'Model Year', name: mName)];
+        }(),
         const SizedBox(height: 15),
 
         // RTO — text
-        _buildDynamicTextField(
-          label: 'RTO',
-          name: 'advance[rto]',
-          initialValue: widget.selectedValues['advance[rto]']?.toString(),
-          isRequired: false,
-        ),
+        ...() {
+          const rName = 'advance[rto]';
+          const rRaw = 'rto';
+          if (!(widget.selectedValues.containsKey(rName)) ||
+              (widget.selectedValues[rName]?.toString().isEmpty ?? true)) {
+            final v = widget.selectedValues[rRaw];
+            if (v != null && v.toString().isNotEmpty) {
+              widget.selectedValues[rName] = v;
+            }
+          }
+          return [
+            _buildDynamicTextField(
+              label: 'RTO',
+              name: rName,
+              initialValue:
+                  widget.selectedValues[rName]?.toString() ??
+                  widget.selectedValues[rRaw]?.toString(),
+              isRequired: false,
+            ),
+          ];
+        }(),
       ],
     );
   }
@@ -495,6 +549,16 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
           ? fieldData['values'] as List<dynamic>
           : [];
 
+      // Sync the raw snake_case value (from project_fields_data) into the API
+      // param form name so builders that read selectedValues[fieldName] find it.
+      if (!widget.selectedValues.containsKey(fieldName) ||
+          (widget.selectedValues[fieldName]?.toString().isEmpty ?? true)) {
+        final rawValue = widget.selectedValues[meta.key];
+        if (rawValue != null && rawValue.toString().isNotEmpty) {
+          widget.selectedValues[fieldName] = rawValue;
+        }
+      }
+
       Widget fieldWidget;
       if (meta.key == 'color') {
         fieldWidget = _buildColorPickerField(
@@ -519,7 +583,9 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
         fieldWidget = _buildDynamicTextField(
           label: meta.label,
           name: fieldName,
-          initialValue: widget.selectedValues[fieldName]?.toString(),
+          initialValue:
+              widget.selectedValues[fieldName]?.toString() ??
+              widget.selectedValues[meta.key]?.toString(),
           isRequired: false,
         );
       }

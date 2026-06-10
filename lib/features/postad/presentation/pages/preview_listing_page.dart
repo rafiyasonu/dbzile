@@ -14,6 +14,7 @@ class PreviewListingPage extends StatelessWidget {
   final List<dynamic> staticFields;
   final Map<String, dynamic> selectedValues;
   final List<dynamic>? carImages;
+  final Map<String, dynamic> fieldOptions;
   final String? categoryId;
   final String? selectedBrandId;
   final String? selectedModelId;
@@ -27,6 +28,7 @@ class PreviewListingPage extends StatelessWidget {
     required this.staticFields,
     required this.selectedValues,
     this.carImages,
+    this.fieldOptions = const {},
     this.categoryId,
     this.selectedBrandId,
     this.selectedModelId,
@@ -249,8 +251,12 @@ class PreviewListingPage extends StatelessWidget {
                         if (file is File) {
                           return Image.file(file, fit: BoxFit.cover);
                         } else {
-                          final url = firstImage['url'] ?? firstImage['file_url'] ?? '';
-                          return Image.network(url.toString(), fit: BoxFit.cover);
+                          final url =
+                              firstImage['url'] ?? firstImage['file_url'] ?? '';
+                          return Image.network(
+                            url.toString(),
+                            fit: BoxFit.cover,
+                          );
                         }
                       } else if (firstImage is File) {
                         return Image.file(firstImage, fit: BoxFit.cover);
@@ -794,6 +800,28 @@ class PreviewListingPage extends StatelessWidget {
                   requestData[key] = valStr;
                 });
 
+                // ── Remap raw snake_case feature keys → proper API param names ──
+                // field_options maps each raw key (e.g. 'side_airbag') to its
+                // server param name (e.g. 'basic[side_airbag]'). Any feature
+                // value stored under the raw key must be resent under the mapped
+                // name so the server sees it correctly.
+                fieldOptions.forEach((rawKey, fieldData) {
+                  if (fieldData is! Map) return;
+                  final String mappedName = fieldData['name']?.toString() ?? '';
+                  if (mappedName.isEmpty || mappedName == rawKey) return;
+
+                  // If the payload already has the mapped name, skip
+                  if (requestData.containsKey(mappedName)) return;
+
+                  // Check if raw key has a value in selectedValues
+                  final rawVal = selectedValues[rawKey]?.toString();
+                  if (rawVal != null && rawVal.isNotEmpty) {
+                    requestData[mappedName] = rawVal;
+                    // Remove the raw key to avoid sending duplicates
+                    requestData.remove(rawKey);
+                  }
+                });
+
                 // ── Currency (always send — PHP requires it) ──────────────────
                 if (!requestData.containsKey('currency')) {
                   requestData['currency'] = '';
@@ -829,18 +857,18 @@ class PreviewListingPage extends StatelessWidget {
                 // ── Attach image files ────────────────────────────────────────
                 bool hasFiles = false;
                 if (carImages != null && carImages!.isNotEmpty) {
-                   final List<String> fileJsons = [];
-                   for (var img in carImages!) {
-                     if (img is Map && img['upload_response'] != null) {
-                       fileJsons.add(jsonEncode(img['upload_response']));
-                     } else if (img is File) {
-                       // Fallback just in case
-                     }
-                   }
-                   if (fileJsons.isNotEmpty) {
-                     requestData['projectfile[]'] = fileJsons;
-                     hasFiles = true;
-                   }
+                  final List<String> fileJsons = [];
+                  for (var img in carImages!) {
+                    if (img is Map && img['upload_response'] != null) {
+                      fileJsons.add(jsonEncode(img['upload_response']));
+                    } else if (img is File) {
+                      // Fallback just in case
+                    }
+                  }
+                  if (fileJsons.isNotEmpty) {
+                    requestData['projectfile[]'] = fileJsons;
+                    hasFiles = true;
+                  }
                 }
 
                 if (adId != null) {
