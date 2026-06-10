@@ -12,6 +12,7 @@ class SellCarFeaturesPage extends StatefulWidget {
   final String? categoryId;
   final String? selectedBrandId;
   final String? selectedModelId;
+  final String? adId;
 
   const SellCarFeaturesPage({
     super.key,
@@ -25,6 +26,7 @@ class SellCarFeaturesPage extends StatefulWidget {
     this.categoryId,
     this.selectedBrandId,
     this.selectedModelId,
+    this.adId,
   });
 
   @override
@@ -1344,6 +1346,7 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
                 categoryId: widget.categoryId,
                 selectedBrandId: widget.selectedBrandId,
                 selectedModelId: widget.selectedModelId,
+                adId: widget.adId,
               ),
             ),
           );

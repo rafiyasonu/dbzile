@@ -17,6 +17,7 @@ class PreviewListingPage extends StatelessWidget {
   final String? categoryId;
   final String? selectedBrandId;
   final String? selectedModelId;
+  final String? adId;
 
   const PreviewListingPage({
     super.key,
@@ -29,6 +30,7 @@ class PreviewListingPage extends StatelessWidget {
     this.categoryId,
     this.selectedBrandId,
     this.selectedModelId,
+    this.adId,
   });
 
   String _getValue(List<String> keywords, {required String defaultValue}) {
@@ -242,9 +244,16 @@ class PreviewListingPage extends StatelessWidget {
               child: hasImages
                   ? (() {
                       final firstImage = carImages![0];
-                      final firstImageFile = firstImage is Map ? firstImage['file'] : (firstImage is File ? firstImage : null);
-                      if (firstImageFile is File) {
-                        return Image.file(firstImageFile, fit: BoxFit.cover);
+                      if (firstImage is Map) {
+                        final file = firstImage['file'];
+                        if (file is File) {
+                          return Image.file(file, fit: BoxFit.cover);
+                        } else {
+                          final url = firstImage['url'] ?? firstImage['file_url'] ?? '';
+                          return Image.network(url.toString(), fit: BoxFit.cover);
+                        }
+                      } else if (firstImage is File) {
+                        return Image.file(firstImage, fit: BoxFit.cover);
                       } else {
                         return Image.network(
                           firstImage.toString(),
@@ -820,23 +829,27 @@ class PreviewListingPage extends StatelessWidget {
                 // ── Attach image files ────────────────────────────────────────
                 bool hasFiles = false;
                 if (carImages != null && carImages!.isNotEmpty) {
-                  final List<String> fileJsons = [];
-                  for (var img in carImages!) {
-                    if (img is Map && img['upload_response'] != null) {
-                      fileJsons.add(jsonEncode(img['upload_response']));
-                    } else if (img is File) {
-                      // Fallback just in case
-                    }
-                  }
-                  if (fileJsons.isNotEmpty) {
-                    requestData['projectfile[]'] = fileJsons;
-                    hasFiles = true;
-                  }
+                   final List<String> fileJsons = [];
+                   for (var img in carImages!) {
+                     if (img is Map && img['upload_response'] != null) {
+                       fileJsons.add(jsonEncode(img['upload_response']));
+                     } else if (img is File) {
+                       // Fallback just in case
+                     }
+                   }
+                   if (fileJsons.isNotEmpty) {
+                     requestData['projectfile[]'] = fileJsons;
+                     hasFiles = true;
+                   }
+                }
+
+                if (adId != null) {
+                  requestData['dataid'] = adId;
                 }
 
                 // ── Single concise log (auth_user.dart prints full payload) ──
                 print(
-                  '▶ POST check_post_ads | member=$memberId | state=$stateKey | files=$hasFiles | fields=${requestData.length}',
+                  '▶ POST check_post_ads | member=$memberId | state=$stateKey | files=$hasFiles | fields=${requestData.length} | adId=$adId',
                 );
 
                 final response = await AuthUser().callApi(
@@ -845,6 +858,7 @@ class PreviewListingPage extends StatelessWidget {
                   extraQuery: {
                     'originatesoft_location': stateKey,
                     'member_id': memberId,
+                    if (adId != null) 'dataid': adId,
                   },
                   data: requestData,
                   requireAuth: true,

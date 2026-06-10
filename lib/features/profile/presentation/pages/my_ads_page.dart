@@ -4,6 +4,7 @@ import 'package:dbzile/features/home/presentation/pages/home_page.dart';
 import 'package:dbzile/features/postad/presentation/pages/post_ad_page.dart';
 import 'package:dbzile/features/profile/presentation/pages/plans_page.dart';
 import 'package:dbzile/features/profile/presentation/pages/profile_page.dart';
+import 'package:dbzile/features/postad/presentation/pages/sell_car_details_page.dart';
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:dbzile/features/car/presentation/pages/car_details_page.dart';
 import 'package:flutter/material.dart';
@@ -739,12 +740,15 @@ class _MyAdsPageState extends State<MyAdsPage> {
                     children: [
                       GestureDetector(
                         onTap: () {
-                          // Handle edit
-                          if (ad['is_editable'] == 1 &&
-                              ad['edit_url'] != null) {
-                            // TODO: Navigate to edit page
-                            print('Edit ad: ${ad['edit_url']}');
-                          }
+                          // Navigate to edit page
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => SellCarDetailsPage(
+                                adId: ad['project_id'].toString(),
+                              ),
+                            ),
+                          );
                         },
                         child: Container(
                           padding: const EdgeInsets.all(10),

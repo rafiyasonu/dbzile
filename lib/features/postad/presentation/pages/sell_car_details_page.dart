@@ -17,6 +17,7 @@ class SellCarDetailsPage extends StatefulWidget {
     this.categoryId,
     this.selectedBrandId,
     this.selectedModelId,
+    this.adId,
   });
 
   final String? categoryKey;
@@ -25,6 +26,7 @@ class SellCarDetailsPage extends StatefulWidget {
   final String? categoryId;
   final String? selectedBrandId;
   final String? selectedModelId;
+  final String? adId;
 
   @override
   State<SellCarDetailsPage> createState() => _SellCarDetailsPageState();
@@ -100,20 +102,36 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
       print('DEBUG categoryKey: ${widget.categoryKey}');
       print('DEBUG selectedBrandKey: ${widget.selectedBrandKey}');
       print('DEBUG selectedModelKey: ${widget.selectedModelKey}');
-      final Map<String, dynamic> requestData = {
-        'originatesoft_location': stateKey,
-        'member_id': memberId,
-        'category_key': widget.categoryKey ?? '',
-        'category_subchild_key': widget.selectedBrandKey ?? '',
-        'category_sub_subchild_key': widget.selectedModelKey ?? '',
-      };
-      // No conditional needed; always send the key (empty if not selected)
-      final response = await authUser.callApi(
-        method: 'GET',
-        api: 'post_ads',
-        data: requestData,
-        requireAuth: false,
-      );
+      
+      final response;
+      if (widget.adId != null) {
+        response = await authUser.callApi(
+          method: 'GET',
+          api: 'edit_ads',
+          extraQuery: {
+            'originatesoft_lang': 'en',
+            'originatesoft_location': stateKey.isEmpty ? 'dubai' : stateKey,
+            'member_id': memberId,
+            'dataid': widget.adId!,
+          },
+          requireAuth: true,
+        );
+      } else {
+        final Map<String, dynamic> requestData = {
+          'originatesoft_location': stateKey,
+          'member_id': memberId,
+          'category_key': widget.categoryKey ?? '',
+          'category_subchild_key': widget.selectedBrandKey ?? '',
+          'category_sub_subchild_key': widget.selectedModelKey ?? '',
+        };
+        response = await authUser.callApi(
+          method: 'GET',
+          api: 'post_ads',
+          data: requestData,
+          requireAuth: false,
+        );
+      }
+
       if (response != null && response['status'] == 1) {
         final data = response['data'];
 
@@ -157,6 +175,108 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
             data['field_options'],
           );
         }
+
+        // Prefill values if editing
+        if (widget.adId != null && data != null && data is Map) {
+          // 1. Prefill from static_field values
+          for (var field in flattenedFields) {
+            if (field is Map && field['name'] != null) {
+              final name = field['name'].toString();
+              if (field['pre_value'] != null && field['pre_value'].toString().isNotEmpty) {
+                _selectedValues[name] = field['pre_value'].toString();
+              }
+            }
+          }
+
+          // 2. Prefill custom details from projectData
+          final projectData = data['projectData'];
+          if (projectData is Map) {
+            final project = projectData['project'];
+            if (project is Map) {
+              if (project['price'] != null) {
+                _selectedValues['price'] = project['price'].toString();
+              }
+              if (project['price_currency'] != null) {
+                _selectedValues['price_currency'] = project['price_currency'].toString();
+              }
+              if (project['posted_as'] != null) {
+                _selectedValues['basic[posted_as]'] = project['posted_as'].toString();
+              }
+            }
+
+            final contact = projectData['project_contact'];
+            if (contact is Map) {
+              if (contact['contact_phone'] != null) {
+                _selectedValues['basic[contact_phone]'] = contact['contact_phone'].toString();
+              }
+              if (contact['contact_whatsapp'] != null) {
+                _selectedValues['basic[contact_whatsapp]'] = contact['contact_whatsapp'].toString();
+              }
+            }
+
+            final location = projectData['project_location'];
+            if (location is Map) {
+              final locAddr = location['location_locality']?.toString() ?? '';
+              final lat = location['location_lat']?.toString() ?? '';
+              final lng = location['location_long']?.toString() ?? '';
+              final stateKey = location['state_key']?.toString() ?? '';
+
+              if (lat.isNotEmpty) {
+                _selectedValues['lat'] = lat;
+                _selectedValues['latitude'] = lat;
+              }
+              if (lng.isNotEmpty) {
+                _selectedValues['lng'] = lng;
+                _selectedValues['longitude'] = lng;
+              }
+              if (stateKey.isNotEmpty) {
+                _selectedValues['state_key'] = stateKey;
+              }
+
+              // Bind location fields dynamically
+              for (var field in flattenedFields) {
+                if (field is Map && field['name'] != null) {
+                  final name = field['name'].toString();
+                  final label = field['label']?.toString() ?? '';
+                  final lowN = name.toLowerCase();
+                  final lowL = label.toLowerCase();
+                  final isLocationField =
+                      lowN.contains('location') ||
+                      lowL.contains('location') ||
+                      lowN.contains('address') ||
+                      lowL.contains('address') ||
+                      lowN.contains('city') ||
+                      lowL.contains('city');
+                  if (isLocationField && locAddr.isNotEmpty) {
+                    _selectedValues[name] = locAddr;
+                    _selectedValues['address'] = locAddr;
+                    _locationControllers.putIfAbsent(name, () => TextEditingController(text: locAddr));
+                    _locationControllers[name]?.text = locAddr;
+                    _locationSelected[name] = true;
+                  }
+                }
+              }
+            }
+
+            // 3. Populate pre-existing files/images
+            final files = projectData['project_files'];
+            if (files is List) {
+              for (var file in files) {
+                if (file is Map) {
+                  _carImages.add({
+                    'file': null,
+                    'url': file['file_url'] ?? file['url'] ?? file['file_name'] ?? '',
+                    'upload_response': {
+                      'file_name': file['file_name']?.toString() ?? '',
+                      'original_name': file['original_name']?.toString() ?? '',
+                    },
+                  });
+                }
+              }
+            }
+          }
+        }
+
         setState(() {
           _staticFields = flattenedFields;
           _currencyOptions = fetchedCurrencies;
@@ -1754,6 +1874,16 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
         final String? assetPath = imgObj is String ? imgObj : null;
         final bool isAsset = assetPath != null && assetPath.startsWith('assets/');
 
+        ImageProvider imageProvider;
+        if (isAsset) {
+          imageProvider = AssetImage(assetPath!);
+        } else if (file != null) {
+          imageProvider = FileImage(file);
+        } else {
+          final String url = imgObj is Map ? (imgObj['url'] ?? imgObj['file_url'] ?? '').toString() : imgObj.toString();
+          imageProvider = NetworkImage(url);
+        }
+
         return Stack(
           children: [
             Container(
@@ -1761,7 +1891,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                 color: const Color(0xFFF3F3F3),
                 borderRadius: BorderRadius.circular(15),
                 image: DecorationImage(
-                  image: isAsset ? AssetImage(assetPath!) : FileImage(file!),
+                  image: imageProvider,
                   fit: BoxFit.cover,
                 ),
               ),
@@ -1889,7 +2019,9 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                   padding: const EdgeInsets.symmetric(horizontal: 6),
                   child: DropdownButtonHideUnderline(
                     child: DropdownButton<String>(
-                      value: _selectedValues['price_currency'] as String?,
+                      value: (currencyOptions.contains(_selectedValues['price_currency']) && (_selectedValues['price_currency']?.toString().isNotEmpty ?? false))
+                          ? (_selectedValues['price_currency'] as String?)
+                          : null,
                       hint: const Text(
                         'Currency',
                         style: TextStyle(color: Colors.grey, fontSize: 13),
@@ -1992,6 +2124,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                 categoryId: widget.categoryId,
                 selectedBrandId: widget.selectedBrandId,
                 selectedModelId: widget.selectedModelId,
+                adId: widget.adId,
               ),
             ),
           );
