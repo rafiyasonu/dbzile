@@ -567,7 +567,10 @@ class _MyAdsPageState extends State<MyAdsPage> {
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => CarDetailsPage(adId: ad['project_id'].toString())),
+          MaterialPageRoute(
+            builder: (context) =>
+                CarDetailsPage(adId: ad['project_id'].toString()),
+          ),
         );
       },
       child: Container(

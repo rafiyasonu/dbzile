@@ -305,6 +305,11 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
           _staticFields = flattenedFields;
           _currencyOptions = fetchedCurrencies;
           _fieldOptions = fetchedFieldOptions;
+          if ((_selectedValues['price_currency'] == null ||
+                  _selectedValues['price_currency'].toString().isEmpty) &&
+              fetchedCurrencies.isNotEmpty) {
+            _selectedValues['price_currency'] = fetchedCurrencies.first;
+          }
           _isLoading = false;
         });
       } else {
@@ -2056,43 +2061,74 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
             ),
             child: Row(
               children: [
-                // Currency dropdown
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6),
-                  child: DropdownButtonHideUnderline(
-                    child: DropdownButton<String>(
-                      value:
+                // Currency selector styled using PopupMenuButton to open below the field
+                PopupMenuButton<String>(
+                  offset: const Offset(0, 46),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  color: Colors.white,
+                  onSelected: (val) {
+                    setState(() {
+                      _selectedValues['price_currency'] = val;
+                      if (_errors.containsKey('price_currency')) {
+                        _errors.remove('price_currency');
+                      }
+                    });
+                  },
+                  itemBuilder: (BuildContext context) {
+                    return currencyOptions.map((c) {
+                      return PopupMenuItem<String>(
+                        value: c,
+                        child: Text(
+                          c,
+                          style: const TextStyle(
+                            color: Color(0xFF2D2F3A),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      );
+                    }).toList();
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 10,
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
                           (currencyOptions.contains(
-                                _selectedValues['price_currency'],
-                              ) &&
-                              (_selectedValues['price_currency']
-                                      ?.toString()
-                                      .isNotEmpty ??
-                                  false))
-                          ? (_selectedValues['price_currency'] as String?)
-                          : null,
-                      hint: const Text(
-                        'Currency',
-                        style: TextStyle(color: Colors.grey, fontSize: 13),
-                      ),
-                      items: currencyOptions
-                          .map(
-                            (c) => DropdownMenuItem(value: c, child: Text(c)),
-                          )
-                          .toList(),
-                      onChanged: (val) {
-                        setState(() {
-                          _selectedValues['price_currency'] = val;
-                          if (_errors.containsKey('price_currency')) {
-                            _errors.remove('price_currency');
-                          }
-                        });
-                      },
+                                    _selectedValues['price_currency'],
+                                  ) &&
+                                  (_selectedValues['price_currency']
+                                          ?.toString()
+                                          .isNotEmpty ??
+                                      false))
+                              ? (_selectedValues['price_currency'] as String)
+                              : (currencyOptions.isNotEmpty
+                                    ? currencyOptions.first
+                                    : 'Currency'),
+                          style: const TextStyle(
+                            color: Color(0xFF2D2F3A),
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        const Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          color: Color(0xFF2D2F3A),
+                          size: 18,
+                        ),
+                      ],
                     ),
                   ),
                 ),
-                Container(width: 1, height: 24, color: Colors.grey.shade300),
-                const SizedBox(width: 0),
+                Container(width: 1.5, height: 28, color: Colors.grey.shade200),
+                const SizedBox(width: 4),
                 // Price input field
                 Expanded(
                   child: TextFormField(
@@ -2109,6 +2145,11 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                         });
                       }
                     },
+                    style: const TextStyle(
+                      color: Color(0xFF2D2F3A),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
                     decoration: const InputDecoration(
                       hintText: 'Enter Price',
                       hintStyle: TextStyle(
@@ -2118,7 +2159,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                       ),
                       border: InputBorder.none,
                       contentPadding: EdgeInsets.symmetric(
-                        horizontal: 15,
+                        horizontal: 12,
                         vertical: 12,
                       ),
                     ),
