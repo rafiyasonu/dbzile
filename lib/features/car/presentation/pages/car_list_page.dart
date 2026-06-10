@@ -244,11 +244,25 @@ class _CarListPageState extends State<CarListPage> {
         images = [];
       }
     }
-    if (images is List &&
-        images.isNotEmpty &&
-        images[0] is Map &&
-        images[0]['image_url'] != null) {
-      imageUrl = images[0]['image_url'];
+    if (images is List && images.isNotEmpty) {
+      final firstImage = images[0];
+      if (firstImage is String) {
+        imageUrl = firstImage;
+      } else if (firstImage is Map && firstImage['image_url'] != null) {
+        imageUrl = firstImage['image_url'].toString();
+      }
+    }
+
+    if (imageUrl.contains('localhost')) {
+      imageUrl = imageUrl
+          .replaceAll(
+            'https://localhost/car-classified-static',
+            'https://stranger-bristle-reference.ngrok-free.dev/car-classified-static',
+          )
+          .replaceAll(
+            'http://localhost/car-classified-static',
+            'https://stranger-bristle-reference.ngrok-free.dev/car-classified-static',
+          );
     }
 
     String brand = project['category_subchild_name'] ?? '';
