@@ -115,11 +115,6 @@ class _ProfilePageState extends State<ProfilePage> {
         requireAuth: true,
       );
 
-      print(
-        "DEBUG: save_logo_member payload base64 length: ${requestBase64.length}",
-      );
-      print("DEBUG: save_logo_member response: $response");
-
       if (!context.mounted) return;
       if (Navigator.canPop(context)) {
         Navigator.pop(context); // Close loading dialog
@@ -140,31 +135,22 @@ class _ProfilePageState extends State<ProfilePage> {
             onUploadSuccess();
           }
           if (!context.mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Profile picture updated successfully!'),
-              backgroundColor: Colors.green,
-            ),
-          );
+          _showTopToast(context, 'Profile picture updated successfully!');
         }
       } else {
         if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              response?['message'] ?? 'Failed to upload profile picture',
-            ),
-            backgroundColor: Colors.red,
-          ),
+        _showTopToast(
+          context,
+          response?['message'] ?? 'Failed to upload profile picture',
+          isError: true,
         );
       }
     } catch (e) {
       if (!context.mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error updating profile picture: $e'),
-          backgroundColor: Colors.red,
-        ),
+      _showTopToast(
+        context,
+        'Error updating profile picture: $e',
+        isError: true,
       );
     }
   }
@@ -174,21 +160,11 @@ class _ProfilePageState extends State<ProfilePage> {
     final phone = _phoneController.text.trim();
 
     if (name.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Name cannot be empty'),
-          backgroundColor: Colors.orange,
-        ),
-      );
+      _showTopToast(context, 'Name cannot be empty', isError: true);
       return;
     }
     if (phone.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Mobile number cannot be empty'),
-          backgroundColor: Colors.orange,
-        ),
-      );
+      _showTopToast(context, 'Mobile number cannot be empty', isError: true);
       return;
     }
 
@@ -227,19 +203,13 @@ class _ProfilePageState extends State<ProfilePage> {
         if (Navigator.canPop(context)) {
           Navigator.pop(context); // Close bottom sheet
         }
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Profile updated successfully!'),
-            backgroundColor: Colors.green,
-          ),
-        );
+        _showTopToast(context, 'Profile updated successfully!');
       } else {
         if (!context.mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(response?['message'] ?? 'Failed to update profile'),
-            backgroundColor: Colors.red,
-          ),
+        _showTopToast(
+          context,
+          response?['message'] ?? 'Failed to update profile',
+          isError: true,
         );
       }
     } catch (e) {
@@ -247,12 +217,7 @@ class _ProfilePageState extends State<ProfilePage> {
       if (Navigator.canPop(context)) {
         Navigator.pop(context);
       }
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Error updating profile: $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      _showTopToast(context, 'Error updating profile: $e', isError: true);
     }
   }
 
@@ -1008,6 +973,83 @@ class _ProfilePageState extends State<ProfilePage> {
         },
       ),
     );
+  }
+
+  void _showTopToast(
+    BuildContext context,
+    String message, {
+    bool isError = false,
+  }) {
+    final overlay = Overlay.of(context);
+    late OverlayEntry overlayEntry;
+    final animController = AnimationController(
+      vsync: Navigator.of(context),
+      duration: const Duration(milliseconds: 400),
+    );
+    final slideAnim =
+        Tween<Offset>(begin: const Offset(0, -1), end: Offset.zero).animate(
+          CurvedAnimation(parent: animController, curve: Curves.easeOutCubic),
+        );
+
+    overlayEntry = OverlayEntry(
+      builder: (ctx) => Positioned(
+        top: MediaQuery.of(context).padding.top + 40,
+        left: 15,
+        right: 15,
+        child: SlideTransition(
+          position: slideAnim,
+          child: Material(
+            color: Colors.transparent,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
+              decoration: BoxDecoration(
+                color: isError
+                    ? const Color(0xFFD32F2F)
+                    : const Color(0xFF2E7D32),
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.18),
+                    blurRadius: 16,
+                    offset: const Offset(0, 6),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    isError ? Icons.error_outline : Icons.check_circle_outline,
+                    color: Colors.white,
+                    size: 22,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      message,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    overlay.insert(overlayEntry);
+    animController.forward();
+
+    Future.delayed(const Duration(milliseconds: 2500), () {
+      animController.reverse().then((_) {
+        overlayEntry.remove();
+        animController.dispose();
+      });
+    });
   }
 
   Widget _buildEditField(
