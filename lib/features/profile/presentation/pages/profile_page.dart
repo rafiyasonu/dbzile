@@ -3,6 +3,7 @@ import 'package:dbzile/features/profile/presentation/pages/my_ads_page.dart';
 import 'package:dbzile/features/profile/presentation/pages/wishlist.dart';
 import 'package:dbzile/features/profile/presentation/pages/plans_page.dart';
 import 'package:dbzile/features/profile/presentation/pages/leads_page.dart';
+import 'package:dbzile/features/profile/presentation/pages/test_drive_page.dart';
 import 'package:dbzile/features/notification/presentation/pages/notification_page.dart';
 import 'package:dbzile/core/session/session.dart';
 import 'package:dbzile/features/auth/presentation/pages/login_page.dart';
@@ -660,6 +661,12 @@ class _ProfilePageState extends State<ProfilePage> {
             'Test Drive',
             '30',
             'This Month',
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (context) => const TestDrivePage()),
+              );
+            },
           ),
           _buildOverviewCard(
             Icons.favorite_border,

@@ -31,7 +31,6 @@ class _BookTestDrivePageState extends State<BookTestDrivePage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
- 
       body: SafeArea(
         bottom: false,
         child: SingleChildScrollView(
@@ -192,78 +191,74 @@ class _BookTestDrivePageState extends State<BookTestDrivePage> {
             children: List.generate(_dates.length, (index) {
               final isSelected = _selectedDateIndex == index;
               return GestureDetector(
-                  onTap: () => setState(() => _selectedDateIndex = index),
-                  child: Container(
-                    width: 85,
-                    margin: EdgeInsets.only(
-                      right: index < _dates.length - 1 ? 10 : 0,
-                    ),
-                    padding: EdgeInsets.symmetric(vertical: isSelected ? 0 : 16),
-                    decoration: BoxDecoration(
+                onTap: () => setState(() => _selectedDateIndex = index),
+                child: Container(
+                  width: 85,
+                  margin: EdgeInsets.only(
+                    right: index < _dates.length - 1 ? 10 : 0,
+                  ),
+                  padding: EdgeInsets.symmetric(vertical: isSelected ? 0 : 16),
+                  decoration: BoxDecoration(
+                    color: isSelected ? const Color(0xFFFFF5F5) : Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(
                       color: isSelected
-                          ? const Color(0xFFFFF5F5)
-                          : Colors.white,
-                      borderRadius: BorderRadius.circular(10),
-                      border: Border.all(
-                        color: isSelected
-                            ? const Color(0xFFE8441E)
-                            : Colors.grey.shade200,
-                        width: isSelected ? 1.5 : 1,
-                      ),
-                    ),
-                    child: Column(
-                      children: [
-                        if (isSelected)
-                          Container(
-                            width: double.infinity,
-                            margin: const EdgeInsets.only(bottom: 6),
-                            padding: const EdgeInsets.symmetric(
-                              vertical: 3,
-                            ),
-                            decoration: const BoxDecoration(
-                              color: Color(0xFFE8441E),
-                              borderRadius: BorderRadius.only(
-                                topLeft: Radius.circular(8),
-                                topRight: Radius.circular(8),
-                              ),
-                            ),
-                            child: const Center(
-                              child: Text(
-                                'PREFFERED',
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 8,
-                                  fontWeight: FontWeight.w800,
-                                  letterSpacing: 0.5,
-                                ),
-                              ),
-                            ),
-                          ),
-                        Text(
-                          _dates[index]['day']!,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w700,
-                            color: isSelected
-                                ? const Color(0xFFE8441E)
-                                : Colors.grey.shade600,
-                          ),
-                        ),
-                        const SizedBox(height: 2),
-                        Text(
-                          _dates[index]['date']!,
-                          style: TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w600,
-                            color: isSelected
-                                ? const Color(0xFFE8441E)
-                                : Colors.grey.shade600,
-                          ),
-                        ),
-                        if (isSelected) const SizedBox(height: 8),
-                      ],
+                          ? const Color(0xFFE8441E)
+                          : Colors.grey.shade200,
+                      width: isSelected ? 1.5 : 1,
                     ),
                   ),
+                  child: Column(
+                    children: [
+                      if (isSelected)
+                        Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.only(bottom: 6),
+                          padding: const EdgeInsets.symmetric(vertical: 3),
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFE8441E),
+                            borderRadius: BorderRadius.only(
+                              topLeft: Radius.circular(8),
+                              topRight: Radius.circular(8),
+                            ),
+                          ),
+                          child: const Center(
+                            child: Text(
+                              'PREFFERED',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 8,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0.5,
+                              ),
+                            ),
+                          ),
+                        ),
+                      Text(
+                        _dates[index]['day']!,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: isSelected
+                              ? const Color(0xFFE8441E)
+                              : Colors.grey.shade600,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _dates[index]['date']!,
+                        style: TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                          color: isSelected
+                              ? const Color(0xFFE8441E)
+                              : Colors.grey.shade600,
+                        ),
+                      ),
+                      if (isSelected) const SizedBox(height: 8),
+                    ],
+                  ),
+                ),
               );
             }),
           ),
@@ -307,9 +302,7 @@ class _BookTestDrivePageState extends State<BookTestDrivePage> {
                 onTap: () => setState(() => _selectedTimeIndex = index),
                 child: Container(
                   decoration: BoxDecoration(
-                    color: isSelected
-                        ? const Color(0xFFFFF5F5)
-                        : Colors.white,
+                    color: isSelected ? const Color(0xFFFFF5F5) : Colors.white,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(
                       color: isSelected
@@ -342,10 +335,7 @@ class _BookTestDrivePageState extends State<BookTestDrivePage> {
   Widget _buildBottomSection() {
     return Container(
       padding: const EdgeInsets.fromLTRB(15, 20, 15, 28),
-      decoration: BoxDecoration(
-        color: Colors.white,
-      
-      ),
+      decoration: BoxDecoration(color: Colors.white),
       child: GestureDetector(
         onTap: () {
           // Handle select address
@@ -356,10 +346,7 @@ class _BookTestDrivePageState extends State<BookTestDrivePage> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(30),
             gradient: const LinearGradient(
-              colors: [
-                Color(0xFFFF3B3B),
-                Color(0xFFFF6B00),
-              ],
+              colors: [Color(0xFFFF3B3B), Color(0xFFFF6B00)],
               begin: Alignment.centerLeft,
               end: Alignment.centerRight,
             ),
