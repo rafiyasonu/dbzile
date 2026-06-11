@@ -38,11 +38,16 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
   String _memberId = '1';
   final PusherService _pusherService = PusherService();
 
+  int _currentPage = 1;
+  int _totalPages = 1;
+  bool _isLoadingMore = false;
+
   @override
   void initState() {
     super.initState();
     _fetchMessages();
     _subscribeToPusher();
+    _scrollController.addListener(_onScroll);
   }
 
   @override
@@ -54,6 +59,23 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+            _scrollController.position.maxScrollExtent - 200 &&
+        !_isLoadingMore &&
+        _currentPage < _totalPages) {
+      _loadMoreMessages();
+    }
+  }
+
+  Future<void> _loadMoreMessages() async {
+    setState(() {
+      _isLoadingMore = true;
+      _currentPage++;
+    });
+    await _fetchMessages(reset: false, showLoading: false);
   }
 
   void _subscribeToPusher() {
@@ -99,11 +121,17 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
     }
   }
 
-  Future<void> _fetchMessages({bool showLoading = true}) async {
-    if (showLoading) {
+  Future<void> _fetchMessages({
+    bool reset = true,
+    bool showLoading = true,
+  }) async {
+    if (reset) {
       setState(() {
-        _isLoading = true;
+        _isLoading = showLoading;
         _errorMessage = null;
+        _currentPage = 1;
+        _totalPages = 1;
+        _messages = [];
       });
     }
 
@@ -118,7 +146,11 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
       final response = await _authUser.callApi(
         method: 'GET',
         api: 'get_message_list',
-        extraQuery: {'member_id': _memberId, 'chatroom': widget.chatroomId},
+        extraQuery: {
+          'member_id': _memberId,
+          'chatroom': widget.chatroomId,
+          'page': _currentPage.toString(),
+        },
         requireAuth: false,
       );
 
@@ -127,14 +159,22 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
       if (response != null && response['status'].toString() == '1') {
         final data = response['data'];
         final List<dynamic> messagesList = data['all_mesages'] ?? [];
+        _totalPages = data['total_page'] ?? 1;
+
         setState(() {
-          _messages = messagesList;
+          if (reset) {
+            _messages = messagesList;
+          } else {
+            _messages.addAll(messagesList);
+          }
           _isLoading = false;
+          _isLoadingMore = false;
         });
       } else {
         setState(() {
           _errorMessage = response?['message'] ?? 'Failed to load messages';
           _isLoading = false;
+          _isLoadingMore = false;
         });
       }
     } catch (e) {
@@ -142,6 +182,7 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
       setState(() {
         _errorMessage = 'Error: $e';
         _isLoading = false;
+        _isLoadingMore = false;
       });
     }
   }
@@ -603,12 +644,23 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
 
     return RefreshIndicator(
       onRefresh: () => _fetchMessages(showLoading: false),
+      color: const Color(0xFFFF4B2B),
       child: ListView.builder(
         controller: _scrollController,
         reverse: true,
         padding: const EdgeInsets.all(15),
-        itemCount: _messages.length,
+        itemCount: _messages.length + (_isLoadingMore ? 1 : 0),
         itemBuilder: (context, index) {
+          if (index == _messages.length) {
+            return const Padding(
+              padding: EdgeInsets.symmetric(vertical: 16.0),
+              child: Center(
+                child: CircularProgressIndicator(
+                  valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF4B2B)),
+                ),
+              ),
+            );
+          }
           final msg = _messages[index];
           final bool isMe = msg['sender_id']?.toString() == _memberId;
           final time = _formatTime(msg['sending_date'] ?? '');
