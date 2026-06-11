@@ -1244,65 +1244,10 @@ class _AllCarDetailsPageState extends State<AllCarDetailsPage> {
 
     if (hasPrice) {
       items.add(
-        Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFEF3F2),
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: const Icon(
-                Icons.attach_money,
-                size: 18,
-                color: Color(0xFFFF4B2B),
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'Price',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w500,
-                      color: Colors.grey.shade500,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  RichText(
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    text: TextSpan(
-                      children: [
-                        TextSpan(
-                          text: priceVal,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w600,
-                            color: Color(0xFF1A1C2B),
-                          ),
-                        ),
-                        if (currencyVal.isNotEmpty)
-                          TextSpan(
-                            text: ' $currencyVal',
-                            style: TextStyle(
-                              fontSize: 10,
-                              fontWeight: FontWeight.w500,
-                              color: Colors.grey.shade600,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
+        _buildDetailItem(
+          icon: Icons.attach_money,
+          label: 'Price',
+          value: currencyVal.isNotEmpty ? '$currencyVal $priceVal' : priceVal,
         ),
       );
     }
