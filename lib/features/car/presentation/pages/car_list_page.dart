@@ -1250,8 +1250,18 @@ class _CarListCardState extends State<CarListCard> {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (context) =>
-                                      const BookTestDrivePage(),
+                                  builder: (context) => BookTestDrivePage(
+                                    projectId: widget.carData['id'].toString(),
+                                    carTitle:
+                                        widget.carData['title']?.toString() ??
+                                        '',
+                                    carSpecs:
+                                        '${widget.carData['kms'] ?? ''} • ${widget.carData['transmission'] ?? ''} • ${widget.carData['fuelType'] ?? ''}',
+                                    carPrice:
+                                        '${_extractPriceValue(widget.carData['price'])} ${_extractCurrency(widget.carData['price'])}',
+                                    imageUrl: widget.carData['imageUrl']
+                                        ?.toString(),
+                                  ),
                                 ),
                               );
                             },
