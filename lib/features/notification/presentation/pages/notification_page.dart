@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:dbzile/utils/auth_user.dart';
+import 'package:dbzile/features/chat/presentation/pages/chat_details_page.dart';
+import 'package:dbzile/features/car/presentation/pages/car_details_page.dart';
 
 class NotificationModel {
   final String id;
@@ -10,6 +13,12 @@ class NotificationModel {
   final Color iconBgColor;
   final String category;
   bool isRead;
+  final String? projectId;
+  final String? conversationId;
+  final String? chatroomId;
+  final String? url;
+  final String? senderName;
+  final String? senderLogo;
 
   NotificationModel({
     required this.id,
@@ -21,7 +30,84 @@ class NotificationModel {
     required this.iconBgColor,
     required this.category,
     this.isRead = false,
+    this.projectId,
+    this.conversationId,
+    this.chatroomId,
+    this.url,
+    this.senderName,
+    this.senderLogo,
   });
+
+  factory NotificationModel.fromJson(Map<String, dynamic> json) {
+    final notificationMessage = json['notification_message'] ?? '';
+    final senderName = json['sender_name'] ?? 'System';
+    final messageText = json['message_text'] ?? '';
+    final isReadVal = int.tryParse(json['is_read']?.toString() ?? '') == 1;
+
+    IconData icon = Icons.notifications_rounded;
+    Color iconColor = const Color(0xFFFF4B2B);
+    Color iconBgColor = const Color(0xFFFFEBEE);
+    String category = 'System';
+
+    if (notificationMessage.toString().contains('NEW_MESSAGE')) {
+      icon = Icons.chat_bubble_rounded;
+      iconColor = const Color(0xFF2196F3);
+      iconBgColor = const Color(0xFFE3F2FD);
+      category = 'System';
+    } else if (notificationMessage.toString().contains('NEW_CONTACT')) {
+      icon = Icons.contact_mail_rounded;
+      iconColor = const Color(0xFF4CAF50);
+      iconBgColor = const Color(0xFFE8F5E9);
+      category = 'System';
+    } else if (notificationMessage.toString().contains('OFFER') ||
+        messageText.toString().toLowerCase().contains('offer') ||
+        messageText.toString().toLowerCase().contains('discount')) {
+      icon = Icons.local_offer_rounded;
+      iconColor = const Color(0xFFFF8008);
+      iconBgColor = const Color(0xFFFFF3E0);
+      category = 'Offers';
+    }
+
+    final regDateStr = json['reg_date'] ?? '';
+    DateTime timestamp;
+    if (regDateStr.isNotEmpty) {
+      timestamp = DateTime.tryParse(regDateStr) ?? DateTime.now();
+    } else {
+      timestamp = DateTime.now();
+    }
+
+    String title = '';
+    String description = '';
+
+    if (notificationMessage.toString().contains('NEW_MESSAGE')) {
+      title = 'New Message';
+      description = '$senderName: $messageText';
+    } else if (notificationMessage.toString().contains('NEW_CONTACT')) {
+      title = 'New Inquiry';
+      description = '$senderName: $messageText';
+    } else {
+      title = messageText.isNotEmpty ? messageText : 'Notification';
+      description = 'Notification from $senderName';
+    }
+
+    return NotificationModel(
+      id: json['notification_id']?.toString() ?? UniqueKey().toString(),
+      title: title,
+      description: description,
+      timestamp: timestamp,
+      icon: icon,
+      iconColor: iconColor,
+      iconBgColor: iconBgColor,
+      category: category,
+      isRead: isReadVal,
+      projectId: json['project_id']?.toString(),
+      conversationId: json['conversation_id']?.toString(),
+      chatroomId: json['chatroom_id']?.toString(),
+      url: json['url']?.toString(),
+      senderName: senderName,
+      senderLogo: json['sender_logo']?.toString(),
+    );
+  }
 }
 
 class NotificationPage extends StatefulWidget {
@@ -32,66 +118,116 @@ class NotificationPage extends StatefulWidget {
 }
 
 class _NotificationPageState extends State<NotificationPage> {
-  final List<NotificationModel> _notifications = [
-    NotificationModel(
-      id: '1',
-      title: 'Special Discount on SUV Cars!',
-      description: 'Get up to 15% off on Renault Duster and other selected SUVs this week. Don\'t miss out!',
-      timestamp: DateTime.now().subtract(const Duration(minutes: 10)),
-      icon: Icons.local_offer_rounded,
-      iconColor: const Color(0xFFFF8008),
-      iconBgColor: const Color(0xFFFFF3E0),
-      category: 'Offers',
-      isRead: false,
-    ),
-    NotificationModel(
-      id: '2',
-      title: 'Price Drop Alert',
-      description: 'The price for the Maruti Suzuki Swift you saved has dropped by ₹25,000!',
-      timestamp: DateTime.now().subtract(const Duration(hours: 2)),
-      icon: Icons.trending_down_rounded,
-      iconColor: const Color(0xFFFF4B2B),
-      iconBgColor: const Color(0xFFFFEBEE),
-      category: 'Alerts',
-      isRead: false,
-    ),
-    NotificationModel(
-      id: '3',
-      title: 'Booking Confirmed',
-      description: 'Your test drive booking for Hyundai Creta on June 12 at 10:00 AM has been confirmed by the seller.',
-      timestamp: DateTime.now().subtract(const Duration(hours: 5)),
-      icon: Icons.directions_car_rounded,
-      iconColor: const Color(0xFF4CAF50),
-      iconBgColor: const Color(0xFFE8F5E9),
-      category: 'System',
-      isRead: true,
-    ),
-    NotificationModel(
-      id: '4',
-      title: 'New Message from Seller',
-      description: 'Amit Sharma replied to your inquiry about the Honda City: "Hi, yes, the car is available for inspection..."',
-      timestamp: DateTime.now().subtract(const Duration(days: 1)),
-      icon: Icons.chat_bubble_rounded,
-      iconColor: const Color(0xFF2196F3),
-      iconBgColor: const Color(0xFFE3F2FD),
-      category: 'System',
-      isRead: true,
-    ),
-    NotificationModel(
-      id: '5',
-      title: 'Verify Your Email Address',
-      description: 'Please complete your account verification to start posting ads and contacting premium sellers.',
-      timestamp: DateTime.now().subtract(const Duration(days: 2)),
-      icon: Icons.security_rounded,
-      iconColor: const Color(0xFF9C27B0),
-      iconBgColor: const Color(0xFFF3E5F5),
-      category: 'Alerts',
-      isRead: true,
-    ),
-  ];
+  final AuthUser _authUser = AuthUser();
+  List<NotificationModel> _notifications = [];
+  bool _isLoading = true;
+  String? _errorMessage;
+  int _currentPage = 1;
+  int _totalPages = 1;
+  bool _isLoadingMore = false;
+  final ScrollController _scrollController = ScrollController();
 
   String _selectedCategory = 'All';
   final List<String> _categories = ['All', 'Offers', 'Alerts', 'System'];
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchNotifications(reset: true);
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (_scrollController.position.pixels >=
+            _scrollController.position.maxScrollExtent - 200 &&
+        !_isLoadingMore &&
+        _currentPage < _totalPages) {
+      _loadMoreNotifications();
+    }
+  }
+
+  Future<void> _fetchNotifications({bool reset = true}) async {
+    if (reset) {
+      setState(() {
+        _isLoading = true;
+        _errorMessage = null;
+        _currentPage = 1;
+        _totalPages = 1;
+        _notifications = [];
+      });
+    }
+
+    try {
+      if (!_authUser.isLoggedIn) {
+        setState(() {
+          _errorMessage = 'Please login to view notifications';
+          _isLoading = false;
+        });
+        return;
+      }
+
+      final memberData = await _authUser.getMemberData();
+      final memberId = memberData?['member_id']?.toString() ?? '1';
+
+      final response = await _authUser.callApi(
+        method: 'GET',
+        api: 'get_notification_list',
+        extraQuery: {
+          'member_id': memberId,
+          'page': _currentPage.toString(),
+        },
+        requireAuth: true,
+      );
+
+      if (response != null && response['status']?.toString() == '1') {
+        final data = response['data'] ?? {};
+        final List<dynamic> allNotificationJson = data['all_notification'] ?? [];
+        _totalPages = data['total_page'] ?? 1;
+
+        final List<NotificationModel> newNotifications = allNotificationJson
+            .map((json) => NotificationModel.fromJson(json))
+            .toList();
+
+        setState(() {
+          if (reset) {
+            _notifications = newNotifications;
+          } else {
+            _notifications.addAll(newNotifications);
+          }
+          _isLoading = false;
+          _isLoadingMore = false;
+        });
+      } else {
+        setState(() {
+          _errorMessage = response?['message'] ?? 'Failed to load notifications';
+          _isLoading = false;
+          _isLoadingMore = false;
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _errorMessage = 'Error: $e';
+        _isLoading = false;
+        _isLoadingMore = false;
+      });
+    }
+  }
+
+  Future<void> _loadMoreNotifications() async {
+    if (_currentPage < _totalPages) {
+      setState(() {
+        _isLoadingMore = true;
+        _currentPage++;
+      });
+      await _fetchNotifications(reset: false);
+    }
+  }
 
   List<NotificationModel> get _filteredNotifications {
     if (_selectedCategory == 'All') {
@@ -246,51 +382,103 @@ class _NotificationPageState extends State<NotificationPage> {
 
           // Notifications List
           Expanded(
-            child: _filteredNotifications.isEmpty
-                ? _buildEmptyState()
-                : ListView.builder(
-                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 15),
-                    itemCount: _filteredNotifications.length,
-                    physics: const BouncingScrollPhysics(),
-                    itemBuilder: (context, index) {
-                      final notification = _filteredNotifications[index];
-                      return Dismissible(
-                        key: Key(notification.id),
-                        direction: DismissDirection.endToStart,
-                        background: Container(
-                          alignment: Alignment.centerRight,
-                          padding: const EdgeInsets.only(right: 20.0),
-                          margin: const EdgeInsets.symmetric(vertical: 8),
-                          decoration: BoxDecoration(
-                            color: Colors.redAccent,
-                            borderRadius: BorderRadius.circular(15),
-                          ),
-                          child: const Icon(
-                            Icons.delete_forever,
-                            color: Colors.white,
-                            size: 28,
+            child: _isLoading
+                ? const Center(
+                    child: CircularProgressIndicator(
+                      valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF4B2B)),
+                    ),
+                  )
+                : _errorMessage != null
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16.0),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              const Icon(Icons.error_outline_rounded, size: 50, color: Colors.grey),
+                              const SizedBox(height: 16),
+                              Text(
+                                _errorMessage!,
+                                style: const TextStyle(color: Colors.grey, fontSize: 15),
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 16),
+                              ElevatedButton(
+                                onPressed: () => _fetchNotifications(reset: true),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: const Color(0xFFFF4B2B),
+                                ),
+                                child: const Text('Retry', style: TextStyle(color: Colors.white)),
+                              ),
+                            ],
                           ),
                         ),
-                        onDismissed: (direction) {
-                          _deleteNotification(notification.id);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: const Text('Notification deleted'),
-                              action: SnackBarAction(
-                                label: 'Undo',
-                                onPressed: () {
-                                  setState(() {
-                                    _notifications.insert(index, notification);
-                                  });
+                      )
+                    : RefreshIndicator(
+                        onRefresh: () => _fetchNotifications(reset: true),
+                        color: const Color(0xFFFF4B2B),
+                        child: _filteredNotifications.isEmpty
+                            ? ListView(
+                                children: [
+                                  SizedBox(height: MediaQuery.of(context).size.height * 0.2),
+                                  _buildEmptyState(),
+                                ],
+                              )
+                            : ListView.builder(
+                                controller: _scrollController,
+                                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 15),
+                                itemCount: _filteredNotifications.length + (_isLoadingMore ? 1 : 0),
+                                physics: const AlwaysScrollableScrollPhysics(),
+                                itemBuilder: (context, index) {
+                                  if (index == _filteredNotifications.length) {
+                                    return const Padding(
+                                      padding: EdgeInsets.symmetric(vertical: 16.0),
+                                      child: Center(
+                                        child: CircularProgressIndicator(
+                                          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF4B2B)),
+                                        ),
+                                      ),
+                                    );
+                                  }
+                                  final notification = _filteredNotifications[index];
+                                  return Dismissible(
+                                    key: Key(notification.id),
+                                    direction: DismissDirection.endToStart,
+                                    background: Container(
+                                      alignment: Alignment.centerRight,
+                                      padding: const EdgeInsets.only(right: 20.0),
+                                      margin: const EdgeInsets.symmetric(vertical: 8),
+                                      decoration: BoxDecoration(
+                                        color: Colors.redAccent,
+                                        borderRadius: BorderRadius.circular(15),
+                                      ),
+                                      child: const Icon(
+                                        Icons.delete_forever,
+                                        color: Colors.white,
+                                        size: 28,
+                                      ),
+                                    ),
+                                    onDismissed: (direction) {
+                                      _deleteNotification(notification.id);
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(
+                                          content: const Text('Notification deleted'),
+                                          action: SnackBarAction(
+                                            label: 'Undo',
+                                            onPressed: () {
+                                              setState(() {
+                                                _notifications.insert(index, notification);
+                                              });
+                                            },
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                    child: _buildNotificationCard(notification),
+                                  );
                                 },
                               ),
-                            ),
-                          );
-                        },
-                        child: _buildNotificationCard(notification),
-                      );
-                    },
-                  ),
+                      ),
           ),
         ],
       ),
@@ -325,7 +513,31 @@ class _NotificationPageState extends State<NotificationPage> {
             setState(() {
               notification.isRead = true;
             });
-            // Handle notification tap actions here
+            
+            // Navigate based on type
+            if (notification.chatroomId != null && notification.chatroomId!.isNotEmpty) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => ChatDetailsPage(
+                    name: notification.senderName ?? 'Chat',
+                    imageUrl: notification.senderLogo ?? '',
+                    chatroomId: notification.chatroomId!,
+                    projectTitle: notification.title,
+                    projectId: notification.projectId ?? '',
+                  ),
+                ),
+              );
+            } else if (notification.projectId != null && notification.projectId!.isNotEmpty) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => CarDetailsPage(
+                    adId: notification.projectId!,
+                  ),
+                ),
+              );
+            }
           },
           child: Padding(
             padding: const EdgeInsets.all(16.0),

@@ -97,6 +97,28 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
     }
   }
 
+  /// Resolves the initial display value for a text field.
+  ///
+  /// First checks [widget.selectedValues] with the full API param name (e.g.
+  /// `basic[seating_capacity]`). If that is empty/null it also tries the raw
+  /// snake_case key extracted from bracket notation so that values prefilled
+  /// from `project_fields_data` (which uses raw keys like `seating_capacity`)
+  /// are found correctly.
+  String? _resolveInitialValue(String name) {
+    final direct = widget.selectedValues[name]?.toString();
+    if (direct != null && direct.isNotEmpty) return direct;
+
+    // Extract raw key from bracket notation, e.g. 'basic[seating_capacity]' → 'seating_capacity'
+    final bracketMatch = RegExp(r'\[([^\]]+)\]').firstMatch(name);
+    if (bracketMatch != null) {
+      final rawKey = bracketMatch.group(1)!;
+      final fromRaw = widget.selectedValues[rawKey]?.toString();
+      if (fromRaw != null && fromRaw.isNotEmpty) return fromRaw;
+    }
+    return direct;
+  }
+
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -445,7 +467,7 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
                   _buildDynamicTextField(
                     label: label,
                     name: name,
-                    initialValue: widget.selectedValues[name]?.toString(),
+                    initialValue: _resolveInitialValue(name),
                     isRequired: isRequired,
                     maxLines: 4,
                   ),
@@ -459,7 +481,7 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
                   _buildDynamicTextField(
                     label: label,
                     name: name,
-                    initialValue: widget.selectedValues[name]?.toString(),
+                    initialValue: _resolveInitialValue(name),
                     isRequired: isRequired,
                     suffix: suffix,
                     keyboardType: keyboardType,

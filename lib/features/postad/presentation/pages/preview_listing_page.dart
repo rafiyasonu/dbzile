@@ -771,22 +771,43 @@ class PreviewListingPage extends StatelessWidget {
                 };
 
                 // ── Map all selectedValues → requestData ─────────────────────
+                // Keys to skip (handled explicitly elsewhere or internal-only)
+                const skipKeys = {
+                  'address',
+                  'latitude',
+                  'longitude',
+                  'category_id',
+                  'selected_brand_id',
+                  'selected_model_id',
+                  'state_key',
+                  'locality',
+                  'city',
+                  'lat',
+                  'lng',
+                  'location_addr',
+                  // projectfileprevious[] comes from edit_ads API pre_value —
+                  // it must NOT be forwarded as a form field (server ignores
+                  // it as a raw list; the file_ids are already on the server).
+                  'projectfileprevious[]',
+                };
+
+                // Build a set of all bracket-notation keys already in
+                // selectedValues so we can skip their raw duplicates below.
+                final bracketKeys = <String>{};
+                for (final k in selectedValues.keys) {
+                  if (k.contains('[') && k.contains(']')) {
+                    bracketKeys.add(k);
+                    // extract inner raw key: basic[foo] → foo
+                    final inner = RegExp(
+                      r'\[([^\]]+)\]',
+                    ).firstMatch(k)?.group(1);
+                    if (inner != null) bracketKeys.add(inner);
+                  }
+                }
+
                 selectedValues.forEach((key, value) {
                   if (value == null) return;
-                  // Skip internal tracking keys (handled above or separately)
-                  if (key == 'address') return;
-                  if (key == 'latitude') return;
-                  if (key == 'longitude') return;
-                  if (key == 'category_id') return;
-                  if (key == 'selected_brand_id') return;
-                  if (key == 'selected_model_id') return;
-                  if (key == 'state_key') return;
-                  // Skip location keys — resolved explicitly below
-                  if (key == 'locality') return;
-                  if (key == 'city') return;
-                  if (key == 'lat') return;
-                  if (key == 'lng') return;
-                  if (key == 'location_addr') return;
+                  if (skipKeys.contains(key)) return;
 
                   final String valStr = value.toString();
                   if (valStr.isEmpty) return;
@@ -797,8 +818,62 @@ class PreviewListingPage extends StatelessWidget {
                     return;
                   }
 
+                  // ── Normalise edit-mode contact/posting keys ───────────────
+                  // In edit mode these are stored under their bracket form;
+                  // the server always expects the flat key names.
+                  if (key == 'basic[contact_phone]') {
+                    requestData['phone'] = valStr;
+                    return;
+                  }
+                  if (key == 'basic[contact_whatsapp]') {
+                    requestData['whatsapp'] = valStr;
+                    return;
+                  }
+                  if (key == 'basic[posted_as]') {
+                    requestData['posted_as'] = valStr;
+                    return;
+                  }
+
+                  // ── Skip raw duplicates when bracket form already present ──
+                  // e.g. skip raw 'seating_capacity' when
+                  // 'basic[seating_capacity]' is already in selectedValues.
+                  if (!key.contains('[') && bracketKeys.contains(key)) {
+                    return;
+                  }
+
                   requestData[key] = valStr;
                 });
+
+                // ── Ensure title & description are present ────────────────────
+                // In edit mode these may be stored under bracket-notation keys
+                // (e.g. 'basic[title]'). Surface them as flat keys the server
+                // expects if not already present.
+                if (!requestData.containsKey('title') ||
+                    requestData['title'].toString().isEmpty) {
+                  for (final entry in selectedValues.entries) {
+                    final k = entry.key.toLowerCase();
+                    if ((k == 'title' ||
+                            k == 'basic[title]' ||
+                            k == 'advance[title]') &&
+                        entry.value.toString().trim().isNotEmpty) {
+                      requestData['title'] = entry.value.toString();
+                      break;
+                    }
+                  }
+                }
+                if (!requestData.containsKey('description') ||
+                    requestData['description'].toString().isEmpty) {
+                  for (final entry in selectedValues.entries) {
+                    final k = entry.key.toLowerCase();
+                    if ((k == 'description' ||
+                            k == 'basic[description]' ||
+                            k == 'advance[description]') &&
+                        entry.value.toString().trim().isNotEmpty) {
+                      requestData['description'] = entry.value.toString();
+                      break;
+                    }
+                  }
+                }
 
                 // ── Remap raw snake_case feature keys → proper API param names ──
                 // field_options maps each raw key (e.g. 'side_airbag') to its
@@ -855,6 +930,11 @@ class PreviewListingPage extends StatelessWidget {
                 if (locAddr.isNotEmpty) requestData['location_addr'] = locAddr;
 
                 // ── Attach image files ────────────────────────────────────────
+                // For both new posts and edits, all images (new uploads AND
+                // previously-uploaded images from the server) are sent as
+                // individual JSON entries under projectfile[].
+                // The server uses the file_name/original_name values to link
+                // existing files; no separate projectfileprevious[] is needed.
                 bool hasFiles = false;
                 if (carImages != null && carImages!.isNotEmpty) {
                   final List<String> fileJsons = [];

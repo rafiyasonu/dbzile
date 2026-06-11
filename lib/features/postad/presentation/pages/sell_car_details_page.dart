@@ -253,13 +253,24 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                 _selectedValues['state_key'] = stateKey;
               }
 
-              // Bind location fields dynamically
+              // Bind location fields dynamically.
+              // Skip specification fields so that fields like seating_capacity
+              // (whose label/name might incidentally match 'city' or 'location')
+              // are never overwritten with the location address string.
               for (var field in flattenedFields) {
                 if (field is Map && field['name'] != null) {
                   final name = field['name'].toString();
                   final label = field['label']?.toString() ?? '';
                   final lowN = name.toLowerCase();
                   final lowL = label.toLowerCase();
+
+                  // Skip if this is a specification field (e.g. seating_capacity)
+                  if (_isSpecificationField(
+                    Map<String, dynamic>.from(field),
+                  )) {
+                    continue;
+                  }
+
                   final isLocationField =
                       lowN.contains('location') ||
                       lowL.contains('location') ||

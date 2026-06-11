@@ -128,6 +128,90 @@ class _MyAdsPageState extends State<MyAdsPage> {
     await _loadAds(reset: false);
   }
 
+  Future<void> _deleteAd(BuildContext context, dynamic ad) async {
+    final projectId = ad['project_id']?.toString() ?? '';
+    if (projectId.isEmpty) return;
+
+    // Confirmation dialog
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Delete Ad',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
+        content: const Text(
+          'Are you sure you want to delete this ad? This action cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: Text(
+              'Cancel',
+              style: TextStyle(color: Colors.grey.shade600),
+            ),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(
+              'Delete',
+              style: TextStyle(
+                color: Color(0xFFFF5252),
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    try {
+      final memberData = await _authUser.getMemberData();
+      final memberId = memberData?['member_id']?.toString() ?? '1';
+
+      final response = await _authUser.callApi(
+        method: 'GET',
+        api: 'remove_ads',
+        extraQuery: {
+          'member_id': memberId,
+          'originatesoft_lang': 'en',
+          'project_id': projectId,
+        },
+        requireAuth: true,
+      );
+
+      if (!context.mounted) return;
+
+      if (response != null && response['status'] == 1) {
+        // Remove from local list immediately
+        setState(() {
+          allAds.removeWhere((a) => a['project_id']?.toString() == projectId);
+          totalAds = (totalAds - 1).clamp(0, totalAds);
+          _applyFilter();
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Ad deleted successfully'),
+            backgroundColor: Colors.green,
+          ),
+        );
+      } else {
+        final msg = response?['message']?.toString() ?? 'Failed to delete ad';
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(msg), backgroundColor: Colors.red),
+        );
+      }
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+      );
+    }
+  }
+
   void _applyFilter() {
     if (selectedTab == 'All') {
       filteredAds = List.from(allAds);
@@ -741,100 +825,45 @@ class _MyAdsPageState extends State<MyAdsPage> {
                   const SizedBox(height: 15),
                   Row(
                     children: [
-                      GestureDetector(
-                        onTap: () {
-                          // Navigate to edit page
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (context) => SellCarDetailsPage(
-                                adId: ad['project_id'].toString(),
+                      // ── Edit button (outlined, like Mark as Sold) ────────────
+                      Expanded(
+                        child: GestureDetector(
+                          onTap: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => SellCarDetailsPage(
+                                  adId: ad['project_id'].toString(),
+                                ),
+                              ),
+                            );
+                          },
+                          child: Container(
+                            height: 42,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(25),
+                              border: Border.all(
+                                color: const Color(0xFFFF5252),
                               ),
                             ),
-                          );
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.all(10),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.grey.shade200),
-                          ),
-                          child: const Icon(
-                            Icons.edit,
-                            size: 18,
-                            color: Colors.grey,
+                            child: const Center(
+                              child: Text(
+                                'Edit',
+                                style: TextStyle(
+                                  color: Color(0xFFFF5252),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ),
                       const SizedBox(width: 12),
-                      if (isExpired)
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () {
-                              // Handle relist
-                              print('Relist ad: ${ad['project_id']}');
-                            },
-                            child: Container(
-                              height: 42,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(25),
-                                border: Border.all(
-                                  color: const Color(0xFFFF5252),
-                                ),
-                              ),
-                              child: const Center(
-                                child: Text(
-                                  'Relist Now',
-                                  style: TextStyle(
-                                    color: Color(0xFFFF5252),
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        )
-                      else if (status == 'Active')
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () {
-                              // Handle mark as sold
-                              print('Mark as sold: ${ad['project_id']}');
-                            },
-                            child: Container(
-                              height: 42,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(25),
-                                border: Border.all(
-                                  color: const Color(0xFFFF5252),
-                                ),
-                              ),
-                              child: const Center(
-                                child: Text(
-                                  'Mark as Sold',
-                                  style: TextStyle(
-                                    color: Color(0xFFFF5252),
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w900,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      const SizedBox(width: 12),
+                      // ── Delete button (gradient, like Sale Faster Now) ────────
                       Expanded(
                         child: GestureDetector(
-                          onTap: () {
-                            // Handle sale faster / manage contact
-                            final action = ad['action'];
-                            if (action != null && action['url'] != null) {
-                              // TODO: Navigate to action URL
-                              print('Action: ${action['url']}');
-                            }
-                          },
+                          onTap: () => _deleteAd(context, ad),
                           child: Container(
                             height: 42,
                             decoration: BoxDecoration(
@@ -843,12 +872,10 @@ class _MyAdsPageState extends State<MyAdsPage> {
                                 colors: [Color(0xFFFF5252), Color(0xFFFF6B00)],
                               ),
                             ),
-                            child: Center(
+                            child: const Center(
                               child: Text(
-                                status == 'Active'
-                                    ? 'Sale Faster Now'
-                                    : (ad['action']?['text'] ?? 'View Details'),
-                                style: const TextStyle(
+                                'Delete',
+                                style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w900,
@@ -860,6 +887,62 @@ class _MyAdsPageState extends State<MyAdsPage> {
                       ),
                     ],
                   ),
+
+                  // ── Mark as Sold (commented out) ─────────────────────────
+                  // if (isExpired)
+                  //   Expanded(
+                  //     child: GestureDetector(
+                  //       onTap: () {
+                  //         print('Relist ad: ${ad['project_id']}');
+                  //       },
+                  //       child: Container(
+                  //         height: 42,
+                  //         decoration: BoxDecoration(
+                  //           borderRadius: BorderRadius.circular(25),
+                  //           border: Border.all(
+                  //             color: const Color(0xFFFF5252),
+                  //           ),
+                  //         ),
+                  //         child: const Center(
+                  //           child: Text(
+                  //             'Relist Now',
+                  //             style: TextStyle(
+                  //               color: Color(0xFFFF5252),
+                  //               fontSize: 12,
+                  //               fontWeight: FontWeight.w900,
+                  //             ),
+                  //           ),
+                  //         ),
+                  //       ),
+                  //     ),
+                  //   )
+                  // else if (status == 'Active')
+                  //   Expanded(
+                  //     child: GestureDetector(
+                  //       onTap: () {
+                  //         print('Mark as sold: ${ad['project_id']}');
+                  //       },
+                  //       child: Container(
+                  //         height: 42,
+                  //         decoration: BoxDecoration(
+                  //           borderRadius: BorderRadius.circular(25),
+                  //           border: Border.all(
+                  //             color: const Color(0xFFFF5252),
+                  //           ),
+                  //         ),
+                  //         child: const Center(
+                  //           child: Text(
+                  //             'Mark as Sold',
+                  //             style: TextStyle(
+                  //               color: Color(0xFFFF5252),
+                  //               fontSize: 12,
+                  //               fontWeight: FontWeight.w900,
+                  //             ),
+                  //           ),
+                  //         ),
+                  //       ),
+                  //     ),
+                  //   ),
                 ],
               ),
             ),
