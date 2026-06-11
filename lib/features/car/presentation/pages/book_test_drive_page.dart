@@ -27,11 +27,9 @@ class _BookTestDrivePageState extends State<BookTestDrivePage> {
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
 
-  int _selectedDateIndex = 0;
+  DateTime _selectedDate = DateTime.now();
   int _selectedTimeIndex = 0;
   bool _isSubmitting = false;
-
-  late final List<DateTime> _dates;
 
   final List<String> _timeSlots = [
     '09:00 AM - 10:00 AM',
@@ -73,11 +71,6 @@ class _BookTestDrivePageState extends State<BookTestDrivePage> {
   @override
   void initState() {
     super.initState();
-    // Generate next 7 days starting from today
-    _dates = List.generate(
-      7,
-      (index) => DateTime.now().add(Duration(days: index)),
-    );
     _loadUserInfo();
   }
 
@@ -93,13 +86,44 @@ class _BookTestDrivePageState extends State<BookTestDrivePage> {
     if (memberData != null) {
       setState(() {
         _nameController.text = memberData['member_name']?.toString() ?? '';
-        _phoneController.text = memberData['phone']?.toString() ?? '';
+        _phoneController.text = memberData['member_mobile']?.toString() ?? '';
+      });
+    }
+  }
+
+  Future<void> _selectDate(BuildContext context) async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime.now(),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: Color(0xFFE8441E),
+              onPrimary: Colors.white,
+              onSurface: Color(0xFF2D2F3A),
+            ),
+            textButtonTheme: TextButtonThemeData(
+              style: TextButton.styleFrom(
+                foregroundColor: const Color(0xFFE8441E),
+              ),
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null && picked != _selectedDate) {
+      setState(() {
+        _selectedDate = picked;
       });
     }
   }
 
   String _getFormattedScheduleTime() {
-    final date = _dates[_selectedDateIndex];
+    final date = _selectedDate;
     final slot = _timeSlots[_selectedTimeIndex];
 
     // Extract time from slot (e.g. "09:00 AM - 10:00 AM" -> "09:00 AM")
@@ -346,14 +370,23 @@ class _BookTestDrivePageState extends State<BookTestDrivePage> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Your Details',
+            'Enter the Details',
             style: TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w800,
               color: Color(0xFF2D2F3A),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
+          const Text(
+            'Full Name',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF6B7280),
+            ),
+          ),
+          const SizedBox(height: 6),
           TextField(
             controller: _nameController,
             decoration: InputDecoration(
@@ -374,7 +407,16 @@ class _BookTestDrivePageState extends State<BookTestDrivePage> {
               ),
             ),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
+          const Text(
+            'Phone Number',
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF6B7280),
+            ),
+          ),
+          const SizedBox(height: 6),
           TextField(
             controller: _phoneController,
             keyboardType: TextInputType.phone,
@@ -402,105 +444,56 @@ class _BookTestDrivePageState extends State<BookTestDrivePage> {
   }
 
   Widget _buildDateSection() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 15),
-          child: Text(
-            'Select date',
+    final dateStr =
+        "${_selectedDate.day} ${_months[_selectedDate.month - 1]} ${_selectedDate.year}";
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 15),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'Select Date',
             style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF2D2F3A),
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF6B7280),
             ),
           ),
-        ),
-        const SizedBox(height: 15),
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 15),
-          child: Row(
-            children: List.generate(_dates.length, (index) {
-              final isSelected = _selectedDateIndex == index;
-              final date = _dates[index];
-              final dayName = _weekdays[date.weekday % 7];
-              final dateStr = '${date.day} ${_months[date.month - 1]}';
-
-              return GestureDetector(
-                onTap: () => setState(() => _selectedDateIndex = index),
-                child: Container(
-                  width: 90,
-                  margin: EdgeInsets.only(
-                    right: index < _dates.length - 1 ? 10 : 0,
+          const SizedBox(height: 6),
+          GestureDetector(
+            onTap: () => _selectDate(context),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(10),
+                border: Border.all(color: Colors.grey.shade200),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.calendar_today_outlined,
+                    size: 20,
+                    color: Color(0xFFE8441E),
                   ),
-                  padding: EdgeInsets.symmetric(vertical: isSelected ? 0 : 16),
-                  decoration: BoxDecoration(
-                    color: isSelected ? const Color(0xFFFFF5F5) : Colors.white,
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(
-                      color: isSelected
-                          ? const Color(0xFFE8441E)
-                          : Colors.grey.shade200,
-                      width: isSelected ? 1.5 : 1,
+                  const SizedBox(width: 12),
+                  Text(
+                    dateStr,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF2D2F3A),
                     ),
                   ),
-                  child: Column(
-                    children: [
-                      if (isSelected)
-                        Container(
-                          width: double.infinity,
-                          margin: const EdgeInsets.only(bottom: 6),
-                          padding: const EdgeInsets.symmetric(vertical: 3),
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFE8441E),
-                            borderRadius: BorderRadius.only(
-                              topLeft: Radius.circular(8),
-                              topRight: Radius.circular(8),
-                            ),
-                          ),
-                          child: const Center(
-                            child: Text(
-                              'PREFERRED',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 8,
-                                fontWeight: FontWeight.w800,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ),
-                        ),
-                      Text(
-                        dayName,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: isSelected
-                              ? const Color(0xFFE8441E)
-                              : Colors.grey.shade600,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        dateStr,
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: isSelected
-                              ? const Color(0xFFE8441E)
-                              : Colors.grey.shade600,
-                        ),
-                      ),
-                      if (isSelected) const SizedBox(height: 8),
-                    ],
-                  ),
-                ),
-              );
-            }),
+                  const Spacer(),
+                  const Icon(Icons.arrow_drop_down, color: Colors.grey),
+                ],
+              ),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
