@@ -232,19 +232,51 @@ class _NotificationPageState extends State<NotificationPage> {
     return _notifications;
   }
 
-  void _markAllAsRead() {
-    setState(() {
-      for (var notification in _notifications) {
-        notification.isRead = true;
+  Future<void> _markAllAsRead() async {
+    try {
+      final memberData = await _authUser.getMemberData();
+      final memberId = memberData?['member_id']?.toString() ?? '1';
+
+      final response = await _authUser.callApi(
+        method: 'POST',
+        api: 'mark_notification_read',
+        data: {'member_id': memberId},
+        requireAuth: true,
+      );
+
+      if (response != null && response['status']?.toString() == '1') {
+        if (!mounted) return;
+        setState(() {
+          for (var notification in _notifications) {
+            notification.isRead = true;
+          }
+        });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('All notifications marked as read'),
+            backgroundColor: Colors.green,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
       }
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('All notifications marked as read'),
-        backgroundColor: Colors.green,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+    } catch (e) {
+      debugPrint("Error marking notifications as read: $e");
+    }
+  }
+
+  Future<void> _markSingleAsRead(String notificationId) async {
+    try {
+      final memberData = await _authUser.getMemberData();
+      final memberId = memberData?['member_id']?.toString() ?? '1';
+      await _authUser.callApi(
+        method: 'POST',
+        api: 'mark_notification_read',
+        data: {'member_id': memberId, 'notification_id': notificationId},
+        requireAuth: true,
+      );
+    } catch (e) {
+      debugPrint("Error marking notification read: $e");
+    }
   }
 
   // void _deleteNotification(String id) {
@@ -494,6 +526,7 @@ class _NotificationPageState extends State<NotificationPage> {
             setState(() {
               notification.isRead = true;
             });
+            _markSingleAsRead(notification.id);
 
             // Navigate based on type
             if (notification.chatroomId != null &&
@@ -588,13 +621,45 @@ class _NotificationPageState extends State<NotificationPage> {
                         ),
                       ),
                       const SizedBox(height: 10),
-                      Text(
-                        _formatTimestamp(notification.timestamp),
-                        style: TextStyle(
-                          color: Colors.grey.shade400,
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                        ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            _formatTimestamp(notification.timestamp),
+                            style: TextStyle(
+                              color: Colors.grey.shade400,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                          if (!notification.isRead)
+                            GestureDetector(
+                              onTap: () {
+                                setState(() {
+                                  notification.isRead = true;
+                                });
+                                _markSingleAsRead(notification.id);
+                              },
+                              child: const Row(
+                                children: [
+                                  Icon(
+                                    Icons.check_circle_outline_rounded,
+                                    size: 14,
+                                    color: Color(0xFFFF4B2B),
+                                  ),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'Mark as read',
+                                    style: TextStyle(
+                                      color: Color(0xFFFF4B2B),
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
                       ),
                     ],
                   ),
