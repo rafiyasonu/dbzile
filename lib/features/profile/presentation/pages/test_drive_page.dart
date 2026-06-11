@@ -169,6 +169,7 @@ class _TestDrivePageState extends State<TestDrivePage> {
     switch (statusText?.toLowerCase()) {
       case 'accepted':
       case 'approved':
+      case 'completed':
         return const Color(0xFF4CAF50);
       case 'pending':
         return const Color(0xFFFF9800);
@@ -473,27 +474,94 @@ class _TestDrivePageState extends State<TestDrivePage> {
                                           const SizedBox(width: 10),
                                           // Status Badge with Edit action
                                           PopupMenuButton<String>(
+                                            color: Colors.white,
+                                            offset: const Offset(0, 32),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                            ),
+                                            elevation: 4,
                                             onSelected: (String newStatus) {
                                               _updateStatus(
                                                 request['id'].toString(),
                                                 newStatus,
                                               );
                                             },
-                                            itemBuilder:
-                                                (BuildContext context) => [
-                                                  const PopupMenuItem<String>(
-                                                    value: '0',
-                                                    child: Text('Pending'),
-                                                  ),
-                                                  const PopupMenuItem<String>(
-                                                    value: '1',
-                                                    child: Text('Completed'),
-                                                  ),
-                                                  const PopupMenuItem<String>(
-                                                    value: '-1',
-                                                    child: Text('Rejected'),
-                                                  ),
-                                                ],
+                                            itemBuilder: (BuildContext context) => [
+                                              const PopupMenuItem<String>(
+                                                value: '0',
+                                                child: Row(
+                                                  children: [
+                                                    Icon(
+                                                      Icons.hourglass_empty,
+                                                      size: 16,
+                                                      color: Color(0xFFFF9800),
+                                                    ),
+                                                    SizedBox(width: 8),
+                                                    Text(
+                                                      'Pending',
+                                                      style: TextStyle(
+                                                        fontSize: 13,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        color: Color(
+                                                          0xFF2D2F3A,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                              const PopupMenuItem<String>(
+                                                value: '1',
+                                                child: Row(
+                                                  children: [
+                                                    Icon(
+                                                      Icons
+                                                          .check_circle_outline,
+                                                      size: 16,
+                                                      color: Color(0xFF4CAF50),
+                                                    ),
+                                                    SizedBox(width: 8),
+                                                    Text(
+                                                      'Completed',
+                                                      style: TextStyle(
+                                                        fontSize: 13,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        color: Color(
+                                                          0xFF2D2F3A,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                              const PopupMenuItem<String>(
+                                                value: '-1',
+                                                child: Row(
+                                                  children: [
+                                                    Icon(
+                                                      Icons.cancel_outlined,
+                                                      size: 16,
+                                                      color: Color(0xFFF44336),
+                                                    ),
+                                                    SizedBox(width: 8),
+                                                    Text(
+                                                      'Rejected',
+                                                      style: TextStyle(
+                                                        fontSize: 13,
+                                                        fontWeight:
+                                                            FontWeight.w600,
+                                                        color: Color(
+                                                          0xFF2D2F3A,
+                                                        ),
+                                                      ),
+                                                    ),
+                                                  ],
+                                                ),
+                                              ),
+                                            ],
                                             child: Container(
                                               padding:
                                                   const EdgeInsets.symmetric(
