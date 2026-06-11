@@ -61,10 +61,7 @@ class _TestDrivePageState extends State<TestDrivePage> {
       final response = await _authUser.callApi(
         method: 'GET',
         api: 'get_test_drive_list',
-        extraQuery: {
-          'member_id': memberId,
-          'page': _currentPage.toString(),
-        },
+        extraQuery: {'member_id': memberId, 'page': _currentPage.toString()},
         requireAuth: true,
       );
 
@@ -104,6 +101,45 @@ class _TestDrivePageState extends State<TestDrivePage> {
     await _fetchTestDrives(reset: false);
   }
 
+  Future<void> _updateStatus(String requestId, String status) async {
+    try {
+      final memberData = await _authUser.getMemberData();
+      final memberId = memberData?['member_id']?.toString() ?? '';
+
+      final response = await _authUser.callApi(
+        method: 'POST',
+        api: 'change_test_drive_status',
+        data: {'id': requestId, 'status': status, 'member_id': memberId},
+        extraQuery: {'member_id': memberId},
+        requireAuth: true,
+      );
+
+      if (response != null && response['status']?.toString() == '1') {
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              response['message'] ?? 'Status updated successfully.',
+            ),
+            backgroundColor: Colors.green,
+          ),
+        );
+        _fetchTestDrives(reset: true);
+      } else {
+        final errorMsg = response?['message'] ?? 'Failed to update status';
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(errorMsg), backgroundColor: Colors.red),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+      );
+    }
+  }
+
   String _resolveImageUrl(String? url) {
     if (url == null || url.isEmpty) return '';
     if (url.contains('localhost')) {
@@ -114,7 +150,8 @@ class _TestDrivePageState extends State<TestDrivePage> {
             .replace(
               scheme: baseUri.scheme,
               host: baseUri.host,
-              port: (baseUri.port == 80 ||
+              port:
+                  (baseUri.port == 80 ||
                       baseUri.port == 443 ||
                       baseUri.port == 0)
                   ? null
@@ -153,7 +190,10 @@ class _TestDrivePageState extends State<TestDrivePage> {
           children: [
             // Custom Header
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 15.0),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 20.0,
+                vertical: 15.0,
+              ),
               child: Row(
                 children: [
                   GestureDetector(
@@ -197,7 +237,9 @@ class _TestDrivePageState extends State<TestDrivePage> {
               child: _isLoading
                   ? const Center(
                       child: CircularProgressIndicator(
-                        valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF4B2B)),
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          Color(0xFFFF4B2B),
+                        ),
                       ),
                     )
                   : RefreshIndicator(
@@ -207,7 +249,10 @@ class _TestDrivePageState extends State<TestDrivePage> {
                           ? ListView(
                               physics: const AlwaysScrollableScrollPhysics(),
                               children: [
-                                SizedBox(height: MediaQuery.of(context).size.height * 0.2),
+                                SizedBox(
+                                  height:
+                                      MediaQuery.of(context).size.height * 0.2,
+                                ),
                                 const Center(
                                   child: Column(
                                     children: [
@@ -232,24 +277,45 @@ class _TestDrivePageState extends State<TestDrivePage> {
                             )
                           : ListView.builder(
                               controller: _scrollController,
-                              padding: const EdgeInsets.symmetric(horizontal: 20.0),
-                              itemCount: _testDrives.length + (_isLoadingMore ? 1 : 0),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 20.0,
+                              ),
+                              itemCount:
+                                  _testDrives.length + (_isLoadingMore ? 1 : 0),
                               physics: const AlwaysScrollableScrollPhysics(),
                               itemBuilder: (context, index) {
                                 if (index == _testDrives.length) {
                                   return const Padding(
-                                    padding: EdgeInsets.symmetric(vertical: 16.0),
+                                    padding: EdgeInsets.symmetric(
+                                      vertical: 16.0,
+                                    ),
                                     child: Center(
                                       child: CircularProgressIndicator(
-                                        valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF4B2B)),
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                              Color(0xFFFF4B2B),
+                                            ),
                                       ),
                                     ),
                                   );
                                 }
 
                                 final request = _testDrives[index];
-                                final imageUrl = _resolveImageUrl(request['project_image']?.toString());
-                                final statusText = request['status_text']?.toString() ?? 'Pending';
+                                final imageUrl = _resolveImageUrl(
+                                  request['project_image']?.toString(),
+                                );
+                                final statusVal =
+                                    request['status']?.toString() ?? '0';
+                                String statusText =
+                                    request['status_text']?.toString() ??
+                                    'Pending';
+                                if (statusVal == '-1') {
+                                  statusText = 'Rejected';
+                                } else if (statusVal == '1') {
+                                  statusText = 'Completed';
+                                } else if (statusVal == '0') {
+                                  statusText = 'Pending';
+                                }
                                 final statusColor = _getStatusColor(statusText);
 
                                 return Container(
@@ -267,14 +333,18 @@ class _TestDrivePageState extends State<TestDrivePage> {
                                     ],
                                   ),
                                   child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
                                     children: [
                                       Row(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
                                         children: [
                                           // Car Image Container
                                           ClipRRect(
-                                            borderRadius: BorderRadius.circular(10),
+                                            borderRadius: BorderRadius.circular(
+                                              10,
+                                            ),
                                             child: Container(
                                               width: 80,
                                               height: 60,
@@ -283,11 +353,20 @@ class _TestDrivePageState extends State<TestDrivePage> {
                                                   ? Image.network(
                                                       imageUrl,
                                                       fit: BoxFit.cover,
-                                                      errorBuilder: (context, error, stackTrace) =>
-                                                          const Icon(Icons.directions_car, color: Colors.grey),
+                                                      errorBuilder:
+                                                          (
+                                                            context,
+                                                            error,
+                                                            stackTrace,
+                                                          ) => const Icon(
+                                                            Icons
+                                                                .directions_car,
+                                                            color: Colors.grey,
+                                                          ),
                                                     )
                                                   : const Icon(
-                                                      Icons.directions_car_rounded,
+                                                      Icons
+                                                          .directions_car_rounded,
                                                       color: Colors.grey,
                                                       size: 30,
                                                     ),
@@ -297,12 +376,16 @@ class _TestDrivePageState extends State<TestDrivePage> {
                                           // Title & Request Time
                                           Expanded(
                                             child: Column(
-                                              crossAxisAlignment: CrossAxisAlignment.start,
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
                                               children: [
                                                 Text(
-                                                  request['project_title']?.toString() ?? 'No Title',
+                                                  request['project_title']
+                                                          ?.toString() ??
+                                                      'No Title',
                                                   maxLines: 2,
-                                                  overflow: TextOverflow.ellipsis,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
                                                   style: const TextStyle(
                                                     fontSize: 14,
                                                     fontWeight: FontWeight.w800,
@@ -311,7 +394,9 @@ class _TestDrivePageState extends State<TestDrivePage> {
                                                 ),
                                                 const SizedBox(height: 4),
                                                 Text(
-                                                  request['created_at']?.toString() ?? '',
+                                                  request['created_at']
+                                                          ?.toString() ??
+                                                      '',
                                                   style: const TextStyle(
                                                     fontSize: 11,
                                                     color: Colors.grey,
@@ -324,35 +409,61 @@ class _TestDrivePageState extends State<TestDrivePage> {
                                         ],
                                       ),
                                       const SizedBox(height: 12),
-                                      const Divider(height: 1, color: Color(0xFFF2F2F2)),
+                                      const Divider(
+                                        height: 1,
+                                        color: Color(0xFFF2F2F2),
+                                      ),
                                       const SizedBox(height: 12),
 
                                       // Proposed Schedule Date & Time Slot
                                       Row(
-                                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.spaceBetween,
                                         children: [
                                           Expanded(
                                             child: Container(
-                                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 10,
+                                                    vertical: 8,
+                                                  ),
                                               decoration: BoxDecoration(
                                                 color: const Color(0xFFF5F9FD),
-                                                borderRadius: BorderRadius.circular(8),
-                                                border: Border.all(color: const Color(0xFFE1EDFA)),
+                                                borderRadius:
+                                                    BorderRadius.circular(8),
+                                                border: Border.all(
+                                                  color: const Color(
+                                                    0xFFE1EDFA,
+                                                  ),
+                                                ),
                                               ),
                                               child: Row(
                                                 children: [
-                                                  const Icon(Icons.calendar_month_outlined, size: 14, color: Color(0xFF2196F3)),
+                                                  const Icon(
+                                                    Icons
+                                                        .calendar_month_outlined,
+                                                    size: 14,
+                                                    color: Color(0xFF2196F3),
+                                                  ),
                                                   const SizedBox(width: 6),
                                                   Expanded(
                                                     child: Text(
-                                                      request['schedule_time_formatted']?.toString() ?? request['schedule_time']?.toString() ?? '',
+                                                      request['schedule_time_formatted']
+                                                              ?.toString() ??
+                                                          request['schedule_time']
+                                                              ?.toString() ??
+                                                          '',
                                                       style: const TextStyle(
                                                         fontSize: 12,
-                                                        fontWeight: FontWeight.w700,
-                                                        color: Color(0xFF2196F3),
+                                                        fontWeight:
+                                                            FontWeight.w700,
+                                                        color: Color(
+                                                          0xFF2196F3,
+                                                        ),
                                                       ),
                                                       maxLines: 1,
-                                                      overflow: TextOverflow.ellipsis,
+                                                      overflow:
+                                                          TextOverflow.ellipsis,
                                                     ),
                                                   ),
                                                 ],
@@ -360,19 +471,61 @@ class _TestDrivePageState extends State<TestDrivePage> {
                                             ),
                                           ),
                                           const SizedBox(width: 10),
-                                          // Status Badge
-                                          Container(
-                                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                            decoration: BoxDecoration(
-                                              color: statusColor.withOpacity(0.1),
-                                              borderRadius: BorderRadius.circular(6),
-                                            ),
-                                            child: Text(
-                                              statusText,
-                                              style: TextStyle(
-                                                color: statusColor,
-                                                fontSize: 11,
-                                                fontWeight: FontWeight.w800,
+                                          // Status Badge with Edit action
+                                          PopupMenuButton<String>(
+                                            onSelected: (String newStatus) {
+                                              _updateStatus(
+                                                request['id'].toString(),
+                                                newStatus,
+                                              );
+                                            },
+                                            itemBuilder:
+                                                (BuildContext context) => [
+                                                  const PopupMenuItem<String>(
+                                                    value: '0',
+                                                    child: Text('Pending'),
+                                                  ),
+                                                  const PopupMenuItem<String>(
+                                                    value: '1',
+                                                    child: Text('Completed'),
+                                                  ),
+                                                  const PopupMenuItem<String>(
+                                                    value: '-1',
+                                                    child: Text('Rejected'),
+                                                  ),
+                                                ],
+                                            child: Container(
+                                              padding:
+                                                  const EdgeInsets.symmetric(
+                                                    horizontal: 10,
+                                                    vertical: 6,
+                                                  ),
+                                              decoration: BoxDecoration(
+                                                color: statusColor.withOpacity(
+                                                  0.1,
+                                                ),
+                                                borderRadius:
+                                                    BorderRadius.circular(6),
+                                              ),
+                                              child: Row(
+                                                mainAxisSize: MainAxisSize.min,
+                                                children: [
+                                                  Text(
+                                                    statusText,
+                                                    style: TextStyle(
+                                                      color: statusColor,
+                                                      fontSize: 11,
+                                                      fontWeight:
+                                                          FontWeight.w800,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 4),
+                                                  Icon(
+                                                    Icons.arrow_drop_down,
+                                                    size: 18,
+                                                    color: statusColor,
+                                                  ),
+                                                ],
                                               ),
                                             ),
                                           ),
@@ -383,17 +536,27 @@ class _TestDrivePageState extends State<TestDrivePage> {
                                       // Buyer Info
                                       Row(
                                         children: [
-                                          const Icon(Icons.person_outline, size: 14, color: Colors.grey),
+                                          const Icon(
+                                            Icons.person_outline,
+                                            size: 14,
+                                            color: Colors.grey,
+                                          ),
                                           const SizedBox(width: 6),
                                           Text(
-                                            request['fullname']?.toString() ?? '',
+                                            request['fullname']?.toString() ??
+                                                '',
                                             style: const TextStyle(
-                                                fontSize: 13,
-                                                fontWeight: FontWeight.bold,
-                                                color: Color(0xFF2D2F3A)),
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.bold,
+                                              color: Color(0xFF2D2F3A),
+                                            ),
                                           ),
                                           const Spacer(),
-                                          const Icon(Icons.phone_outlined, size: 14, color: Colors.grey),
+                                          const Icon(
+                                            Icons.phone_outlined,
+                                            size: 14,
+                                            color: Colors.grey,
+                                          ),
                                           const SizedBox(width: 6),
                                           Text(
                                             request['phone']?.toString() ?? '',
