@@ -127,8 +127,8 @@ class _NotificationPageState extends State<NotificationPage> {
   bool _isLoadingMore = false;
   final ScrollController _scrollController = ScrollController();
 
-  String _selectedCategory = 'All';
-  final List<String> _categories = ['All', 'Offers', 'Alerts', 'System'];
+  // String _selectedCategory = 'All';
+  // final List<String> _categories = ['All', 'Offers', 'Alerts', 'System'];
 
   @override
   void initState() {
@@ -178,16 +178,14 @@ class _NotificationPageState extends State<NotificationPage> {
       final response = await _authUser.callApi(
         method: 'GET',
         api: 'get_notification_list',
-        extraQuery: {
-          'member_id': memberId,
-          'page': _currentPage.toString(),
-        },
+        extraQuery: {'member_id': memberId, 'page': _currentPage.toString()},
         requireAuth: true,
       );
 
       if (response != null && response['status']?.toString() == '1') {
         final data = response['data'] ?? {};
-        final List<dynamic> allNotificationJson = data['all_notification'] ?? [];
+        final List<dynamic> allNotificationJson =
+            data['all_notification'] ?? [];
         _totalPages = data['total_page'] ?? 1;
 
         final List<NotificationModel> newNotifications = allNotificationJson
@@ -205,7 +203,8 @@ class _NotificationPageState extends State<NotificationPage> {
         });
       } else {
         setState(() {
-          _errorMessage = response?['message'] ?? 'Failed to load notifications';
+          _errorMessage =
+              response?['message'] ?? 'Failed to load notifications';
           _isLoading = false;
           _isLoadingMore = false;
         });
@@ -230,10 +229,7 @@ class _NotificationPageState extends State<NotificationPage> {
   }
 
   List<NotificationModel> get _filteredNotifications {
-    if (_selectedCategory == 'All') {
-      return _notifications;
-    }
-    return _notifications.where((n) => n.category == _selectedCategory).toList();
+    return _notifications;
   }
 
   void _markAllAsRead() {
@@ -251,24 +247,24 @@ class _NotificationPageState extends State<NotificationPage> {
     );
   }
 
-  void _deleteNotification(String id) {
-    setState(() {
-      _notifications.removeWhere((n) => n.id == id);
-    });
-  }
+  // void _deleteNotification(String id) {
+  //   setState(() {
+  //     _notifications.removeWhere((n) => n.id == id);
+  //   });
+  // }
 
-  void _clearAllNotifications() {
-    setState(() {
-      _notifications.clear();
-    });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('All notifications cleared'),
-        backgroundColor: Colors.redAccent,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  }
+  // void _clearAllNotifications() {
+  //   setState(() {
+  //     _notifications.clear();
+  //   });
+  //   ScaffoldMessenger.of(context).showSnackBar(
+  //     const SnackBar(
+  //       content: Text('All notifications cleared'),
+  //       backgroundColor: Colors.redAccent,
+  //       behavior: SnackBarBehavior.floating,
+  //     ),
+  //   );
+  // }
 
   String _formatTimestamp(DateTime dt) {
     final now = DateTime.now();
@@ -318,167 +314,152 @@ class _NotificationPageState extends State<NotificationPage> {
           ),
         ),
         actions: [
-          if (_notifications.isNotEmpty) ...[
-            if (hasUnread)
-              IconButton(
-                icon: const Icon(Icons.done_all_rounded, color: Color(0xFFFF4B2B)),
-                tooltip: 'Mark all as read',
-                onPressed: _markAllAsRead,
-              ),
+          if (_notifications.isNotEmpty && hasUnread)
             IconButton(
-              icon: const Icon(Icons.delete_sweep_rounded, color: Colors.grey),
-              tooltip: 'Clear all',
-              onPressed: _clearAllNotifications,
+              icon: const Icon(
+                Icons.done_all_rounded,
+                color: Color(0xFFFF4B2B),
+              ),
+              tooltip: 'Mark all as read',
+              onPressed: _markAllAsRead,
             ),
-          ]
         ],
       ),
       body: Column(
         children: [
-          // Filter Categories Bar
-          Container(
-            color: Colors.white,
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 15),
-            child: SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              physics: const BouncingScrollPhysics(),
-              child: Row(
-                children: _categories.map((category) {
-                  final isSelected = _selectedCategory == category;
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8.0),
-                    child: ChoiceChip(
-                      label: Text(
-                        category,
-                        style: TextStyle(
-                          color: isSelected ? Colors.white : const Color(0xFF2D2F3A),
-                          fontWeight: FontWeight.bold,
-                          fontSize: 13,
-                        ),
-                      ),
-                      selected: isSelected,
-                      selectedColor: const Color(0xFFFF4B2B),
-                      backgroundColor: const Color(0xFFF5F5F5),
-                      checkmarkColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20),
-                        side: BorderSide(
-                          color: isSelected ? Colors.transparent : Colors.grey.shade200,
-                        ),
-                      ),
-                      onSelected: (selected) {
-                        if (selected) {
-                          setState(() {
-                            _selectedCategory = category;
-                          });
-                        }
-                      },
-                    ),
-                  );
-                }).toList(),
-              ),
-            ),
-          ),
+          // Filter Categories Bar (Commented out for now)
+          // Container(
+          //   color: Colors.white,
+          //   padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 15),
+          //   child: SingleChildScrollView(
+          //     scrollDirection: Axis.horizontal,
+          //     physics: const BouncingScrollPhysics(),
+          //     child: Row(
+          //       children: _categories.map((category) {
+          //         final isSelected = _selectedCategory == category;
+          //         return Padding(
+          //           padding: const EdgeInsets.only(right: 8.0),
+          //           child: ChoiceChip(
+          //             label: Text(
+          //               category,
+          //               style: TextStyle(
+          //                 color: isSelected ? Colors.white : const Color(0xFF2D2F3A),
+          //                 fontWeight: FontWeight.bold,
+          //                 fontSize: 13,
+          //               ),
+          //             ),
+          //             selected: isSelected,
+          //             selectedColor: const Color(0xFFFF4B2B),
+          //             backgroundColor: const Color(0xFFF5F5F5),
+          //             checkmarkColor: Colors.white,
+          //             shape: RoundedRectangleBorder(
+          //               borderRadius: BorderRadius.circular(20),
+          //               side: BorderSide(
+          //                 color: isSelected ? Colors.transparent : Colors.grey.shade200,
+          //               ),
+          //             ),
+          //             onSelected: (selected) {
+          //               if (selected) {
+          //                 setState(() {
+          //                   _selectedCategory = category;
+          //                 });
+          //               }
+          //             },
+          //           ),
+          //         );
+          //       }).toList(),
+          //     ),
+          //   ),
+          // ),
 
           // Notifications List
           Expanded(
             child: _isLoading
                 ? const Center(
                     child: CircularProgressIndicator(
-                      valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF4B2B)),
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        Color(0xFFFF4B2B),
+                      ),
                     ),
                   )
                 : _errorMessage != null
-                    ? Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(16.0),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              const Icon(Icons.error_outline_rounded, size: 50, color: Colors.grey),
-                              const SizedBox(height: 16),
-                              Text(
-                                _errorMessage!,
-                                style: const TextStyle(color: Colors.grey, fontSize: 15),
-                                textAlign: TextAlign.center,
-                              ),
-                              const SizedBox(height: 16),
-                              ElevatedButton(
-                                onPressed: () => _fetchNotifications(reset: true),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: const Color(0xFFFF4B2B),
-                                ),
-                                child: const Text('Retry', style: TextStyle(color: Colors.white)),
-                              ),
-                            ],
+                ? Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          const Icon(
+                            Icons.error_outline_rounded,
+                            size: 50,
+                            color: Colors.grey,
                           ),
-                        ),
-                      )
-                    : RefreshIndicator(
-                        onRefresh: () => _fetchNotifications(reset: true),
-                        color: const Color(0xFFFF4B2B),
-                        child: _filteredNotifications.isEmpty
-                            ? ListView(
-                                children: [
-                                  SizedBox(height: MediaQuery.of(context).size.height * 0.2),
-                                  _buildEmptyState(),
-                                ],
-                              )
-                            : ListView.builder(
-                                controller: _scrollController,
-                                padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 15),
-                                itemCount: _filteredNotifications.length + (_isLoadingMore ? 1 : 0),
-                                physics: const AlwaysScrollableScrollPhysics(),
-                                itemBuilder: (context, index) {
-                                  if (index == _filteredNotifications.length) {
-                                    return const Padding(
-                                      padding: EdgeInsets.symmetric(vertical: 16.0),
-                                      child: Center(
-                                        child: CircularProgressIndicator(
-                                          valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF4B2B)),
-                                        ),
-                                      ),
-                                    );
-                                  }
-                                  final notification = _filteredNotifications[index];
-                                  return Dismissible(
-                                    key: Key(notification.id),
-                                    direction: DismissDirection.endToStart,
-                                    background: Container(
-                                      alignment: Alignment.centerRight,
-                                      padding: const EdgeInsets.only(right: 20.0),
-                                      margin: const EdgeInsets.symmetric(vertical: 8),
-                                      decoration: BoxDecoration(
-                                        color: Colors.redAccent,
-                                        borderRadius: BorderRadius.circular(15),
-                                      ),
-                                      child: const Icon(
-                                        Icons.delete_forever,
-                                        color: Colors.white,
-                                        size: 28,
+                          const SizedBox(height: 16),
+                          Text(
+                            _errorMessage!,
+                            style: const TextStyle(
+                              color: Colors.grey,
+                              fontSize: 15,
+                            ),
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 16),
+                          ElevatedButton(
+                            onPressed: () => _fetchNotifications(reset: true),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFFFF4B2B),
+                            ),
+                            child: const Text(
+                              'Retry',
+                              style: TextStyle(color: Colors.white),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                : RefreshIndicator(
+                    onRefresh: () => _fetchNotifications(reset: true),
+                    color: const Color(0xFFFF4B2B),
+                    child: _filteredNotifications.isEmpty
+                        ? ListView(
+                            children: [
+                              SizedBox(
+                                height:
+                                    MediaQuery.of(context).size.height * 0.2,
+                              ),
+                              _buildEmptyState(),
+                            ],
+                          )
+                        : ListView.builder(
+                            controller: _scrollController,
+                            padding: const EdgeInsets.symmetric(
+                              vertical: 10,
+                              horizontal: 15,
+                            ),
+                            itemCount:
+                                _filteredNotifications.length +
+                                (_isLoadingMore ? 1 : 0),
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            itemBuilder: (context, index) {
+                              if (index == _filteredNotifications.length) {
+                                return const Padding(
+                                  padding: EdgeInsets.symmetric(vertical: 16.0),
+                                  child: Center(
+                                    child: CircularProgressIndicator(
+                                      valueColor: AlwaysStoppedAnimation<Color>(
+                                        Color(0xFFFF4B2B),
                                       ),
                                     ),
-                                    onDismissed: (direction) {
-                                      _deleteNotification(notification.id);
-                                      ScaffoldMessenger.of(context).showSnackBar(
-                                        SnackBar(
-                                          content: const Text('Notification deleted'),
-                                          action: SnackBarAction(
-                                            label: 'Undo',
-                                            onPressed: () {
-                                              setState(() {
-                                                _notifications.insert(index, notification);
-                                              });
-                                            },
-                                          ),
-                                        ),
-                                      );
-                                    },
-                                    child: _buildNotificationCard(notification),
-                                  );
-                                },
-                              ),
-                      ),
+                                  ),
+                                );
+                              }
+                              final notification =
+                                  _filteredNotifications[index];
+                              return _buildNotificationCard(notification);
+                            },
+                          ),
+                  ),
           ),
         ],
       ),
@@ -513,9 +494,10 @@ class _NotificationPageState extends State<NotificationPage> {
             setState(() {
               notification.isRead = true;
             });
-            
+
             // Navigate based on type
-            if (notification.chatroomId != null && notification.chatroomId!.isNotEmpty) {
+            if (notification.chatroomId != null &&
+                notification.chatroomId!.isNotEmpty) {
               Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -528,13 +510,13 @@ class _NotificationPageState extends State<NotificationPage> {
                   ),
                 ),
               );
-            } else if (notification.projectId != null && notification.projectId!.isNotEmpty) {
+            } else if (notification.projectId != null &&
+                notification.projectId!.isNotEmpty) {
               Navigator.push(
                 context,
                 MaterialPageRoute(
-                  builder: (context) => CarDetailsPage(
-                    adId: notification.projectId!,
-                  ),
+                  builder: (context) =>
+                      CarDetailsPage(adId: notification.projectId!),
                 ),
               );
             }
