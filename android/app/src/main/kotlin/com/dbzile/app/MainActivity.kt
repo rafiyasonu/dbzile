@@ -1,4 +1,4 @@
-package com.example.dbzile
+package com.dbzile.app
 
 import io.flutter.embedding.android.FlutterActivity
 

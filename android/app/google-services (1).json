@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "291883344128",
+    "project_id": "dbizle",
+    "storage_bucket": "dbizle.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:291883344128:android:5d07c2cab43f8b8db293e5",
+        "android_client_info": {
+          "package_name": "com.dbzile.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAB7uN5RbJVXNxrMuNvXHaaCRHcoecEJCI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
