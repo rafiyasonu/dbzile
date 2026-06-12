@@ -25,6 +25,64 @@ class AuthUser {
     }
   }
 
+  Future<void> registerDevice() async {
+    try {
+      final memberData = await getMemberData();
+      if (memberData == null) {
+        print(
+          "📱 [registerDevice] memberData is null, skipping device registration",
+        );
+        return;
+      }
+
+      final memberId = (memberData['member_id'] ?? memberData['id'] ?? '1')
+          .toString();
+      final prefs = await SharedPreferences.getInstance();
+
+      String? deviceToken = prefs.getString("device_token");
+      String deviceType =
+          prefs.getString("device_type") ??
+          (Platform.isIOS ? 'ios' : 'android');
+
+      if (deviceToken == null || deviceToken.isEmpty) {
+        final deviceTokenData = memberData['device_token'];
+        if (deviceTokenData is Map) {
+          final tokensList = deviceTokenData[deviceType];
+          if (tokensList is List && tokensList.isNotEmpty) {
+            deviceToken = tokensList.first.toString();
+            await prefs.setString("device_token", deviceToken);
+            await prefs.setString("device_type", deviceType);
+          }
+        } else if (deviceTokenData is String) {
+          deviceToken = deviceTokenData;
+          await prefs.setString("device_token", deviceToken);
+          await prefs.setString("device_type", deviceType);
+        }
+      }
+
+      if (deviceToken != null && deviceToken.isNotEmpty) {
+        final payload = {
+          'device_type': deviceType,
+          'device_token': deviceToken,
+          'user_id': memberId,
+        };
+        print("📱 [registerDevice] Payload: $payload");
+        final response = await callApi(
+          method: 'POST',
+          api: 'add_device',
+          extraQuery: {'member_id': memberId},
+          data: payload,
+          requireAuth: true,
+        );
+        print("📱 [registerDevice] Response: $response");
+      } else {
+        print("📱 [registerDevice] No device token found to register");
+      }
+    } catch (e) {
+      print("📱 [registerDevice] Error: $e");
+    }
+  }
+
   Future<dynamic> callApi({
     required String method,
     required String api,

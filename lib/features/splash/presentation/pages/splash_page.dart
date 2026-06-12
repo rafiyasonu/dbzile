@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:dbzile/features/onboarding/presentation/pages/onboarding_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -40,6 +41,9 @@ class _SplashPageState extends State<SplashPage> {
       nextScreen = const OnboardingPage();
     } else {
       final isLoggedIn = AuthUser().isLoggedIn;
+      if (isLoggedIn) {
+        unawaited(AuthUser().registerDevice());
+      }
       nextScreen = isLoggedIn ? const HomePage() : const LoginPage();
     }
 

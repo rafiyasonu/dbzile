@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'package:dbzile/features/home/presentation/pages/home_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -348,7 +349,28 @@ class _OtpPageState extends State<OtpPage> {
           final prefs = await SharedPreferences.getInstance();
           if (memberData != null) {
             await prefs.setString("member_data", jsonEncode(memberData));
+            
+            // Extract and save device token/type from memberData response
+            final String deviceType = Platform.isIOS ? 'ios' : 'android';
+            String? deviceToken;
+            final deviceTokenData = memberData['device_token'];
+            if (deviceTokenData is Map) {
+              final tokensList = deviceTokenData[deviceType];
+              if (tokensList is List && tokensList.isNotEmpty) {
+                deviceToken = tokensList.first.toString();
+              }
+            } else if (deviceTokenData is String) {
+              deviceToken = deviceTokenData;
+            }
+            
+            if (deviceToken != null && deviceToken.isNotEmpty) {
+              await prefs.setString("device_token", deviceToken);
+              await prefs.setString("device_type", deviceType);
+            }
           }
+
+          // Register the device asynchronously
+          unawaited(AuthUser().registerDevice());
 
           // ScaffoldMessenger.of(context).showSnackBar(
           //   const SnackBar(
