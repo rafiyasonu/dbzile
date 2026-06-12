@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:dbzile/core/api_config.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class TestDrivePage extends StatefulWidget {
   const TestDrivePage({super.key});
@@ -620,18 +621,46 @@ class _TestDrivePageState extends State<TestDrivePage> {
                                             ),
                                           ),
                                           const Spacer(),
-                                          const Icon(
-                                            Icons.phone_outlined,
-                                            size: 14,
-                                            color: Colors.grey,
-                                          ),
-                                          const SizedBox(width: 6),
-                                          Text(
-                                            request['phone']?.toString() ?? '',
-                                            style: const TextStyle(
-                                              fontSize: 13,
-                                              fontWeight: FontWeight.w600,
-                                              color: Colors.grey,
+                                          GestureDetector(
+                                            onTap: () async {
+                                              final phone =
+                                                  request['phone']
+                                                      ?.toString() ??
+                                                  '';
+                                              if (phone.isNotEmpty) {
+                                                final Uri launchUri = Uri(
+                                                  scheme: 'tel',
+                                                  path: phone,
+                                                );
+                                                try {
+                                                  await launchUrl(launchUri);
+                                                } catch (e) {
+                                                  debugPrint(
+                                                    'Error launching tel: $e',
+                                                  );
+                                                }
+                                              }
+                                            },
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                const Icon(
+                                                  Icons.phone_outlined,
+                                                  size: 14,
+                                                  color: Colors.grey,
+                                                ),
+                                                const SizedBox(width: 6),
+                                                Text(
+                                                  request['phone']
+                                                          ?.toString() ??
+                                                      '',
+                                                  style: const TextStyle(
+                                                    fontSize: 13,
+                                                    fontWeight: FontWeight.w600,
+                                                    color: Colors.grey,
+                                                  ),
+                                                ),
+                                              ],
                                             ),
                                           ),
                                         ],
