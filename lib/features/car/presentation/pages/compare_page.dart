@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:dbzile/core/theme/app_colors.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 class ComparePage extends StatefulWidget {
   final Map<String, dynamic>? car1;
@@ -88,7 +89,7 @@ class _ComparePageState extends State<ComparePage> {
         });
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('Error loading details: $e')));
+        ).showSnackBar(SnackBar(content: Text('error_loading_details'.t(fallback: 'Error loading details:') + ' $e')));
       }
     }
   }
@@ -202,9 +203,9 @@ class _ComparePageState extends State<ComparePage> {
             ),
           ),
           const SizedBox(width: 15),
-          const Text(
-            'Compare Details',
-            style: TextStyle(
+          Text(
+            'compare_details'.t(fallback: 'Compare Details'),
+            style: const TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w900,
               color: AppColors.textPrimary,
@@ -279,10 +280,10 @@ class _ComparePageState extends State<ComparePage> {
                   ),
                 ],
               ),
-              child: const Center(
+              child: Center(
                 child: Text(
-                  'Vs',
-                  style: TextStyle(
+                  'vs'.t(fallback: 'Vs'),
+                  style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w900,
                     fontSize: 16,
@@ -407,7 +408,7 @@ class _ComparePageState extends State<ComparePage> {
     return Column(
       children: [
         _buildSectionCard(
-          'Basic Information',
+          'basic_information'.t(fallback: 'Basic Information'),
           isExpanded: true,
           content: Column(
             children: [
@@ -417,7 +418,7 @@ class _ComparePageState extends State<ComparePage> {
                   'displacement',
                   defaultValue: widget.car1?['displacement'] ?? '--',
                 ),
-                'Displacement',
+                'displacement'.t(fallback: 'Displacement'),
                 _getDetail(
                   _details2,
                   'displacement',
@@ -431,7 +432,7 @@ class _ComparePageState extends State<ComparePage> {
                   'reg_yr',
                   defaultValue: widget.car1?['registrationYear'] ?? '--',
                 ),
-                'Reg. Year',
+                'reg_year'.t(fallback: 'Reg. Year'),
                 _getDetail(
                   _details2,
                   'reg_yr',
@@ -445,7 +446,7 @@ class _ComparePageState extends State<ComparePage> {
                   'kilo_drvn',
                   defaultValue: widget.car1?['kms'] ?? '--',
                 ),
-                'Kms Driven',
+                'kms_driven'.t(fallback: 'Kms Driven'),
                 _getDetail(
                   _details2,
                   'kilo_drvn',
@@ -459,7 +460,7 @@ class _ComparePageState extends State<ComparePage> {
                   'transmission_type',
                   defaultValue: widget.car1?['transmission'] ?? '--',
                 ),
-                'Transmission',
+                'transmission'.t(fallback: 'Transmission'),
                 _getDetail(
                   _details2,
                   'transmission_type',
@@ -473,7 +474,7 @@ class _ComparePageState extends State<ComparePage> {
                   'seating_capacity',
                   defaultValue: widget.car1?['seatingCapacity'] ?? '--',
                 ),
-                'Seating',
+                'seating'.t(fallback: 'Seating'),
                 _getDetail(
                   _details2,
                   'seating_capacity',
@@ -485,81 +486,81 @@ class _ComparePageState extends State<ComparePage> {
         ),
         const SizedBox(height: 15),
         _buildSectionCard(
-          'Features Comparison',
+          'features_comparison'.t(fallback: 'Features Comparison'),
           isExpanded: false,
           content: Column(
             children: [
               _buildFeatureRow(
-                'Air Conditioner',
+                'air_conditioner'.t(fallback: 'Air Conditioner'),
                 'interior_comfort',
                 'Air Conditioner',
               ),
               _buildDivider(),
               _buildFeatureRow(
-                'Power Steering',
+                'power_steering'.t(fallback: 'Power Steering'),
                 'interior_comfort',
                 'Power Steering',
               ),
               _buildDivider(),
               _buildFeatureRow(
-                'Anti Lock Braking System',
+                'anti_lock_braking_system'.t(fallback: 'Anti Lock Braking System'),
                 'safety',
                 'Anti Lock Braking System',
               ),
               _buildDivider(),
-              _buildFeatureRow('Driver Airbag', 'safety', 'Driver Airbag'),
+              _buildFeatureRow('driver_airbag'.t(fallback: 'Driver Airbag'), 'safety', 'Driver Airbag'),
               _buildDivider(),
               _buildFeatureRow(
-                'Passenger Airbag',
+                'passenger_airbag'.t(fallback: 'Passenger Airbag'),
                 'safety',
                 'Passenger Airbag',
               ),
               _buildDivider(),
-              _buildFeatureRow('Alloy Wheels', 'exterior', 'Alloy Wheels'),
+              _buildFeatureRow('alloy_wheels'.t(fallback: 'Alloy Wheels'), 'exterior', 'Alloy Wheels'),
               _buildDivider(),
-              _buildFeatureRow('Touch Screen', 'entertainment', 'Touch Screen'),
+              _buildFeatureRow('touch_screen'.t(fallback: 'Touch Screen'), 'entertainment', 'Touch Screen'),
             ],
           ),
         ),
         const SizedBox(height: 15),
         _buildSectionCard(
-          'Technical Specifications',
+          'technical_specifications'.t(fallback: 'Technical Specifications'),
           isExpanded: false,
           content: Column(
             children: [
               _buildDataRow(
                 _getDetail(_details1, 'engine_type'),
-                'Engine Type',
+                'engine_type'.t(fallback: 'Engine Type'),
                 _getDetail(_details2, 'engine_type'),
               ),
               _buildDivider(),
               _buildDataRow(
                 _getDetail(_details1, 'turbo_charger'),
-                'Turbo Charger',
+                'turbo_charger'.t(fallback: 'Turbo Charger'),
                 _getDetail(_details2, 'turbo_charger'),
               ),
               _buildDivider(),
               _buildDataRow(
                 _getDetail(_details1, 'valve_configuration'),
-                'Valves',
+                'valves'.t(fallback: 'Valves'),
                 _getDetail(_details2, 'valve_configuration'),
               ),
               _buildDivider(),
               _buildDataRow(
                 _getDetail(_details1, 'fuel_tank_capacity'),
-                'Fuel Tank Cap.',
+                'fuel_tank_cap'.t(fallback: 'Fuel Tank Cap.'),
                 _getDetail(_details2, 'fuel_tank_capacity'),
               ),
               _buildDivider(),
               _buildDataRow(
                 _getDetail(_details1, 'front_brake_typ'),
-                'Front Brakes',
+                'front_brakes'.t(fallback: 'Front Brakes'),
                 _getDetail(_details2, 'front_brake_typ'),
               ),
               _buildDivider(),
               _buildDataRow(
                 _getDetail(_details1, 'rear_brake_typ'),
-                'Rear Brakes',
+                'rear_brakes'.t(fallback: 'Rear Brakes'),
                 _getDetail(_details2, 'rear_brake_typ'),
               ),
             ],

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'contact_seller_page.dart';
 import 'book_test_drive_page.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 class GalleryPage extends StatefulWidget {
   const GalleryPage({super.key});
@@ -196,9 +197,9 @@ class _GalleryPageState extends State<GalleryPage> {
             ),
           ),
           const SizedBox(width: 15),
-          const Text(
-            'Gallery',
-            style: TextStyle(
+          Text(
+            'gallery'.t(fallback: 'Gallery'),
+            style: const TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w800,
               color: Colors.white,
@@ -264,7 +265,7 @@ class _GalleryPageState extends State<GalleryPage> {
         ),
         const SizedBox(height: 8),
         Text(
-          label,
+          label.toLowerCase().t(fallback: label),
           style: TextStyle(
             fontSize: 11,
             fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
@@ -277,7 +278,7 @@ class _GalleryPageState extends State<GalleryPage> {
 
   Widget _buildSectionTitle(String title) {
     return Text(
-      title,
+      title.toLowerCase().t(fallback: title),
       style: const TextStyle(
         fontSize: 16,
         fontWeight: FontWeight.w800,

@@ -5,6 +5,7 @@ import 'package:dbzile/utils/auth_user.dart';
 import 'package:dbzile/core/api_config.dart';
 import '../../../car/presentation/pages/car_details_page.dart';
 import '../../data/pusher_service.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 class ChatListPage extends StatefulWidget {
   const ChatListPage({super.key});
@@ -122,7 +123,7 @@ class _ChatListPageState extends State<ChatListPage> {
       } else {
         setState(() {
           _errorMessage =
-              response?['message'] ?? 'Failed to load conversations';
+              response?['message'] ?? 'failed_to_load_conversations'.t(fallback: 'Failed to load conversations');
           _isLoading = false;
           _isLoadingMore = false;
         });
@@ -294,7 +295,7 @@ class _ChatListPageState extends State<ChatListPage> {
                     backgroundColor: const Color(0xFFFF4B2B),
                     foregroundColor: Colors.white,
                   ),
-                  child: const Text('Retry'),
+                  child: Text('retry'.t(fallback: 'Retry')),
                 ),
               ],
             ),
@@ -309,18 +310,18 @@ class _ChatListPageState extends State<ChatListPage> {
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           SizedBox(height: MediaQuery.of(context).size.height * 0.25),
-          const Center(
+          Center(
             child: Column(
               children: [
-                Icon(
+                const Icon(
                   Icons.chat_bubble_outline_rounded,
                   size: 50,
                   color: Colors.grey,
                 ),
-                SizedBox(height: 16),
+                const SizedBox(height: 16),
                 Text(
-                  'No conversations found',
-                  style: TextStyle(color: Colors.grey, fontSize: 15),
+                  'no_conversations_found'.t(fallback: 'No conversations found'),
+                  style: const TextStyle(color: Colors.grey, fontSize: 15),
                 ),
               ],
             ),
@@ -374,12 +375,12 @@ class _ChatListPageState extends State<ChatListPage> {
             final diff = DateTime.now().difference(dt);
             if (diff.inMinutes < 60) {
               displayTime = diff.inMinutes <= 0
-                  ? 'Just Now'
-                  : '${diff.inMinutes}m ago';
+                  ? 'just_now'.t(fallback: 'Just Now')
+                  : '${diff.inMinutes}${'m_ago'.t(fallback: 'm ago')}';
             } else if (diff.inHours < 24) {
-              displayTime = '${diff.inHours}h ago';
+              displayTime = '${diff.inHours}${'h_ago'.t(fallback: 'h ago')}';
             } else {
-              displayTime = '${diff.inDays}d ago';
+              displayTime = '${diff.inDays}${'d_ago'.t(fallback: 'd ago')}';
             }
           } catch (_) {
             displayTime = timeStr;
@@ -422,9 +423,9 @@ class _ChatListPageState extends State<ChatListPage> {
             ),
           ),
           const SizedBox(width: 15),
-          const Text(
-            'Chats',
-            style: TextStyle(
+          Text(
+            'chats'.t(fallback: 'Chats'),
+            style: const TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w900,
               color: Color(0xFF2D2F3A),
@@ -461,7 +462,7 @@ class _ChatListPageState extends State<ChatListPage> {
           },
           decoration: InputDecoration(
             prefixIcon: const Icon(Icons.search, color: Colors.grey, size: 24),
-            hintText: 'Search here',
+            hintText: 'search_here'.t(fallback: 'Search here'),
             border: InputBorder.none,
             hintStyle: TextStyle(
               color: Colors.grey.shade500,
@@ -559,8 +560,8 @@ class _ChatListPageState extends State<ChatListPage> {
                   ],
                   const SizedBox(height: 4),
                   Text(
-                    message.isNotEmpty ? message : 'No messages yet',
-                    style: TextStyle(
+                    message.isNotEmpty ? message : 'no_messages_yet'.t(fallback: 'No messages yet'),
+                    style: const TextStyle(
                       fontSize: 13,
                       color: Colors.black87,
                       fontWeight: FontWeight.w500,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:dbzile/core/api_config.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 class BookTestDrivePage extends StatefulWidget {
   final String projectId;
@@ -156,8 +157,12 @@ class _BookTestDrivePageState extends State<BookTestDrivePage> {
 
     if (name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter your full name'),
+        SnackBar(
+          content: Text(
+            'please_enter_your_full_name'.t(
+              fallback: 'Please enter your full name',
+            ),
+          ),
           backgroundColor: Colors.red,
         ),
       );
@@ -165,8 +170,12 @@ class _BookTestDrivePageState extends State<BookTestDrivePage> {
     }
     if (phone.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter your phone number'),
+        SnackBar(
+          content: Text(
+            'please_enter_your_phone_number'.t(
+              fallback: 'Please enter your phone number',
+            ),
+          ),
           backgroundColor: Colors.red,
         ),
       );
@@ -196,13 +205,20 @@ class _BookTestDrivePageState extends State<BookTestDrivePage> {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(response['message'] ?? 'Request sent successfully !'),
+            content: Text(
+              response['message'] ??
+                  'request_sent_successfully'.t(
+                    fallback: 'Request sent successfully !',
+                  ),
+            ),
             backgroundColor: Colors.green,
           ),
         );
         Navigator.pop(context);
       } else {
-        final errorMsg = response?['message'] ?? 'Failed to send request';
+        final errorMsg =
+            response?['message'] ??
+            'failed_to_send_request'.t(fallback: 'Failed to send request');
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(errorMsg), backgroundColor: Colors.red),
@@ -274,9 +290,9 @@ class _BookTestDrivePageState extends State<BookTestDrivePage> {
                 ),
               ),
               const SizedBox(width: 15),
-              const Text(
-                'Book test drive',
-                style: TextStyle(
+              Text(
+                'book_test_drive'.t(fallback: 'Book test drive'),
+                style: const TextStyle(
                   fontSize: 19,
                   fontWeight: FontWeight.w900,
                   color: Color(0xFF2D2F3A),
@@ -369,18 +385,18 @@ class _BookTestDrivePageState extends State<BookTestDrivePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Enter the Details',
-            style: TextStyle(
+          Text(
+            'enter_the_details'.t(fallback: 'Enter the Details'),
+            style: const TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w800,
               color: Color(0xFF2D2F3A),
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'Full Name',
-            style: TextStyle(
+          Text(
+            'full_name'.t(fallback: 'Full Name'),
+            style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
               color: Color(0xFF6B7280),
@@ -390,7 +406,7 @@ class _BookTestDrivePageState extends State<BookTestDrivePage> {
           TextField(
             controller: _nameController,
             decoration: InputDecoration(
-              hintText: 'Full Name',
+              hintText: 'full_name'.t(fallback: 'Full Name'),
               prefixIcon: const Icon(Icons.person_outline, size: 20),
               contentPadding: const EdgeInsets.symmetric(vertical: 14),
               border: OutlineInputBorder(
@@ -408,9 +424,9 @@ class _BookTestDrivePageState extends State<BookTestDrivePage> {
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
-            'Phone Number',
-            style: TextStyle(
+          Text(
+            'phone_number'.t(fallback: 'Phone Number'),
+            style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
               color: Color(0xFF6B7280),
@@ -421,7 +437,7 @@ class _BookTestDrivePageState extends State<BookTestDrivePage> {
             controller: _phoneController,
             keyboardType: TextInputType.phone,
             decoration: InputDecoration(
-              hintText: 'Phone Number',
+              hintText: 'phone_number'.t(fallback: 'Phone Number'),
               prefixIcon: const Icon(Icons.phone_outlined, size: 20),
               contentPadding: const EdgeInsets.symmetric(vertical: 14),
               border: OutlineInputBorder(
@@ -452,9 +468,9 @@ class _BookTestDrivePageState extends State<BookTestDrivePage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Select Date',
-            style: TextStyle(
+          Text(
+            'select_date'.t(fallback: 'Select Date'),
+            style: const TextStyle(
               fontSize: 13,
               fontWeight: FontWeight.w600,
               color: Color(0xFF6B7280),
@@ -501,11 +517,11 @@ class _BookTestDrivePageState extends State<BookTestDrivePage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 15),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 15),
           child: Text(
-            'Select time slot',
-            style: TextStyle(
+            'select_time_slot'.t(fallback: 'Select time slot'),
+            style: const TextStyle(
               fontSize: 15,
               fontWeight: FontWeight.w800,
               color: Color(0xFF2D2F3A),
@@ -589,9 +605,9 @@ class _BookTestDrivePageState extends State<BookTestDrivePage> {
                       strokeWidth: 2.5,
                     ),
                   )
-                : const Text(
-                    'Request Test Drive',
-                    style: TextStyle(
+                : Text(
+                    'request_test_drive'.t(fallback: 'Request Test Drive'),
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dbzile/utils/auth_user.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 class FilterPage extends StatefulWidget {
   final int? initialCategoryIndex;
@@ -396,9 +397,9 @@ class _FilterPageState extends State<FilterPage> {
             ),
           ),
           const SizedBox(width: 15),
-          const Text(
-            'Filter',
-            style: TextStyle(
+          Text(
+            'filter'.t(fallback: 'Filter'),
+            style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w900,
               color: Color(0xFF2D2F3A),
@@ -415,9 +416,9 @@ class _FilterPageState extends State<FilterPage> {
                 _maxPrice = _absMax;
               });
             },
-            child: const Text(
-              'CLEAR ALL',
-              style: TextStyle(
+            child: Text(
+              'clear_all'.t(fallback: 'CLEAR ALL'),
+              style: const TextStyle(
                 color: Color(0xFFA68D85),
                 fontWeight: FontWeight.w700,
                 fontSize: 14,
@@ -449,13 +450,13 @@ class _FilterPageState extends State<FilterPage> {
                 border: Border(bottom: BorderSide(color: Colors.grey.shade100)),
               ),
               child: Text(
-                _categories[index],
+                _categories[index].toLowerCase().replaceAll(' ', '_').t(fallback: _categories[index]),
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: isSelected ? FontWeight.w900 : FontWeight.w700,
                   color: isSelected
                       ? const Color(0xFF2D2F3A)
-                      : const Color(0xFF2D2F3A).withOpacity(0.8),
+                      : const Color(0xFF2D2F3A).withValues(alpha: 0.8),
                 ),
               ),
             ),
@@ -487,7 +488,7 @@ class _FilterPageState extends State<FilterPage> {
       );
     }
     if (_dynamicBrands.isEmpty) {
-      return const Center(child: Text('Failed to load brands'));
+      return Center(child: Text('failed_to_load_brands'.t(fallback: 'Failed to load brands')));
     }
     Set<String> currentSelection = _selections['Brand']!;
 
@@ -564,12 +565,12 @@ class _FilterPageState extends State<FilterPage> {
   Widget _buildModelContent() {
     final brandSelections = _selections['Brand'] ?? {};
     if (brandSelections.isEmpty) {
-      return const Center(
+      return Center(
         child: Padding(
-          padding: EdgeInsets.all(20.0),
+          padding: const EdgeInsets.all(20.0),
           child: Text(
-            'Please select a brand first',
-            style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold),
+            'please_select_a_brand_first'.t(fallback: 'Please select a brand first'),
+            style: const TextStyle(color: Colors.grey, fontWeight: FontWeight.bold),
           ),
         ),
       );
@@ -580,12 +581,12 @@ class _FilterPageState extends State<FilterPage> {
       );
     }
     if (_dynamicModels.isEmpty) {
-      return const Center(
+      return Center(
         child: Padding(
-          padding: EdgeInsets.all(20.0),
+          padding: const EdgeInsets.all(20.0),
           child: Text(
-            'No models found for this brand',
-            style: TextStyle(color: Colors.grey),
+            'no_models_found_for_this_brand'.t(fallback: 'No models found for this brand'),
+            style: const TextStyle(color: Colors.grey),
           ),
         ),
       );
@@ -775,7 +776,7 @@ class _FilterPageState extends State<FilterPage> {
                 const SizedBox(width: 15),
                 Expanded(
                   child: Text(
-                    optionLabel,
+                    _translateOptionLabel(category, optionLabel),
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: isSelected
@@ -783,7 +784,7 @@ class _FilterPageState extends State<FilterPage> {
                           : FontWeight.w500,
                       color: isSelected
                           ? const Color(0xFF2D2F3A)
-                          : const Color(0xFF2D2F3A).withOpacity(0.8),
+                          : const Color(0xFF2D2F3A).withValues(alpha: 0.8),
                     ),
                   ),
                 ),
@@ -903,13 +904,13 @@ class _FilterPageState extends State<FilterPage> {
                   const SizedBox(width: 12),
                 ],
                 Text(
-                  optionLabel,
+                  _translateOptionLabel('Color', optionLabel),
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
                     color: isSelected
                         ? const Color(0xFF2D2F3A)
-                        : const Color(0xFF2D2F3A).withOpacity(0.8),
+                        : const Color(0xFF2D2F3A).withValues(alpha: 0.8),
                   ),
                 ),
               ],
@@ -926,9 +927,9 @@ class _FilterPageState extends State<FilterPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Price Range',
-            style: TextStyle(
+          Text(
+            'price_range'.t(fallback: 'Price Range'),
+            style: const TextStyle(
               fontSize: 14,
               color: Colors.black54,
               fontWeight: FontWeight.w600,
@@ -1001,21 +1002,21 @@ class _FilterPageState extends State<FilterPage> {
                         const SizedBox(height: 10),
                         // Input field for Min
                         _buildPriceInputField(
-                          'Min Price',
+                          'min_price'.t(fallback: 'Min Price'),
                           _minPriceController,
                           true,
                         ),
                         const SizedBox(height: 15),
                         // Input field for Max
                         _buildPriceInputField(
-                          'Max Price',
+                          'max_price'.t(fallback: 'Max Price'),
                           _maxPriceController,
                           false,
                         ),
                         const SizedBox(height: 25),
-                        const Text(
-                          'Quick Budgets',
-                          style: TextStyle(
+                        Text(
+                          'quick_budgets'.t(fallback: 'Quick Budgets'),
+                          style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w900,
                             color: Color(0xFF2D2F3A),
@@ -1026,10 +1027,10 @@ class _FilterPageState extends State<FilterPage> {
                           spacing: 8,
                           runSpacing: 8,
                           children: [
-                            _buildBudgetChip('Under 5L', 50000, 500000),
-                            _buildBudgetChip('5L - 10L', 500000, 1000000),
-                            _buildBudgetChip('10L - 20L', 1000000, 2000000),
-                            _buildBudgetChip('Above 20L', 2000000, 10000000),
+                            _buildBudgetChip('under_5l'.t(fallback: 'Under 5L'), 50000, 500000),
+                            _buildBudgetChip('5l_10l'.t(fallback: '5L - 10L'), 500000, 1000000),
+                            _buildBudgetChip('10l_20l'.t(fallback: '10L - 20L'), 1000000, 2000000),
+                            _buildBudgetChip('above_20l'.t(fallback: 'Above 20L'), 2000000, 10000000),
                           ],
                         ),
                       ],
@@ -1327,10 +1328,10 @@ class _FilterPageState extends State<FilterPage> {
               end: Alignment.centerRight,
             ),
           ),
-          child: const Center(
+          child: Center(
             child: Text(
-              'Apply',
-              style: TextStyle(
+              'apply'.t(fallback: 'Apply'),
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 18,
                 fontWeight: FontWeight.w900,
@@ -1340,5 +1341,12 @@ class _FilterPageState extends State<FilterPage> {
         ),
       ),
     );
+  }
+
+  String _translateOptionLabel(String category, String label) {
+    if (category == 'Brand' || category == 'Model') {
+      return label;
+    }
+    return label.toLowerCase().replaceAll(' ', '_').t(fallback: label);
   }
 }

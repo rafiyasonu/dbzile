@@ -6,6 +6,7 @@ import 'package:dbzile/utils/auth_user.dart';
 import 'package:dbzile/core/api_config.dart';
 import '../../../car/presentation/pages/car_details_page.dart';
 import '../../data/pusher_service.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 class ChatDetailsPage extends StatefulWidget {
   final String name;
@@ -172,7 +173,9 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
         });
       } else {
         setState(() {
-          _errorMessage = response?['message'] ?? 'Failed to load messages';
+          _errorMessage =
+              response?['message'] ??
+              'failed_to_load_messages'.t(fallback: 'Failed to load messages');
           _isLoading = false;
           _isLoadingMore = false;
         });
@@ -250,9 +253,11 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              'Select Attachment Source',
-              style: TextStyle(
+            Text(
+              'select_attachment_source'.t(
+                fallback: 'Select Attachment Source',
+              ),
+              style: const TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.bold,
                 color: Color(0xFF2D2F3A),
@@ -265,16 +270,16 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
                 GestureDetector(
                   onTap: () => Navigator.pop(context, ImageSource.camera),
                   child: Column(
-                    children: const [
-                      CircleAvatar(
+                    children: [
+                      const CircleAvatar(
                         radius: 25,
                         backgroundColor: Color(0xFFFF5252),
                         child: Icon(Icons.camera_alt, color: Colors.white),
                       ),
-                      SizedBox(height: 8),
+                      const SizedBox(height: 8),
                       Text(
-                        'Camera',
-                        style: TextStyle(
+                        'camera'.t(fallback: 'Camera'),
+                        style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
@@ -285,16 +290,16 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
                 GestureDetector(
                   onTap: () => Navigator.pop(context, ImageSource.gallery),
                   child: Column(
-                    children: const [
-                      CircleAvatar(
+                    children: [
+                      const CircleAvatar(
                         radius: 25,
                         backgroundColor: Colors.blue,
                         child: Icon(Icons.photo_library, color: Colors.white),
                       ),
-                      SizedBox(height: 8),
+                      const SizedBox(height: 8),
                       Text(
-                        'Gallery',
-                        style: TextStyle(
+                        'gallery'.t(fallback: 'Gallery'),
+                        style: const TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
@@ -317,11 +322,11 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           backgroundColor: Colors.green,
           content: Row(
             children: [
-              SizedBox(
+              const SizedBox(
                 width: 20,
                 height: 20,
                 child: CircularProgressIndicator(
@@ -329,11 +334,13 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
                   strokeWidth: 2,
                 ),
               ),
-              SizedBox(width: 15),
-              Text('Uploading attachment...'),
+              const SizedBox(width: 15),
+              Text(
+                'uploading_attachment'.t(fallback: 'Uploading attachment...'),
+              ),
             ],
           ),
-          duration: Duration(days: 1),
+          duration: const Duration(days: 1),
         ),
       );
 
@@ -400,7 +407,10 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              response?['message'] ?? 'Failed to upload attachment',
+              response?['message'] ??
+                  'failed_to_upload_attachment'.t(
+                    fallback: 'Failed to upload attachment',
+                  ),
             ),
             backgroundColor: Colors.red,
           ),
@@ -411,7 +421,12 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
       ScaffoldMessenger.of(context).clearSnackBars();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error uploading attachment: $e'),
+          content: Text(
+            'error_uploading_attachment'.t(
+                  fallback: 'Error uploading attachment:',
+                ) +
+                ' $e',
+          ),
           backgroundColor: Colors.red,
         ),
       );
@@ -625,7 +640,7 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
                 backgroundColor: const Color(0xFFFF4B2B),
                 foregroundColor: Colors.white,
               ),
-              child: const Text('Retry'),
+              child: Text('retry'.t(fallback: 'Retry')),
             ),
           ],
         ),
@@ -633,10 +648,12 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
     }
 
     if (_messages.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
-          'No messages yet. Send a message to start conversation!',
-          style: TextStyle(color: Colors.grey, fontSize: 14),
+          'no_messages_yet_start_conversation'.t(
+            fallback: 'No messages yet. Send a message to start conversation!',
+          ),
+          style: const TextStyle(color: Colors.grey, fontSize: 14),
           textAlign: TextAlign.center,
         ),
       );
@@ -794,10 +811,12 @@ class _ChatDetailsPageState extends State<ChatDetailsPage> {
               ),
               child: TextField(
                 controller: _messageController,
-                decoration: const InputDecoration(
-                  hintText: 'Type your message...',
+                decoration: InputDecoration(
+                  hintText: 'type_your_message'.t(
+                    fallback: 'Type your message...',
+                  ),
                   border: InputBorder.none,
-                  hintStyle: TextStyle(fontSize: 14, color: Colors.grey),
+                  hintStyle: const TextStyle(fontSize: 14, color: Colors.grey),
                 ),
                 onSubmitted: (_) => _sendMessage(),
               ),

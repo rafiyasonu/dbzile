@@ -5,6 +5,7 @@ import 'package:dbzile/features/auth/presentation/pages/login_page.dart';
 import 'package:dbzile/features/auth/presentation/pages/otp_page.dart';
 import 'package:dbzile/features/location/presentation/pages/location_selection_page.dart';
 import 'package:dbzile/utils/auth_user.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 class SignupPage extends StatefulWidget {
   const SignupPage({super.key});
@@ -60,7 +61,7 @@ class _SignupPageState extends State<SignupPage> {
       if (email.isNotEmpty) {
         if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email)) {
           setState(() {
-            _emailValidationError = 'Invalid email';
+            _emailValidationError = 'invalid_email'.t(fallback: 'Invalid email');
             _emailHasError = true;
           });
           return;
@@ -117,7 +118,9 @@ class _SignupPageState extends State<SignupPage> {
       if (phone.isNotEmpty) {
         if (phone.length != 10) {
           setState(() {
-            _phoneValidationError = 'Enter a valid 10 digit mobile number';
+            _phoneValidationError = 'enter_a_valid_10_digit_mobile_number'.t(
+              fallback: 'Enter a valid 10 digit mobile number',
+            );
             _phoneHasError = true;
           });
         }
@@ -187,27 +190,33 @@ class _SignupPageState extends State<SignupPage> {
 
     setState(() {
       if (email.isEmpty) {
-        _emailValidationError = 'Enter your email';
+        _emailValidationError = 'enter_your_email'.t(fallback: 'Enter your email');
         _emailHasError = true;
         hasError = true;
       } else if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email)) {
-        _emailValidationError = 'Invalid email';
+        _emailValidationError = 'invalid_email'.t(fallback: 'Invalid email');
         _emailHasError = true;
         hasError = true;
       }
 
       if (phone.isEmpty) {
-        _phoneValidationError = 'Enter your mobile number';
+        _phoneValidationError = 'enter_your_mobile_number'.t(
+          fallback: 'Enter your mobile number',
+        );
         _phoneHasError = true;
         hasError = true;
       } else if (phone.length != 10) {
-        _phoneValidationError = 'Enter a valid 10 digit mobile number';
+        _phoneValidationError = 'enter_a_valid_10_digit_mobile_number'.t(
+          fallback: 'Enter a valid 10 digit mobile number',
+        );
         _phoneHasError = true;
         hasError = true;
       }
 
       if (name.isEmpty) {
-        _nameValidationError = 'Enter your full name';
+        _nameValidationError = 'enter_your_full_name'.t(
+          fallback: 'Enter your full name',
+        );
         _nameHasError = true;
         hasError = true;
       }
@@ -430,9 +439,9 @@ class _SignupPageState extends State<SignupPage> {
                         begin: Alignment.bottomLeft,
                         end: Alignment.topRight,
                       ).createShader(bounds),
-                      child: const Text(
-                        'Get Best Car Deals',
-                        style: TextStyle(
+                      child: Text(
+                        'get_best_car_deals'.t(fallback: 'Get Best Car Deals'),
+                        style: const TextStyle(
                           fontSize: 30,
                           fontWeight: FontWeight.w900,
                           color: Colors.white,
@@ -441,9 +450,11 @@ class _SignupPageState extends State<SignupPage> {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    const Text(
-                      'Signup and explore best car for you',
-                      style: TextStyle(
+                    Text(
+                      'signup_and_explore_best_car_for_you'.t(
+                        fallback: 'Signup and explore best car for you',
+                      ),
+                      style: const TextStyle(
                         fontSize: 17,
                         color: Color(0xFF2D2F3A),
                         fontWeight: FontWeight.w400,
@@ -453,7 +464,7 @@ class _SignupPageState extends State<SignupPage> {
 
                     AuthTextField(
                       controller: _emailController,
-                      hint: 'Email ID',
+                      hint: 'email_id'.t(fallback: 'Email ID'),
                       keyboardType: TextInputType.text,
                       cursorColor: Colors.grey,
                       cursorHeight: 18.0,
@@ -481,7 +492,7 @@ class _SignupPageState extends State<SignupPage> {
                     ],
                     AuthTextField(
                       controller: _phoneController,
-                      hint: '10 digits mobile number',
+                      hint: 'ten_digits_mobile_number'.t(fallback: '10 digits mobile number'),
                       keyboardType: TextInputType.phone,
                       cursorColor: Colors.grey,
                       cursorHeight: 18.0,
@@ -506,7 +517,7 @@ class _SignupPageState extends State<SignupPage> {
                     ],
                     AuthTextField(
                       controller: _nameController,
-                      hint: 'Full Name',
+                      hint: 'full_name'.t(fallback: 'Full Name'),
                       cursorColor: Colors.grey,
                       cursorHeight: 18.0,
                       borderColor: _nameHasError ? Colors.orange : null,
@@ -545,7 +556,7 @@ class _SignupPageState extends State<SignupPage> {
                             ),
                           )
                         : AuthButton(
-                            text: 'Get OTP',
+                            text: 'get_otp'.t(fallback: 'Get OTP'),
                             onTap: _getOtp,
                           ),
 
@@ -554,9 +565,9 @@ class _SignupPageState extends State<SignupPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Text(
-                          'Already have an account? ',
-                          style: TextStyle(color: Colors.black54, fontWeight: FontWeight.w500, fontSize: 16),
+                        Text(
+                          'already_have_an_account'.t(fallback: 'Already have an account? '),
+                          style: const TextStyle(color: Colors.black54, fontWeight: FontWeight.w500, fontSize: 16),
                         ),
                         GestureDetector(
                           onTap: () {
@@ -565,9 +576,9 @@ class _SignupPageState extends State<SignupPage> {
                               MaterialPageRoute(builder: (context) => const LoginPage()),
                             );
                           },
-                          child: const Text(
-                            'Log In',
-                            style: TextStyle(
+                          child: Text(
+                            'log_in'.t(fallback: 'Log In'),
+                            style: const TextStyle(
                               color: Colors.black,
                               fontWeight: FontWeight.bold,
                               fontSize: 16,
@@ -625,9 +636,9 @@ class _SignupPageState extends State<SignupPage> {
           color: Colors.white.withOpacity(0.5),
           borderRadius: BorderRadius.circular(6),
         ),
-        child: const Text(
-          'Skip',
-          style: TextStyle(
+        child: Text(
+          'skip'.t(fallback: 'Skip'),
+          style: const TextStyle(
             color: Color(0xFF2D2F3A),
             fontWeight: FontWeight.w600,
             fontSize: 14,

@@ -4,6 +4,7 @@ import 'package:dbzile/features/auth/presentation/pages/signup_page.dart';
 import 'package:dbzile/features/auth/presentation/pages/otp_page.dart';
 import 'package:dbzile/features/location/presentation/pages/location_selection_page.dart';
 import 'package:dbzile/utils/auth_user.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -22,13 +23,21 @@ class _LoginPageState extends State<LoginPage> {
   void initState() {
     super.initState();
     _emailController.addListener(_onEmailChanged);
+    TranslationService().languageNotifier.addListener(_onLanguageChanged);
   }
 
   @override
   void dispose() {
     _emailController.removeListener(_onEmailChanged);
+    TranslationService().languageNotifier.removeListener(_onLanguageChanged);
     _emailController.dispose();
     super.dispose();
+  }
+
+  void _onLanguageChanged() {
+    if (mounted) {
+      setState(() {});
+    }
   }
 
   void _onEmailChanged() {
@@ -45,14 +54,16 @@ class _LoginPageState extends State<LoginPage> {
     final email = _emailController.text.trim();
     if (email.isEmpty) {
       setState(() {
-        _emailValidationError = 'Enter your email';
+        _emailValidationError = 'enter_your_email'.t(
+          fallback: 'Enter your email',
+        );
         _emailHasError = true;
       });
       return;
     }
     if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email)) {
       setState(() {
-        _emailValidationError = 'Invalid email';
+        _emailValidationError = 'invalid_email'.t(fallback: 'Invalid email');
         _emailHasError = true;
       });
       return;
@@ -90,7 +101,9 @@ class _LoginPageState extends State<LoginPage> {
           ),
         );
       } else {
-        String message = 'Failed to send OTP. Please try again.';
+        String message = 'failed_to_send_otp_please_try_again'.t(
+          fallback: 'Failed to send OTP. Please try again.',
+        );
         if (response != null) {
           dynamic errorVal;
           if (response is Map) {
@@ -253,9 +266,9 @@ class _LoginPageState extends State<LoginPage> {
                         begin: Alignment.bottomLeft,
                         end: Alignment.topRight,
                       ).createShader(bounds),
-                      child: const Text(
-                        'Get Best Car Deals',
-                        style: TextStyle(
+                      child: Text(
+                        'get_best_car_deals'.t(fallback: 'Get Best Car Deals'),
+                        style: const TextStyle(
                           fontSize: 30,
                           fontWeight: FontWeight.w900,
                           color: Colors.white,
@@ -264,9 +277,11 @@ class _LoginPageState extends State<LoginPage> {
                       ),
                     ),
                     const SizedBox(height: 2),
-                    const Text(
-                      'Login and explore best car for you',
-                      style: TextStyle(
+                    Text(
+                      'login_and_explore_best_car_for_you'.t(
+                        fallback: 'Login and explore best car for you',
+                      ),
+                      style: const TextStyle(
                         fontSize: 17,
                         color: Color(0xFF2D2F3A),
                         fontWeight: FontWeight.w400,
@@ -276,7 +291,7 @@ class _LoginPageState extends State<LoginPage> {
 
                     AuthTextField(
                       controller: _emailController,
-                      hint: 'Email ID',
+                      hint: 'email_id'.t(fallback: 'Email ID'),
                       keyboardType: TextInputType.text,
                       cursorColor: Colors.grey,
                       cursorHeight: 18.0,
@@ -319,7 +334,10 @@ class _LoginPageState extends State<LoginPage> {
                               ),
                             ),
                           )
-                        : AuthButton(text: 'Get OTP', onTap: _getOtp),
+                        : AuthButton(
+                            text: 'get_otp'.t(fallback: 'Get OTP'),
+                            onTap: _getOtp,
+                          ),
 
                     const SizedBox(height: 20),
 
@@ -327,9 +345,9 @@ class _LoginPageState extends State<LoginPage> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        const Text(
-                          'New here? ',
-                          style: TextStyle(
+                        Text(
+                          'new_here'.t(fallback: 'New here? '),
+                          style: const TextStyle(
                             color: Colors.black54,
                             fontWeight: FontWeight.w500,
                             fontSize: 16,
@@ -344,9 +362,11 @@ class _LoginPageState extends State<LoginPage> {
                               ),
                             );
                           },
-                          child: const Text(
-                            'Create an account',
-                            style: TextStyle(
+                          child: Text(
+                            'create_an_account'.t(
+                              fallback: 'Create an account',
+                            ),
+                            style: const TextStyle(
                               color: Colors.black,
                               fontWeight: FontWeight.bold,
                               fontSize: 16,
@@ -405,9 +425,9 @@ class _LoginPageState extends State<LoginPage> {
           color: Colors.white.withOpacity(0.5),
           borderRadius: BorderRadius.circular(6),
         ),
-        child: const Text(
-          'Skip',
-          style: TextStyle(
+        child: Text(
+          'skip'.t(fallback: 'Skip'),
+          style: const TextStyle(
             color: Color(0xFF2D2F3A),
             fontWeight: FontWeight.w600,
             fontSize: 14,

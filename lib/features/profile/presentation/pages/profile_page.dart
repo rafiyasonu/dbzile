@@ -14,6 +14,7 @@ import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import 'package:image_cropper/image_cropper.dart';
 
+import 'package:dbzile/utils/translation_service.dart';
 import 'package:dbzile/utils/auth_user.dart';
 
 class ProfilePage extends StatefulWidget {
@@ -30,10 +31,29 @@ class _ProfilePageState extends State<ProfilePage> {
   final TextEditingController _nameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
+  String _selectedLanguage = 'English';
+  List<Map<String, String>> _availableLanguages = [];
+  bool _isLoadingLanguages = false;
+  bool _isApplyingLanguage = false;
+
+  String _getLanguageName(String code) {
+    const Map<String, String> names = {
+      'en': 'English',
+      'ar': 'Arabic',
+      'hi': 'Hindi',
+      'es': 'Spanish',
+      'fr': 'French',
+    };
+    return names[code.toLowerCase()] ?? code.toUpperCase();
+  }
 
   @override
   void initState() {
     super.initState();
+    _selectedLanguage = _getLanguageName(
+      TranslationService().currentLanguageCode,
+    );
+    TranslationService().languageNotifier.addListener(_onLanguageChanged);
     _loadProfileData();
   }
 
@@ -42,7 +62,18 @@ class _ProfilePageState extends State<ProfilePage> {
     _nameController.dispose();
     _emailController.dispose();
     _phoneController.dispose();
+    TranslationService().languageNotifier.removeListener(_onLanguageChanged);
     super.dispose();
+  }
+
+  void _onLanguageChanged() {
+    if (mounted) {
+      setState(() {
+        _selectedLanguage = _getLanguageName(
+          TranslationService().currentLanguageCode,
+        );
+      });
+    }
   }
 
   Future<void> _loadProfileData() async {
@@ -161,11 +192,19 @@ class _ProfilePageState extends State<ProfilePage> {
     final phone = _phoneController.text.trim();
 
     if (name.isEmpty) {
-      _showTopToast(context, 'Name cannot be empty', isError: true);
+      _showTopToast(
+        context,
+        'name_empty_error'.t(fallback: 'Name cannot be empty'),
+        isError: true,
+      );
       return;
     }
     if (phone.isEmpty) {
-      _showTopToast(context, 'Mobile number cannot be empty', isError: true);
+      _showTopToast(
+        context,
+        'mobile_empty_error'.t(fallback: 'Mobile number cannot be empty'),
+        isError: true,
+      );
       return;
     }
 
@@ -278,6 +317,14 @@ class _ProfilePageState extends State<ProfilePage> {
                             );
                           },
                         },
+                        {
+                          'icon': Icons.language_outlined,
+                          'title': 'Language',
+                          'subtitle': _selectedLanguage,
+                          'onTap': () {
+                            _showLanguageBottomSheet(context);
+                          },
+                        },
                       ]),
                       const SizedBox(height: 25),
                       _buildSectionTitle('More'),
@@ -377,12 +424,12 @@ class _ProfilePageState extends State<ProfilePage> {
               GestureDetector(
                 onTap: () => _handleLogout(context),
                 child: Row(
-                  children: const [
-                    Icon(Icons.logout, color: Colors.white, size: 20),
-                    SizedBox(width: 4),
+                  children: [
+                    const Icon(Icons.logout, color: Colors.white, size: 20),
+                    const SizedBox(width: 4),
                     Text(
-                      'LOGOUT',
-                      style: TextStyle(
+                      'log_out'.t(fallback: 'LOGOUT'),
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
@@ -524,20 +571,23 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  const Text(
-                    'Log Out?',
+                  Text(
+                    'global_logout'.t(fallback: 'Log Out?'),
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       color: Color(0xFF2D2F3A),
                     ),
                   ),
                   const SizedBox(height: 10),
-                  const Text(
-                    'Are you sure you want to log out of your account?',
+                  Text(
+                    'global_logout_confirm_desc'.t(
+                      fallback:
+                          'Are you sure you want to log out of your account?',
+                    ),
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 14,
                       color: Colors.black54,
                       height: 1.4,
@@ -559,9 +609,9 @@ class _ProfilePageState extends State<ProfilePage> {
                             borderRadius: BorderRadius.circular(10),
                           ),
                         ),
-                        child: const Text(
-                          'Cancel',
-                          style: TextStyle(
+                        child: Text(
+                          'cancel'.t(fallback: 'Cancel'),
+                          style: const TextStyle(
                             color: Colors.black54,
                             fontWeight: FontWeight.w600,
                           ),
@@ -581,9 +631,9 @@ class _ProfilePageState extends State<ProfilePage> {
                             borderRadius: BorderRadius.circular(10),
                           ),
                         ),
-                        child: const Text(
-                          'Log Out',
-                          style: TextStyle(fontWeight: FontWeight.w600),
+                        child: Text(
+                          'global_logout'.t(fallback: 'Log Out'),
+                          style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                       ),
                     ),
@@ -608,10 +658,11 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   Widget _buildSectionTitle(String title) {
+    final key = title.toLowerCase().replaceAll(' ', '_');
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 15),
       child: Text(
-        title,
+        key.t(fallback: title),
         style: const TextStyle(
           fontSize: 15,
           fontWeight: FontWeight.w900,
@@ -724,7 +775,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Text(
-                    title,
+                    title.toLowerCase().replaceAll(' ', '_').t(fallback: title),
                     style: TextStyle(
                       fontSize: 11,
                       color: Colors.grey.shade500,
@@ -740,7 +791,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                   ),
                   Text(
-                    subtitle,
+                    _resolveOverviewSubtitle(subtitle),
                     style: TextStyle(
                       fontSize: 9,
                       color: Colors.grey.shade400,
@@ -778,6 +829,7 @@ class _ProfilePageState extends State<ProfilePage> {
             children: [
               GestureDetector(
                 onTap: item['onTap'] as VoidCallback?,
+                behavior: HitTestBehavior.opaque,
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 15,
@@ -792,13 +844,40 @@ class _ProfilePageState extends State<ProfilePage> {
                       ),
                       const SizedBox(width: 15),
                       Expanded(
-                        child: Text(
-                          item['title'] as String,
-                          style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w700,
-                            color: Color(0xFF2D2F3A),
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              _resolveListTitleKey(
+                                item['title'] as String,
+                              ).t(fallback: item['title'] as String),
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF2D2F3A),
+                              ),
+                            ),
+                            if (item['subtitle'] != null) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                item['title'] == 'Language'
+                                    ? item['subtitle'] as String
+                                    : (item['subtitle'] as String)
+                                          .toLowerCase()
+                                          .replaceAll(' ', '_')
+                                          .t(
+                                            fallback:
+                                                item['subtitle'] as String,
+                                          ),
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: Colors.grey.shade400,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                            ],
+                          ],
                         ),
                       ),
                       const Icon(
@@ -882,9 +961,9 @@ class _ProfilePageState extends State<ProfilePage> {
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         const SizedBox(height: 15),
-                        const Text(
-                          'Edit Profile',
-                          style: TextStyle(
+                        Text(
+                          'edit_profile'.t(fallback: 'Edit Profile'),
+                          style: const TextStyle(
                             fontSize: 19,
                             fontWeight: FontWeight.w900,
                             color: Color(0xFF2D2F3A),
@@ -961,9 +1040,9 @@ class _ProfilePageState extends State<ProfilePage> {
                         colors: [Color(0xFFFF5252), Color(0xFFFF6B00)],
                       ),
                     ),
-                    child: const Center(
+                    child: Center(
                       child: Text(
-                        'Save Changes',
+                        'save_changes'.t(fallback: 'Save Changes'),
                         style: TextStyle(
                           color: Colors.white,
                           fontSize: 15,
@@ -974,6 +1053,269 @@ class _ProfilePageState extends State<ProfilePage> {
                   ),
                 ),
                 const SizedBox(height: 5),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Future<void> _fetchLanguages(StateSetter setSheetState) async {
+    setSheetState(() {
+      _isLoadingLanguages = true;
+    });
+    try {
+      final response = await _authUser.callApi(
+        method: 'GET',
+        api: 'get_all_language',
+        extraQuery: {'member_id': _memberData?['member_id']?.toString() ?? '1'},
+        requireAuth: false,
+      );
+      if (response != null && response['status'].toString() == "1") {
+        final List<dynamic> data = response['data'] ?? [];
+        final List<Map<String, String>> loadedLangs = [];
+        const Map<String, Map<String, String>> mapping = {
+          'en': {'name': 'English', 'native': 'English'},
+          'ar': {'name': 'Arabic', 'native': 'العربية'},
+          'hi': {'name': 'Hindi', 'native': 'हिन्दी'},
+          'es': {'name': 'Spanish', 'native': 'Español'},
+          'fr': {'name': 'French', 'native': 'Français'},
+        };
+        for (var code in data) {
+          final codeStr = code.toString().toLowerCase();
+          if (mapping.containsKey(codeStr)) {
+            loadedLangs.add({
+              'code': codeStr,
+              'name': mapping[codeStr]!['name']!,
+              'native': mapping[codeStr]!['native']!,
+            });
+          } else {
+            loadedLangs.add({
+              'code': codeStr,
+              'name': codeStr.toUpperCase(),
+              'native': codeStr.toUpperCase(),
+            });
+          }
+        }
+        setSheetState(() {
+          _availableLanguages = loadedLangs;
+          _isLoadingLanguages = false;
+        });
+      } else {
+        setSheetState(() {
+          _isLoadingLanguages = false;
+        });
+      }
+    } catch (e) {
+      setSheetState(() {
+        _isLoadingLanguages = false;
+      });
+    }
+  }
+
+  void _showLanguageBottomSheet(BuildContext context) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setSheetState) {
+          if (_availableLanguages.isEmpty && !_isLoadingLanguages) {
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              _fetchLanguages(setSheetState);
+            });
+          }
+
+          return Container(
+            padding: const EdgeInsets.all(20),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.only(
+                topLeft: Radius.circular(30),
+                topRight: Radius.circular(30),
+              ),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const SizedBox(height: 10),
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: const BoxDecoration(
+                      color: Colors.black12,
+                      borderRadius: BorderRadius.all(Radius.circular(10)),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Text(
+                  'select_lang'.t(fallback: 'Select Language'),
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF2D2F3A),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Flexible(
+                  child: _isLoadingLanguages
+                      ? const Center(
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(vertical: 40.0),
+                            child: CircularProgressIndicator(
+                              color: Color(0xFFFF5252),
+                            ),
+                          ),
+                        )
+                      : _availableLanguages.isEmpty
+                      ? const Center(
+                          child: Padding(
+                            padding: EdgeInsets.symmetric(vertical: 30.0),
+                            child: Text(
+                              'No languages available',
+                              style: TextStyle(color: Colors.grey),
+                            ),
+                          ),
+                        )
+                      : ListView.separated(
+                          shrinkWrap: true,
+                          itemCount: _availableLanguages.length,
+                          separatorBuilder: (context, index) =>
+                              Divider(height: 1, color: Colors.grey.shade100),
+                          itemBuilder: (context, index) {
+                            final lang = _availableLanguages[index];
+                            final isSelected =
+                                _selectedLanguage.toLowerCase() ==
+                                lang['name']!.toLowerCase();
+                            return InkWell(
+                              onTap: () {
+                                setSheetState(() {
+                                  _selectedLanguage = lang['name']!;
+                                });
+                                setState(() {});
+                              },
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 14,
+                                  horizontal: 8,
+                                ),
+                                child: Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          lang['name']!,
+                                          style: TextStyle(
+                                            fontSize: 15,
+                                            fontWeight: isSelected
+                                                ? FontWeight.w800
+                                                : FontWeight.w600,
+                                            color: isSelected
+                                                ? const Color(0xFFFF5252)
+                                                : const Color(0xFF2D2F3A),
+                                          ),
+                                        ),
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          lang['native']!,
+                                          style: TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.grey.shade400,
+                                            fontWeight: FontWeight.w500,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    if (isSelected)
+                                      const Icon(
+                                        Icons.check_circle_rounded,
+                                        color: Color(0xFFFF5252),
+                                        size: 22,
+                                      )
+                                    else
+                                      Icon(
+                                        Icons.circle_outlined,
+                                        color: Colors.grey.shade300,
+                                        size: 22,
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                ),
+                const SizedBox(height: 20),
+                GestureDetector(
+                  onTap: _isApplyingLanguage
+                      ? null
+                      : () async {
+                          setSheetState(() {
+                            _isApplyingLanguage = true;
+                          });
+
+                          final selectedLangMap = _availableLanguages
+                              .firstWhere(
+                                (l) => l['name'] == _selectedLanguage,
+                                orElse: () => {'code': 'en'},
+                              );
+                          final code = selectedLangMap['code']!;
+
+                          try {
+                            await TranslationService().changeLanguage(code);
+                          } catch (e) {
+                            debugPrint("Error changing language: $e");
+                          }
+
+                          if (context.mounted) {
+                            setSheetState(() {
+                              _isApplyingLanguage = false;
+                            });
+                            Navigator.pop(context); // Close bottom sheet
+                            _showTopToast(
+                              context,
+                              'Language updated to $_selectedLanguage!',
+                            );
+                          }
+                        },
+                  child: Container(
+                    width: double.infinity,
+                    height: 50,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(30),
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFFF5252), Color(0xFFFF6B00)],
+                      ),
+                    ),
+                    child: Center(
+                      child: _isApplyingLanguage
+                          ? const SizedBox(
+                              width: 20,
+                              height: 20,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : Text(
+                              'apply_language'.t(fallback: 'Apply Language'),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
               ],
             ),
           );
@@ -1064,11 +1406,20 @@ class _ProfilePageState extends State<ProfilePage> {
     TextEditingController controller, {
     bool enabled = true,
   }) {
+    final String resolvedKey = label == 'Full Name'
+        ? 'name'
+        : label == 'Email ID'
+        ? 'email_addr'
+        : label == 'Mobile Number'
+        ? 'mobile'
+        : label.toLowerCase().replaceAll(' ', '_');
+    final String translatedLabel = resolvedKey.t(fallback: label);
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          label,
+          translatedLabel,
           style: TextStyle(
             fontSize: 12,
             color: Colors.grey.shade500,
@@ -1099,5 +1450,41 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
       ],
     );
+  }
+
+  String _resolveOverviewSubtitle(String sub) {
+    if (sub.startsWith('Active ')) {
+      return '${'active'.t(fallback: 'Active')} ${sub.replaceAll('Active ', '')}';
+    } else if (sub.startsWith('New ')) {
+      return '${'new'.t(fallback: 'New')} ${sub.replaceAll('New ', '')}';
+    } else if (sub == 'This Month') {
+      return 'this_month'.t(fallback: 'This Month');
+    } else if (sub == 'Cars') {
+      return 'cars'.t(fallback: 'Cars');
+    }
+    return sub.toLowerCase().replaceAll(' ', '_').t(fallback: sub);
+  }
+
+  String _resolveListTitleKey(String title) {
+    switch (title) {
+      case 'My Activity':
+        return 'my_activity';
+      case 'Plans':
+        return 'plans';
+      case 'Notification':
+        return 'notification';
+      case 'Language':
+        return 'select_lang';
+      case 'Become our Partner':
+        return 'become_our_partner';
+      case 'About Us':
+        return 'about_us';
+      case 'Privacy & Security':
+        return 'privacy_security';
+      case 'Help & Support':
+        return 'help_support';
+      default:
+        return title.toLowerCase().replaceAll(' ', '_');
+    }
   }
 }

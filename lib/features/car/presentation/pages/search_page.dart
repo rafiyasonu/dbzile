@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:dbzile/utils/auth_user.dart';
 import 'car_list_page.dart';
 import 'car_details_page.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 class SearchPage extends StatefulWidget {
   const SearchPage({super.key});
@@ -113,15 +114,15 @@ class _SearchPageState extends State<SearchPage> {
   String _getSuggestionSubtitle(String type) {
     switch (type) {
       case 'ads':
-        return 'Ad listing';
+        return 'ad_listing'.t(fallback: 'Ad listing');
       case 'brand':
-        return 'Brand';
+        return 'brand'.t(fallback: 'Brand');
       case 'model':
-        return 'Model';
+        return 'model'.t(fallback: 'Model');
       case 'category':
-        return 'Category';
+        return 'category'.t(fallback: 'Category');
       default:
-        return 'Search term';
+        return 'search_term'.t(fallback: 'Search term');
     }
   }
 
@@ -148,15 +149,15 @@ class _SearchPageState extends State<SearchPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildSectionHeader('Trending Now'),
+          _buildSectionHeader('trending_now'.t(fallback: 'Trending Now')),
           const SizedBox(height: 10),
           _buildTrendingChips(),
           const SizedBox(height: 30),
-          _buildSectionHeader('Popular Brands'),
+          _buildSectionHeader('popular_brands'.t(fallback: 'Popular Brands')),
           const SizedBox(height: 10),
           _buildPopularBrands(),
           const SizedBox(height: 30),
-          _buildSectionHeader('Price Range'),
+          _buildSectionHeader('price_range'.t(fallback: 'Price Range')),
           const SizedBox(height: 10),
           _buildPriceChips(),
         ],
@@ -174,10 +175,10 @@ class _SearchPageState extends State<SearchPage> {
     }
 
     if (_suggestions.isEmpty) {
-      return const Center(
+      return Center(
         child: Text(
-          'No suggestions found',
-          style: TextStyle(
+          'no_suggestions_found'.t(fallback: 'No suggestions found'),
+          style: const TextStyle(
             color: Colors.grey,
             fontSize: 15,
             fontWeight: FontWeight.w500,
@@ -267,7 +268,7 @@ class _SearchPageState extends State<SearchPage> {
               controller: _searchController,
               onChanged: _onSearchChanged,
               decoration: InputDecoration(
-                hintText: 'Search cars..',
+                hintText: 'search_cars_hint'.t(fallback: 'Search cars..'),
                 hintStyle: TextStyle(
                   color: Colors.grey.shade400,
                   fontSize: 16,
@@ -403,7 +404,7 @@ class _SearchPageState extends State<SearchPage> {
                 ),
               );
             },
-            child: _buildChip('Cars under 2 lakhs'),
+            child: _buildChip('cars_under_2_lakhs'.t(fallback: 'Cars under 2 lakhs')),
           ),
           GestureDetector(
             onTap: () {
@@ -416,7 +417,7 @@ class _SearchPageState extends State<SearchPage> {
                 ),
               );
             },
-            child: _buildChip('Cars under 3 lakhs'),
+            child: _buildChip('cars_under_3_lakhs'.t(fallback: 'Cars under 3 lakhs')),
           ),
           GestureDetector(
             onTap: () {
@@ -429,7 +430,7 @@ class _SearchPageState extends State<SearchPage> {
                 ),
               );
             },
-            child: _buildChip('Cars under 5 lakhs'),
+            child: _buildChip('cars_under_5_lakhs'.t(fallback: 'Cars under 5 lakhs')),
           ),
         ],
       ),

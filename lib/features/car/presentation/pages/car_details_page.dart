@@ -9,6 +9,7 @@ import 'book_test_drive_page.dart';
 import 'gallery_page.dart';
 import 'contact_seller_page.dart';
 import 'car_list_page.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 class CarDetailsPage extends StatefulWidget {
   final String adId;
@@ -90,13 +91,15 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
         });
       } else {
         setState(() {
-          _errorMessage = response?['message'] ?? 'Failed to load details';
+          _errorMessage =
+              response?['message'] ??
+              'failed_to_load_details'.t(fallback: 'Failed to load details');
           _isLoading = false;
         });
       }
     } catch (e) {
       setState(() {
-        _errorMessage = 'Error: $e';
+        _errorMessage = 'network_error'.t(fallback: 'Network error:') + ' $e';
         _isLoading = false;
       });
     }
@@ -152,15 +155,21 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
           SnackBar(
             content: Text(
               newFavoriteState
-                  ? 'Added to favorites'
-                  : 'Removed from favorites',
+                  ? 'added_to_favorites'.t(fallback: 'Added to favorites')
+                  : 'removed_from_favorites'.t(
+                      fallback: 'Removed from favorites',
+                    ),
             ),
             duration: const Duration(seconds: 2),
             backgroundColor: Colors.green,
           ),
         );
       } else {
-        final errorMsg = response?['message'] ?? 'Failed to update favorite';
+        final errorMsg =
+            response?['message'] ??
+            'failed_to_update_favorite'.t(
+              fallback: 'Failed to update favorite',
+            );
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(errorMsg),
@@ -172,7 +181,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Network error: $e'),
+          content: Text('network_error'.t(fallback: 'Network error:') + ' $e'),
           duration: const Duration(seconds: 2),
           backgroundColor: Colors.red,
         ),
@@ -191,20 +200,24 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Text('Login Required'),
-          content: const Text('Please login to add cars to your favorites.'),
+          title: Text('login_required'.t(fallback: 'Login Required')),
+          content: Text(
+            'please_login_to_add_favorites'.t(
+              fallback: 'Please login to add cars to your favorites.',
+            ),
+          ),
           actions: [
             TextButton(
               onPressed: () {
                 Navigator.of(context).pop();
               },
-              child: const Text('Cancel'),
+              child: Text('cancel'.t(fallback: 'Cancel')),
             ),
             TextButton(
               onPressed: () {
                 Navigator.of(context).pop();
               },
-              child: const Text('Login'),
+              child: Text('login'.t(fallback: 'Login')),
             ),
           ],
         );
@@ -285,7 +298,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFFF3B3B),
                 ),
-                child: const Text('Retry'),
+                child: Text('retry'.t(fallback: 'Retry')),
               ),
             ],
           ),
@@ -470,10 +483,10 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
                                 end: Alignment.centerRight,
                               ),
                             ),
-                            child: const Center(
+                            child: Center(
                               child: Text(
-                                'Contact Now',
-                                style: TextStyle(
+                                'contact_now'.t(fallback: 'Contact Now'),
+                                style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
@@ -577,10 +590,12 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
                                 end: Alignment.centerRight,
                               ),
                             ),
-                            child: const Center(
+                            child: Center(
                               child: Text(
-                                'Free Test Drive',
-                                style: TextStyle(
+                                'free_test_drive'.t(
+                                  fallback: 'Free Test Drive',
+                                ),
+                                style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 15,
                                   fontWeight: FontWeight.w700,
@@ -704,8 +719,12 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
                         Share.share(shareUrl);
                       } else {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('Share URL not available'),
+                          SnackBar(
+                            content: Text(
+                              'share_url_not_available'.t(
+                                fallback: 'Share URL not available',
+                              ),
+                            ),
                           ),
                         );
                       }
@@ -725,7 +744,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             children: [
               _buildThumbIcon(
-                'Exterior',
+                'exterior'.t(fallback: 'Exterior'),
                 'assets/images/exterior.png',
                 isSelected: true,
                 onTap: () {
@@ -738,7 +757,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
                 },
               ),
               _buildThumbIcon(
-                'Interior',
+                'interior'.t(fallback: 'Interior'),
                 'assets/images/interior.png',
                 onTap: () {
                   Navigator.push(
@@ -750,7 +769,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
                 },
               ),
               _buildThumbIcon(
-                'Features',
+                'features'.t(fallback: 'Features'),
                 'assets/images/features.png',
                 onTap: () {
                   Navigator.push(
@@ -762,7 +781,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
                 },
               ),
               _buildThumbIcon(
-                'Highlights',
+                'highlights'.t(fallback: 'Highlights'),
                 Icons.auto_awesome,
                 onTap: () {
                   Navigator.push(
@@ -774,7 +793,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
                 },
               ),
               _buildThumbIcon(
-                'Tyres',
+                'tyres'.t(fallback: 'Tyres'),
                 'assets/images/tyers.png',
                 onTap: () {
                   Navigator.push(
@@ -971,9 +990,9 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
               ),
             )
           else
-            const Text(
-              'Price on request',
-              style: TextStyle(
+            Text(
+              'price_on_request'.t(fallback: 'Price on request'),
+              style: const TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w900,
                 color: Colors.black87,
@@ -989,7 +1008,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
     final String sellerName = owner['member_name'] ?? 'Seller';
     final String registerDate = owner['member_register_date'] ?? '';
 
-    String memberSince = 'Member';
+    String memberSince = 'member'.t(fallback: 'Member');
     if (registerDate.isNotEmpty) {
       try {
         final dateTime = DateTime.parse(registerDate);
@@ -1008,9 +1027,10 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
           'Dec',
         ];
         memberSince =
-            "Member since ${months[dateTime.month - 1]} ${dateTime.year}";
+            "${'member_since'.t(fallback: 'Member since')} ${months[dateTime.month - 1].toLowerCase().t(fallback: months[dateTime.month - 1])} ${dateTime.year}";
       } catch (_) {
-        memberSince = "Member since $registerDate";
+        memberSince =
+            "${'member_since'.t(fallback: 'Member since')} $registerDate";
       }
     }
 
@@ -1054,7 +1074,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Posted By $sellerName',
+                  'posted_by'.t(fallback: 'Posted By') + ' $sellerName',
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
@@ -1256,7 +1276,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                'AD ID $adId',
+                '${'ad_id'.t(fallback: 'AD ID')} $adId',
                 style: TextStyle(
                   fontSize: 12,
                   color: Colors.grey.shade600,
@@ -1266,7 +1286,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
               GestureDetector(
                 onTap: _showReportBottomSheet,
                 child: Text(
-                  'REPORT THIS AD',
+                  'report_this_ad'.t(fallback: 'REPORT THIS AD'),
                   style: TextStyle(
                     fontSize: 12,
                     color: Colors.red.shade700,
@@ -1283,13 +1303,13 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
 
   Widget _buildHighlightedFeatures() {
     return _buildSectionContainer(
-      title: 'Highlighted Features',
+      title: 'highlighted_features'.t(fallback: 'Highlighted Features'),
       child: Column(
         children: [
           _buildFeatureGrid(),
           const SizedBox(height: 0),
           _buildOutlineButton(
-            'See all Features',
+            'see_all_features'.t(fallback: 'See all Features'),
             textColor: Colors.red,
             onTap: () {
               Navigator.push(
@@ -1317,12 +1337,12 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
     final color = _getAnyDetailValueName('color');
 
     final items = [
-      {'Engine': engine},
-      {'Registration Year': regYr},
-      {'Seat Capacity': seats},
-      {'Kms Driven': kms},
-      {'Insurance': ins},
-      {'Color': color},
+      {'engine'.t(fallback: 'Engine'): engine},
+      {'registration_year'.t(fallback: 'Registration Year'): regYr},
+      {'seat_capacity'.t(fallback: 'Seat Capacity'): seats},
+      {'kms_driven'.t(fallback: 'Kms Driven'): kms},
+      {'insurance'.t(fallback: 'Insurance'): ins},
+      {'color'.t(fallback: 'Color'): color},
     ];
 
     List<Widget> rows = [];
@@ -1386,7 +1406,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
         additional['project_description'] ?? 'No description provided.';
 
     return _buildSectionContainer(
-      title: 'Description',
+      title: 'description'.t(fallback: 'Description'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1407,7 +1427,9 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
           if (description.length > 100) ...[
             const SizedBox(height: 15),
             _buildOutlineButton(
-              _isDescriptionExpanded ? 'Read Less' : 'Read More',
+              _isDescriptionExpanded
+                  ? 'read_less'.t(fallback: 'Read Less')
+                  : 'read_more'.t(fallback: 'Read More'),
               textColor: Colors.red,
               onTap: () {
                 setState(() {
@@ -1423,21 +1445,21 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
 
   Widget _buildFeaturesAndSpecs() {
     return _buildSectionContainer(
-      title: 'Features & Specifications',
+      title: 'features_specifications'.t(fallback: 'Features & Specifications'),
       child: Column(
         children: [
           const SizedBox(height: 15),
           Row(
             children: [
               _buildTab(
-                'FEATURES',
+                'features_title'.t(fallback: 'FEATURES'),
                 _isFeaturesSelected,
                 onTap: () {
                   setState(() => _isFeaturesSelected = true);
                 },
               ),
               _buildTab(
-                'SPECIFICATIONS',
+                'specifications_title'.t(fallback: 'SPECIFICATIONS'),
                 !_isFeaturesSelected,
                 onTap: () {
                   setState(() => _isFeaturesSelected = false);
@@ -1451,7 +1473,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
               : _buildSpecificationsContent(),
           const SizedBox(height: 20),
           _buildOutlineButton(
-            'View all features',
+            'view_all_features'.t(fallback: 'View all features'),
             textColor: Colors.red,
             onTap: () {
               Navigator.push(
@@ -1552,35 +1574,47 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
     return Column(
       children: [
         if (comfort.isNotEmpty) ...[
-          _buildFeatureSubSection('COMFORT & CONVENIENCE', comfort),
+          _buildFeatureSubSection(
+            'comfort_convenience'.t(fallback: 'COMFORT & CONVENIENCE'),
+            comfort,
+          ),
           const SizedBox(height: 20),
         ],
         if (interior.isNotEmpty) ...[
-          _buildFeatureSubSection('INTERIOR', interior),
+          _buildFeatureSubSection(
+            'interior_title'.t(fallback: 'INTERIOR'),
+            interior,
+          ),
           const SizedBox(height: 20),
         ],
         if (safety.isNotEmpty) ...[
-          _buildFeatureSubSection('SAFETY', safety),
+          _buildFeatureSubSection('safety_title'.t(fallback: 'SAFETY'), safety),
           const SizedBox(height: 20),
         ],
         if (exterior.isNotEmpty) ...[
-          _buildFeatureSubSection('EXTERIOR', exterior),
+          _buildFeatureSubSection(
+            'exterior_title'.t(fallback: 'EXTERIOR'),
+            exterior,
+          ),
           const SizedBox(height: 20),
         ],
         if (entertainment.isNotEmpty) ...[
-          _buildFeatureSubSection('ENTERTAINMENT', entertainment),
+          _buildFeatureSubSection(
+            'entertainment_title'.t(fallback: 'ENTERTAINMENT'),
+            entertainment,
+          ),
         ],
         if (comfort.isEmpty &&
             interior.isEmpty &&
             safety.isEmpty &&
             exterior.isEmpty &&
             entertainment.isEmpty)
-          const Center(
+          Center(
             child: Padding(
-              padding: EdgeInsets.symmetric(vertical: 20),
+              padding: const EdgeInsets.symmetric(vertical: 20),
               child: Text(
-                'No features specified',
-                style: TextStyle(color: Colors.grey),
+                'no_features_specified'.t(fallback: 'No features specified'),
+                style: const TextStyle(color: Colors.grey),
               ),
             ),
           ),
@@ -1594,35 +1628,97 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSpecSection('ENGINE & TRANSMISSION', [
-          {'Engine Displacement': val('displacement')},
-          {'Turbo Charger': val('turbo_charger')},
-          {'Super Charge': val('super_charge')},
-          {'No. of Cylinders': val('no_of_cynlinder')},
-          {'Valve Configuration': val('valve_configuration')},
-        ]),
+        _buildSpecSection(
+          'engine_transmission'.t(fallback: 'ENGINE & TRANSMISSION'),
+          [
+            {
+              'engine_displacement'.t(fallback: 'Engine Displacement'): val(
+                'displacement',
+              ),
+            },
+            {
+              'turbo_charger'.t(fallback: 'Turbo Charger'): val(
+                'turbo_charger',
+              ),
+            },
+            {'super_charge'.t(fallback: 'Super Charge'): val('super_charge')},
+            {
+              'no_of_cylinders'.t(fallback: 'No. of Cylinders'): val(
+                'no_of_cynlinder',
+              ),
+            },
+            {
+              'valve_configuration'.t(fallback: 'Valve Configuration'): val(
+                'valve_configuration',
+              ),
+            },
+          ],
+        ),
         const SizedBox(height: 20),
-        _buildSpecSection('FUEL & PERFORMANCE', [
-          {'Fuel Type': val('fuel_type')},
-          {'Fuel Tank Capacity': val('fuel_tank_capacity')},
-          {'Emission Norm': val('emission_norm_compliance')},
-          {'Top Speed': val('top_speed')},
-        ]),
+        _buildSpecSection(
+          'fuel_performance'.t(fallback: 'FUEL & PERFORMANCE'),
+          [
+            {'fuel_type'.t(fallback: 'Fuel Type'): val('fuel_type')},
+            {
+              'fuel_tank_capacity'.t(fallback: 'Fuel Tank Capacity'): val(
+                'fuel_tank_capacity',
+              ),
+            },
+            {
+              'emission_norm'.t(fallback: 'Emission Norm'): val(
+                'emission_norm_compliance',
+              ),
+            },
+            {'top_speed'.t(fallback: 'Top Speed'): val('top_speed')},
+          ],
+        ),
         const SizedBox(height: 20),
-        _buildSpecSection('SUSPENSION, STEERING & BRAKES', [
-          {'Front Suspension': val('front_suspension')},
-          {'Rear Suspension': val('rear_suspension')},
-          {'Front Brake Type': val('front_brake_typ')},
-          {'Rear Brake Type': val('rear_brake_typ')},
-        ]),
+        _buildSpecSection(
+          'suspension_steering_brakes'.t(
+            fallback: 'SUSPENSION, STEERING & BRAKES',
+          ),
+          [
+            {
+              'front_suspension'.t(fallback: 'Front Suspension'): val(
+                'front_suspension',
+              ),
+            },
+            {
+              'rear_suspension'.t(fallback: 'Rear Suspension'): val(
+                'rear_suspension',
+              ),
+            },
+            {
+              'front_brake_type'.t(fallback: 'Front Brake Type'): val(
+                'front_brake_typ',
+              ),
+            },
+            {
+              'rear_brake_type'.t(fallback: 'Rear Brake Type'): val(
+                'rear_brake_typ',
+              ),
+            },
+          ],
+        ),
         const SizedBox(height: 20),
-        _buildSpecSection('DIMENSIONS & CAPACITY', [
-          {'Length': val('length')},
-          {'Width': val('width')},
-          {'Height': val('height')},
-          {'Seating Capacity': val('seating_capacity')},
-          {'Ground Clearance': val('ground_clearance_unladen')},
-        ]),
+        _buildSpecSection(
+          'dimensions_capacity'.t(fallback: 'DIMENSIONS & CAPACITY'),
+          [
+            {'length'.t(fallback: 'Length'): val('length')},
+            {'width'.t(fallback: 'Width'): val('width')},
+            {'height'.t(fallback: 'Height'): val('height')},
+            {
+              'seating_capacity'.t(fallback: 'Seating Capacity'): val(
+                'seating_capacity',
+              ),
+            },
+            {
+              'ground_clearance'.t(fallback: 'Ground Clearance'): val(
+                'ground_clearance_unladen',
+              ),
+            },
+          ],
+        ),
       ],
     );
   }
@@ -1769,9 +1865,9 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Recommended used cars',
-            style: TextStyle(
+          Text(
+            'recommended_used_cars'.t(fallback: 'Recommended used cars'),
+            style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w900,
               color: Color(0xFF2D2F3A),
@@ -1980,7 +2076,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
     }
 
     return _buildSectionContainer(
-      title: 'Images',
+      title: 'images'.t(fallback: 'Images'),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

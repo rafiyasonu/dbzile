@@ -5,6 +5,7 @@ import 'package:dbzile/core/theme/app_colors.dart';
 import 'compare_page.dart';
 import 'search_page.dart';
 import 'car_list_page.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 class CompareSelectionPage extends StatefulWidget {
   const CompareSelectionPage({super.key});
@@ -173,14 +174,20 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
     return {
       'id': project['project_id'] ?? '',
       'title': title,
-      'kms': kms.isNotEmpty ? kms : 'N/A',
-      'transmission': transmission.isNotEmpty ? transmission : 'N/A',
-      'fuelType': fuelType.isNotEmpty ? fuelType : 'N/A',
-      'price': price.isNotEmpty ? price : 'Price on request',
+      'kms': kms.isNotEmpty ? kms : 'n_a'.t(fallback: 'N/A'),
+      'transmission': transmission.isNotEmpty
+          ? transmission
+          : 'n_a'.t(fallback: 'N/A'),
+      'fuelType': fuelType.isNotEmpty ? fuelType : 'n_a'.t(fallback: 'N/A'),
+      'price': price.isNotEmpty
+          ? price
+          : 'price_on_request'.t(fallback: 'Price on request'),
       'priceValue': double.tryParse(project['price'].toString()) ?? 0,
       'currency': project['price_currency'] ?? 'AED',
       'imageUrl': imageUrl,
-      'location': location.isNotEmpty ? location : 'Location not specified',
+      'location': location.isNotEmpty
+          ? location
+          : 'location_not_specified'.t(fallback: 'Location not specified'),
       'modelYear': modelYear,
       'registrationYear': registrationYear,
       'owner': owner,
@@ -266,9 +273,11 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
                           ),
                         ),
                         const SizedBox(width: 8),
-                        const Text(
-                          'Popular Comparisons',
-                          style: TextStyle(
+                        Text(
+                          'popular_comparisons'.t(
+                            fallback: 'Popular Comparisons',
+                          ),
+                          style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w900,
                             color: AppColors.textPrimary,
@@ -288,12 +297,14 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
                       ),
                     )
                   else if (_carsList.length < 2)
-                    const Center(
+                    Center(
                       child: Padding(
-                        padding: EdgeInsets.symmetric(vertical: 40),
+                        padding: const EdgeInsets.symmetric(vertical: 40),
                         child: Text(
-                          'No dynamic comparisons available',
-                          style: TextStyle(
+                          'no_dynamic_comparisons_available'.t(
+                            fallback: 'No dynamic comparisons available',
+                          ),
+                          style: const TextStyle(
                             color: AppColors.textSecondary,
                             fontWeight: FontWeight.w600,
                           ),
@@ -350,9 +361,11 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
             ),
           ),
           const SizedBox(width: 15),
-          const Text(
-            'Compare to buy the right car',
-            style: TextStyle(
+          Text(
+            'compare_to_buy_the_right_car'.t(
+              fallback: 'Compare to buy the right car',
+            ),
+            style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w900,
               color: AppColors.textPrimary,
@@ -395,7 +408,7 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
                     shape: BoxShape.circle,
                   ),
                   child: Text(
-                    'VS',
+                    'vs'.t(fallback: 'VS'),
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w900,
@@ -452,10 +465,12 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
                           colors: [Colors.grey.shade300, Colors.grey.shade400],
                         ),
                 ),
-                child: const Center(
+                child: Center(
                   child: Text(
-                    'Compare Selected Cars',
-                    style: TextStyle(
+                    'compare_selected_cars'.t(
+                      fallback: 'Compare Selected Cars',
+                    ),
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 15,
                       fontWeight: FontWeight.w900,
@@ -502,7 +517,7 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Select Car $slot',
+                '${'select_car'.t(fallback: 'Select Car')} $slot',
                 style: const TextStyle(
                   fontSize: 12,
                   color: AppColors.primary,
@@ -715,10 +730,10 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
                         ),
                       ],
                     ),
-                    child: const Center(
+                    child: Center(
                       child: Text(
-                        'Vs',
-                        style: TextStyle(
+                        'vs'.t(fallback: 'Vs'),
+                        style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.w900,
                           fontSize: 15,
@@ -835,8 +850,8 @@ class _CompareSelectionPageState extends State<CompareSelectionPage> {
                     ),
                     child: Center(
                       child: Text(
-                        'COMPARE NOW',
-                        style: TextStyle(
+                        'compare_now'.t(fallback: 'COMPARE NOW'),
+                        style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w900,
                           color: AppColors.primary,

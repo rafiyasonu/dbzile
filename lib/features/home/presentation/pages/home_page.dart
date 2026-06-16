@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:dbzile/features/home/presentation/widgets/home_widgets.dart';
 import 'package:dbzile/features/postad/presentation/pages/post_ad_page.dart';
 import 'package:dbzile/utils/auth_user.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -91,9 +92,11 @@ class _HomePageState extends State<HomePage> {
                       banners: hasBanners ? _homeData['banner'] : null,
                     ),
 
-                    const SectionHeader(
-                      title: 'Buy New Car',
-                      badge: 'GET UP TO 30% OFF',
+                    SectionHeader(
+                      title: 'buy_new_car'.t(fallback: 'Buy New Car'),
+                      badge: 'get_up_to_30_off'.t(
+                        fallback: 'GET UP TO 30% OFF',
+                      ),
                     ),
                     SizedBox(
                       height: 160,
@@ -114,20 +117,33 @@ class _HomePageState extends State<HomePage> {
                                       Color bgColor = const Color(0xFF1E2A44);
 
                                       if (index == 0) {
-                                        title = 'Top Selling\nCars';
-                                        subtitle = 'Lorem ipsum\ndolor sit';
+                                        title = 'top_selling_cars'.t(
+                                          fallback: 'Top Selling\nCars',
+                                        );
+                                        subtitle = 'lorem_ipsum_dolor_sit'.t(
+                                          fallback: 'Lorem ipsum\ndolor sit',
+                                        );
                                         fallbackAsset =
                                             'assets/images/buy_car1.png';
                                         bgColor = const Color(0xFF1E2A44);
                                       } else if (index == 1) {
-                                        title = 'Under\n₹10 Lakh';
-                                        subtitle = 'Budget friendly\npicks';
+                                        title = 'under_10_lakh'.t(
+                                          fallback: 'Under\n₹10 Lakh',
+                                        );
+                                        subtitle = 'budget_friendly_picks'.t(
+                                          fallback: 'Budget friendly\npicks',
+                                        );
                                         fallbackAsset =
                                             'assets/images/buy_car2.png';
                                         bgColor = const Color(0xFF9E7724);
                                       } else {
-                                        title = 'Best\nFamily Cars';
-                                        subtitle = 'Safe - Spacial -\nReliable';
+                                        title = 'best_family_cars'.t(
+                                          fallback: 'Best\nFamily Cars',
+                                        );
+                                        subtitle = 'safe_spacial_reliable'.t(
+                                          fallback:
+                                              'Safe - Spacial -\nReliable',
+                                        );
                                         fallbackAsset =
                                             'assets/images/buy_car3.png';
                                         bgColor = const Color(0xFF4A0E2A);
@@ -149,31 +165,46 @@ class _HomePageState extends State<HomePage> {
                                     .toList(),
                                 const SizedBox(width: 15),
                               ]
-                            : const [
+                            : [
                                 NewCarCard(
-                                  title: 'Top Selling\nCars',
-                                  subtitle: 'Lorem ipsum\ndolor sit',
+                                  title: 'top_selling_cars'.t(
+                                    fallback: 'Top Selling\nCars',
+                                  ),
+                                  subtitle: 'lorem_ipsum_dolor_sit'.t(
+                                    fallback: 'Lorem ipsum\ndolor sit',
+                                  ),
                                   image: 'assets/images/buy_car1.png',
-                                  bgColor: Color(0xFF1E2A44),
+                                  bgColor: const Color(0xFF1E2A44),
                                 ),
                                 NewCarCard(
-                                  title: 'Under\n₹10 Lakh',
-                                  subtitle: 'Budget friendly\npicks',
+                                  title: 'under_10_lakh'.t(
+                                    fallback: 'Under\n₹10 Lakh',
+                                  ),
+                                  subtitle: 'budget_friendly_picks'.t(
+                                    fallback: 'Budget friendly\npicks',
+                                  ),
                                   image: 'assets/images/buy_car2.png',
-                                  bgColor: Color(0xFF9E7724),
+                                  bgColor: const Color(0xFF9E7724),
                                 ),
                                 NewCarCard(
-                                  title: 'Best\nFamily Cars',
-                                  subtitle: 'Safe - Spacial -\nReliable',
+                                  title: 'best_family_cars'.t(
+                                    fallback: 'Best\nFamily Cars',
+                                  ),
+                                  subtitle: 'safe_spacial_reliable'.t(
+                                    fallback: 'Safe - Spacial -\nReliable',
+                                  ),
                                   image: 'assets/images/buy_car3.png',
-                                  bgColor: Color(0xFF4A0E2A),
+                                  bgColor: const Color(0xFF4A0E2A),
                                 ),
-                                SizedBox(width: 15),
+                                const SizedBox(width: 15),
                               ],
                       ),
                     ),
-
-                    const SectionHeader(title: 'Best Deals for Used car'),
+                    SectionHeader(
+                      title: 'best_deals_for_used_car'.t(
+                        fallback: 'Best Deals for Used car',
+                      ),
+                    ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 15),
                       child: Row(
@@ -192,15 +223,21 @@ class _HomePageState extends State<HomePage> {
                                         Alignment.bottomRight;
 
                                     if (index == 0) {
-                                      title = 'Budget\nused cars';
+                                      title = 'budget_used_cars'.t(
+                                        fallback: 'Budget\nused cars',
+                                      );
                                       fallbackAsset =
                                           'assets/images/used_car1.png';
                                     } else if (index == 1) {
-                                      title = 'Mid Range\nused cars';
+                                      title = 'mid_range_used_cars'.t(
+                                        fallback: 'Mid Range\nused cars',
+                                      );
                                       fallbackAsset =
                                           'assets/images/used_car2.png';
                                     } else {
-                                      title = 'Premium\nused cars';
+                                      title = 'premium_used_cars'.t(
+                                        fallback: 'Premium\nused cars',
+                                      );
                                       fallbackAsset =
                                           'assets/images/used_car3.png';
                                       imageAlignment = Alignment.bottomLeft;
@@ -228,28 +265,34 @@ class _HomePageState extends State<HomePage> {
                                     list.add(element);
                                     return list;
                                   })
-                            : const [
+                            : [
                                 Expanded(
                                   child: UsedCarDealCard(
-                                    title: 'Budget\nused cars',
+                                    title: 'budget_used_cars'.t(
+                                      fallback: 'Budget\nused cars',
+                                    ),
                                     image: 'assets/images/used_car1.png',
-                                    bgColor: Color(0xFFC62828),
+                                    bgColor: const Color(0xFFC62828),
                                   ),
                                 ),
-                                SizedBox(width: 10),
+                                const SizedBox(width: 10),
                                 Expanded(
                                   child: UsedCarDealCard(
-                                    title: 'Mid Range\nused cars',
+                                    title: 'mid_range_used_cars'.t(
+                                      fallback: 'Mid Range\nused cars',
+                                    ),
                                     image: 'assets/images/used_car2.png',
-                                    bgColor: Color(0xFFC62828),
+                                    bgColor: const Color(0xFFC62828),
                                   ),
                                 ),
-                                SizedBox(width: 10),
+                                const SizedBox(width: 10),
                                 Expanded(
                                   child: UsedCarDealCard(
-                                    title: 'Premium\nused cars',
+                                    title: 'premium_used_cars'.t(
+                                      fallback: 'Premium\nused cars',
+                                    ),
                                     image: 'assets/images/used_car3.png',
-                                    bgColor: Color(0xFFC62828),
+                                    bgColor: const Color(0xFFC62828),
                                     imageAlignment: Alignment.bottomLeft,
                                   ),
                                 ),
@@ -267,17 +310,25 @@ class _HomePageState extends State<HomePage> {
                           ),
                         );
                       },
-                      child: const ServiceBanner(
-                        title: 'Sell Your car in Just 2 Minutes!',
-                        subtitle: 'Get More Views, get Better Offers',
-                        buttonText: 'Post your ad',
-                        bgColor: Color(0xFF462615),
+                      child: ServiceBanner(
+                        title: 'sell_your_car_in_just_2_minutes'.t(
+                          fallback: 'Sell Your car in Just 2 Minutes!',
+                        ),
+                        subtitle: 'get_more_views_get_better_offers'.t(
+                          fallback: 'Get More Views, get Better Offers',
+                        ),
+                        buttonText: 'post_your_ad'.t(fallback: 'Post your ad'),
+                        bgColor: const Color(0xFF462615),
                         backgroundImage: 'assets/images/banner_background.png',
                         buttonTextColor: Colors.white,
                       ),
                     ),
 
-                    const SectionHeader(title: 'Recommended used cars'),
+                    SectionHeader(
+                      title: 'recommended_used_cars'.t(
+                        fallback: 'Recommended used cars',
+                      ),
+                    ),
                     SizedBox(
                       height: 290,
                       child: ListView(
@@ -385,23 +436,27 @@ class _HomePageState extends State<HomePage> {
                     const SizedBox(height: 28),
                     const CompareCarsBanner(),
 
-                    const SectionHeader(
-                      title: 'Need help to finding the right car?',
+                    SectionHeader(
+                      title: 'need_help_to_finding_the_right_car'.t(
+                        fallback: 'Need help to finding the right car?',
+                      ),
                     ),
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 15),
                       child: Row(
-                        children: const [
+                        children: [
                           HelpCard(
-                            title: 'Ask on Chat',
+                            title: 'ask_on_chat'.t(fallback: 'Ask on Chat'),
                             image: 'assets/images/help1.png',
-                            bgColor: Color(0xFFEEF2FF),
+                            bgColor: const Color(0xFFEEF2FF),
                           ),
-                          SizedBox(width: 15),
+                          const SizedBox(width: 15),
                           HelpCard(
-                            title: 'Call car expert',
+                            title: 'call_car_expert'.t(
+                              fallback: 'Call car expert',
+                            ),
                             image: 'assets/images/help2.png',
-                            bgColor: Color(0xFFEEF2FF),
+                            bgColor: const Color(0xFFEEF2FF),
                           ),
                         ],
                       ),
@@ -410,7 +465,11 @@ class _HomePageState extends State<HomePage> {
                     const SizedBox(height: 28),
                     const BusinessBanner(),
 
-                    const SectionHeader(title: 'Recommended Accessories'),
+                    SectionHeader(
+                      title: 'recommended_accessories'.t(
+                        fallback: 'Recommended Accessories',
+                      ),
+                    ),
                     SizedBox(
                       height: 210,
                       child: ListView(
@@ -449,18 +508,18 @@ class _HomePageState extends State<HomePage> {
                                 }).toList(),
                                 const SizedBox(width: 15),
                               ]
-                            : const [
+                            : [
                                 AccessoryCard(
-                                  title: 'Car Tyres',
+                                  title: 'car_tyres'.t(fallback: 'Car Tyres'),
                                   price: '₹1200',
                                   image: 'assets/images/accessories.png',
                                 ),
                                 AccessoryCard(
-                                  title: 'Batteries',
+                                  title: 'batteries'.t(fallback: 'Batteries'),
                                   price: '₹1200',
                                   image: 'assets/images/accessories1.png',
                                 ),
-                                SizedBox(width: 15),
+                                const SizedBox(width: 15),
                               ],
                       ),
                     ),

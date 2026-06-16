@@ -9,6 +9,7 @@ import 'package:dbzile/features/auth/presentation/widgets/auth_widgets.dart';
 import 'package:dbzile/features/location/presentation/pages/location_selection_page.dart';
 import 'package:dbzile/core/session/session.dart';
 import 'package:dbzile/utils/auth_user.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 class OtpPage extends StatefulWidget {
   final String email;
@@ -113,20 +114,25 @@ class _OtpPageState extends State<OtpPage> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  const Text(
-                    'Autofill Verification Code?',
+                  Text(
+                    'autofill_verification_code'.t(
+                      fallback: 'Autofill Verification Code?',
+                    ),
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                       color: Color(0xFF2D2F3A),
                     ),
                   ),
                   const SizedBox(height: 10),
-                  const Text(
-                    'We detected an OTP code sent to your email. Would you like to autofill it?',
+                  Text(
+                    'we_detected_an_otp_code_sent_to_your_email_would_you_like_to_autofill_it'.t(
+                      fallback:
+                          'We detected an OTP code sent to your email. Would you like to autofill it?',
+                    ),
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 14,
                       color: Colors.black54,
                       height: 1.4,
@@ -148,9 +154,9 @@ class _OtpPageState extends State<OtpPage> {
                             borderRadius: BorderRadius.circular(10),
                           ),
                         ),
-                        child: const Text(
-                          'No, thanks',
-                          style: TextStyle(
+                        child: Text(
+                          'no_thanks'.t(fallback: 'No, thanks'),
+                          style: const TextStyle(
                             color: Colors.black54,
                             fontWeight: FontWeight.w600,
                           ),
@@ -170,9 +176,9 @@ class _OtpPageState extends State<OtpPage> {
                             borderRadius: BorderRadius.circular(10),
                           ),
                         ),
-                        child: const Text(
-                          'Autofill',
-                          style: TextStyle(fontWeight: FontWeight.w600),
+                        child: Text(
+                          'autofill'.t(fallback: 'Autofill'),
+                          style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
                       ),
                     ),
@@ -225,7 +231,9 @@ class _OtpPageState extends State<OtpPage> {
 
       if (response != null && response['status'].toString() == "1") {
         final newOtp = response['otp']?.toString() ?? '';
-        final message = response['message'] ?? 'OTP resent successfully!';
+        final message =
+            response['message'] ??
+            'otp_resent_successfully'.t(fallback: 'OTP resent successfully!');
 
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(message), backgroundColor: Colors.green),
@@ -237,7 +245,9 @@ class _OtpPageState extends State<OtpPage> {
 
         _startTimer();
       } else {
-        final message = response?['message'] ?? 'Failed to resend OTP.';
+        final message =
+            response?['message'] ??
+            'failed_to_resend_otp'.t(fallback: 'Failed to resend OTP.');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(message), backgroundColor: Colors.redAccent),
         );
@@ -264,8 +274,12 @@ class _OtpPageState extends State<OtpPage> {
         .join();
     if (enteredOtp.length < 4) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter the full 4-digit OTP'),
+        SnackBar(
+          content: Text(
+            'please_enter_the_full_4_digit_otp'.t(
+              fallback: 'Please enter the full 4-digit OTP',
+            ),
+          ),
           backgroundColor: Colors.orange,
         ),
       );
@@ -349,7 +363,7 @@ class _OtpPageState extends State<OtpPage> {
           final prefs = await SharedPreferences.getInstance();
           if (memberData != null) {
             await prefs.setString("member_data", jsonEncode(memberData));
-            
+
             // Extract and save device token/type from memberData response
             final String deviceType = Platform.isIOS ? 'ios' : 'android';
             String? deviceToken;
@@ -362,7 +376,7 @@ class _OtpPageState extends State<OtpPage> {
             } else if (deviceTokenData is String) {
               deviceToken = deviceTokenData;
             }
-            
+
             if (deviceToken != null && deviceToken.isNotEmpty) {
               await prefs.setString("device_token", deviceToken);
               await prefs.setString("device_type", deviceType);
@@ -398,14 +412,20 @@ class _OtpPageState extends State<OtpPage> {
           );
         } else {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Auth token missing in backend response'),
+            SnackBar(
+              content: Text(
+                'auth_token_missing'.t(
+                  fallback: 'Auth token missing in backend response',
+                ),
+              ),
               backgroundColor: Colors.orange,
             ),
           );
         }
       } else {
-        String message = 'Invalid OTP code. Please try again.';
+        String message = 'invalid_otp_code_please_try_again'.t(
+          fallback: 'Invalid OTP code. Please try again.',
+        );
         if (response != null) {
           dynamic errorVal;
           if (response is Map) {
@@ -514,9 +534,9 @@ class _OtpPageState extends State<OtpPage> {
 
                 const SizedBox(height: 45),
 
-                const Text(
-                  'Verify your email id',
-                  style: TextStyle(
+                Text(
+                  'verify_your_email_id'.t(fallback: 'Verify your email id'),
+                  style: const TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.w900,
                     color: Color(0xFF2D2F3A),
@@ -524,7 +544,7 @@ class _OtpPageState extends State<OtpPage> {
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'OTP has been sent to ${widget.email}',
+                  '${'otp_has_been_sent_to'.t(fallback: 'OTP has been sent to')} ${widget.email}',
                   style: const TextStyle(
                     fontSize: 16,
                     color: Colors.black45,
@@ -564,15 +584,17 @@ class _OtpPageState extends State<OtpPage> {
                       child: RichText(
                         text: TextSpan(
                           children: [
-                            const TextSpan(
-                              text: "Didn't get it? ",
-                              style: TextStyle(
+                            TextSpan(
+                              text: 'didnt_get_it'.t(
+                                fallback: "Didn't get it? ",
+                              ),
+                              style: const TextStyle(
                                 color: Colors.black54,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
                             TextSpan(
-                              text: "Send OTP",
+                              text: 'send_otp'.t(fallback: "Send OTP"),
                               style: TextStyle(
                                 color: _timerSeconds == 0
                                     ? const Color(0xFFFF4B2B)
@@ -601,7 +623,10 @@ class _OtpPageState extends State<OtpPage> {
                           ),
                         ),
                       )
-                    : AuthButton(text: 'Verify OTP', onTap: _verifyOtp),
+                    : AuthButton(
+                        text: 'verify_otp'.t(fallback: 'Verify OTP'),
+                        onTap: _verifyOtp,
+                      ),
               ],
             ),
           ),

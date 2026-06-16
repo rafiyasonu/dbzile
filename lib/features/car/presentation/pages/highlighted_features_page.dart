@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 class HighlightedFeaturesPage extends StatefulWidget {
   final Map<String, dynamic>? carDetails;
@@ -276,9 +277,9 @@ class _HighlightedFeaturesPageState extends State<HighlightedFeaturesPage> {
                     ),
                   ),
                   const SizedBox(width: 15),
-                  const Text(
-                    'Highlighted Features',
-                    style: TextStyle(
+                  Text(
+                    'highlighted_features'.t(fallback: 'Highlighted Features'),
+                    style: const TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w900,
                       color: Color(0xFF2D2F3A),
@@ -336,7 +337,7 @@ class _HighlightedFeaturesPageState extends State<HighlightedFeaturesPage> {
                 ),
               ),
               child: Text(
-                _categories[index],
+                _getCategoryLabel(_categories[index]),
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
@@ -369,12 +370,39 @@ class _HighlightedFeaturesPageState extends State<HighlightedFeaturesPage> {
     );
   }
 
+  String _getCategoryLabel(String category) {
+    if (category == 'Engine &\nTransmission') {
+      return 'engine_and_transmission'.t(fallback: category);
+    } else if (category == 'Fuel &\nPerformance') {
+      return 'fuel_and_performance'.t(fallback: category);
+    } else if (category == 'Suspension,\nSteering & Brakes') {
+      return 'suspension_steering_and_brakes'.t(fallback: category);
+    } else if (category == 'Dimensions &\nCapacity') {
+      return 'dimensions_and_capacity'.t(fallback: category);
+    }
+    return category;
+  }
+
+  String _getSectionTitle(String title) {
+    final cleanTitle = title.toUpperCase();
+    if (cleanTitle == 'ENGINE & TRANSMISSION') {
+      return 'engine_and_transmission'.t(fallback: title);
+    } else if (cleanTitle == 'FUEL & PERFORMANCE') {
+      return 'fuel_and_performance'.t(fallback: title);
+    } else if (cleanTitle == 'SUSPENSION, STEERING & BRAKES') {
+      return 'suspension_steering_and_brakes'.t(fallback: title);
+    } else if (cleanTitle == 'DIMENSIONS & CAPACITY') {
+      return 'dimensions_and_capacity'.t(fallback: title);
+    }
+    return title;
+  }
+
   Widget _buildSpecSection(String title, List<Map<String, String>> items) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          title,
+          _getSectionTitle(title),
           style: const TextStyle(
             fontSize: 13,
             fontWeight: FontWeight.w800,
@@ -396,7 +424,7 @@ class _HighlightedFeaturesPageState extends State<HighlightedFeaturesPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        label,
+                        label.toLowerCase().replaceAll(' ', '_').replaceAll('&', 'and').replaceAll(',', '').t(fallback: label),
                         style: TextStyle(
                           fontSize: 13,
                           color: Colors.grey.shade500,

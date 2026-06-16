@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:dbzile/core/session/session.dart';
 import 'features/splash/presentation/pages/splash_page.dart';
 import 'package:dbzile/utils/onesignal_service.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -11,25 +12,48 @@ void main() async {
   // Initialize OneSignal service
   await OneSignalService().init();
 
+  // Initialize Translation service
+  await TranslationService().init();
+
   runApp(const MyApp());
 }
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
+  void _rebuildAllElements(Element element) {
+    try {
+      element.markNeedsBuild();
+    } catch (_) {}
+    try {
+      element.visitChildren(_rebuildAllElements);
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Dbzile',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-        useMaterial3: true,
-        textTheme: GoogleFonts.plusJakartaSansTextTheme(),
-        fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
-        scaffoldBackgroundColor: const Color(0xFFF8F9FB),
-      ),
-      home: const SplashPage(),
+    return ValueListenableBuilder<String>(
+      valueListenable: TranslationService().languageNotifier,
+      builder: (context, langCode, child) {
+        // Force a recursive rebuild of the entire element tree on the next frame
+        // to update all static translations instantly without restarting the app state
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          _rebuildAllElements(context as Element);
+        });
+
+        return MaterialApp(
+          title: 'Dbzile',
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+            useMaterial3: true,
+            textTheme: GoogleFonts.plusJakartaSansTextTheme(),
+            fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
+            scaffoldBackgroundColor: const Color(0xFFF8F9FB),
+          ),
+          home: const SplashPage(),
+        );
+      },
     );
   }
 }

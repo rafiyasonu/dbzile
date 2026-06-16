@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:dbzile/utils/auth_user.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 class ContactSellerPage extends StatefulWidget {
   final String projectId;
@@ -74,15 +75,28 @@ class _ContactSellerPageState extends State<ContactSellerPage> {
     final note = _noteController.text.trim();
 
     if (name.isEmpty) {
-      _showSnackBar('Please enter your name', Colors.orange);
+      _showSnackBar(
+        'please_enter_your_name'.t(fallback: 'Please enter your name'),
+        Colors.orange,
+      );
       return;
     }
     if (phone.isEmpty) {
-      _showSnackBar('Please enter your phone number', Colors.orange);
+      _showSnackBar(
+        'please_enter_your_phone_number'.t(
+          fallback: 'Please enter your phone number',
+        ),
+        Colors.orange,
+      );
       return;
     }
     if (email.isEmpty) {
-      _showSnackBar('Please enter your email address', Colors.orange);
+      _showSnackBar(
+        'please_enter_your_email_address'.t(
+          fallback: 'Please enter your email address',
+        ),
+        Colors.orange,
+      );
       return;
     }
 
@@ -98,7 +112,9 @@ class _ContactSellerPageState extends State<ContactSellerPage> {
         'project_id': widget.projectId,
         'message': note.isNotEmpty
             ? note
-            : 'I am interested in this car to buy',
+            : 'i_am_interested_in_this_car_to_buy'.t(
+                fallback: 'I am interested in this car to buy',
+              ),
       };
 
       final Map<String, dynamic> extraQuery = {};
@@ -120,7 +136,10 @@ class _ContactSellerPageState extends State<ContactSellerPage> {
 
       if (response != null && response['status'] == 1) {
         _showSnackBar(
-          response['message'] ?? 'Request sent successfully!',
+          response['message'] ??
+              'request_sent_successfully'.t(
+                fallback: 'Request sent successfully!',
+              ),
           Colors.green,
         );
         Future.delayed(const Duration(seconds: 1), () {
@@ -130,7 +149,8 @@ class _ContactSellerPageState extends State<ContactSellerPage> {
         });
       } else {
         _showSnackBar(
-          response?['message'] ?? 'Failed to send enquiry',
+          response?['message'] ??
+              'failed_to_send_enquiry'.t(fallback: 'Failed to send enquiry'),
           Colors.red,
         );
       }
@@ -170,28 +190,34 @@ class _ContactSellerPageState extends State<ContactSellerPage> {
                     _buildCarCard(),
                     const SizedBox(height: 20),
                     _buildTextField(
-                      label: 'Your Name*',
+                      label: 'your_name'.t(fallback: 'Your Name') + '*',
                       controller: _nameController,
-                      hintText: 'Enter your name',
+                      hintText: 'enter_your_name'.t(
+                        fallback: 'Enter your name',
+                      ),
                     ),
                     const SizedBox(height: 15),
                     _buildTextField(
-                      label: 'Phone Number*',
+                      label: 'phone_number'.t(fallback: 'Phone Number') + '*',
                       controller: _phoneController,
-                      hintText: 'Enter your phone number',
+                      hintText: 'enter_your_phone_number'.t(
+                        fallback: 'Enter your phone number',
+                      ),
                       keyboardType: TextInputType.phone,
                     ),
                     const SizedBox(height: 15),
                     _buildTextField(
-                      label: 'Email Address*',
+                      label: 'email_address'.t(fallback: 'Email Address') + '*',
                       controller: _emailController,
-                      hintText: 'Enter your email address',
+                      hintText: 'enter_your_email_address'.t(
+                        fallback: 'Enter your email address',
+                      ),
                       keyboardType: TextInputType.emailAddress,
                     ),
 
-                    const Text(
-                      'Message Note',
-                      style: TextStyle(
+                    Text(
+                      'message_note'.t(fallback: 'Message Note'),
+                      style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w800,
                         color: Color(0xFF2D2F3A),
@@ -235,9 +261,9 @@ class _ContactSellerPageState extends State<ContactSellerPage> {
                 ),
               ),
               const SizedBox(width: 15),
-              const Text(
-                'Contact Seller',
-                style: TextStyle(
+              Text(
+                'contact_seller'.t(fallback: 'Contact Seller'),
+                style: const TextStyle(
                   fontSize: 19,
                   fontWeight: FontWeight.w900,
                   color: Color(0xFF2D2F3A),
@@ -385,7 +411,7 @@ class _ContactSellerPageState extends State<ContactSellerPage> {
         controller: _noteController,
         maxLines: null,
         decoration: InputDecoration(
-          hintText: 'Note',
+          hintText: 'note'.t(fallback: 'Note'),
           hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 14),
           border: InputBorder.none,
           isDense: true,
@@ -422,9 +448,9 @@ class _ContactSellerPageState extends State<ContactSellerPage> {
                       strokeWidth: 2.5,
                     ),
                   )
-                : const Text(
-                    'Send Message',
-                    style: TextStyle(
+                : Text(
+                    'send_message'.t(fallback: 'Send Message'),
+                    style: const TextStyle(
                       color: Colors.white,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,

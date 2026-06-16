@@ -14,6 +14,7 @@ import '../../../location/presentation/pages/location_selection_page.dart';
 import '../../../auth/presentation/pages/login_page.dart';
 import '../../../../core/session/session.dart';
 import 'package:dbzile/core/api_config.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 String? resolveImageUrl(String? url) {
   if (url == null) return null;
@@ -220,9 +221,9 @@ class _HomeHeaderState extends State<HomeHeader> {
                 children: [
                   const Icon(Icons.search, color: Colors.white70, size: 24),
                   const SizedBox(width: 10),
-                  const Text(
-                    'Search cars',
-                    style: TextStyle(
+                  Text(
+                    'search_cars'.t(fallback: 'Search cars'),
+                    style: const TextStyle(
                       color: Colors.white70,
                       fontSize: 15,
                       fontWeight: FontWeight.w500,
@@ -395,7 +396,10 @@ class _HomeHeaderState extends State<HomeHeader> {
                   SizedBox(
                     height: 20,
                     child: Text(
-                      label,
+                      label
+                          .toLowerCase()
+                          .replaceAll(' ', '_')
+                          .t(fallback: label),
                       textAlign: TextAlign.center,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -580,7 +584,7 @@ class SectionHeader extends StatelessWidget {
       child: Row(
         children: [
           Text(
-            title,
+            title.t(fallback: title),
             style: const TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w900,
@@ -600,7 +604,7 @@ class SectionHeader extends StatelessWidget {
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Text(
-                badge!,
+                badge!.t(fallback: badge),
                 style: const TextStyle(
                   color: Colors.white,
                   fontSize: 9,
@@ -1417,9 +1421,9 @@ class CompareCarsBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Text(
-                  'Compare Cars',
-                  style: TextStyle(
+                Text(
+                  'compare_cars'.t(fallback: 'Compare Cars'),
+                  style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w900,
                     color: Colors.white,
@@ -1427,11 +1431,13 @@ class CompareCarsBanner extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 6),
-                const SizedBox(
+                SizedBox(
                   width: 170,
                   child: Text(
-                    'Compare features, price & find the best one',
-                    style: TextStyle(
+                    'compare_features_price_find_the_best_one'.t(
+                      fallback: 'Compare features, price & find the best one',
+                    ),
+                    style: const TextStyle(
                       fontSize: 13,
                       color: Colors.white,
                       fontWeight: FontWeight.w600,
@@ -1458,9 +1464,9 @@ class CompareCarsBanner extends StatelessWidget {
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Text(
-                      'Compare Now',
-                      style: TextStyle(
+                    child: Text(
+                      'compare_now'.t(fallback: 'Compare Now'),
+                      style: const TextStyle(
                         color: Color(0xFFFF3D00),
                         fontWeight: FontWeight.w900,
                         fontSize: 13,
@@ -1531,9 +1537,9 @@ class BusinessBanner extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  const Text(
-                    'Built for Business',
-                    style: TextStyle(
+                  Text(
+                    'built_for_business'.t(fallback: 'Built for Business'),
+                    style: const TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w900,
                       color: Colors.white,
@@ -1541,9 +1547,9 @@ class BusinessBanner extends StatelessWidget {
                       height: 1.3,
                     ),
                   ),
-                  const Text(
-                    'Built to Last.',
-                    style: TextStyle(
+                  Text(
+                    'built_to_last'.t(fallback: 'Built to Last.'),
+                    style: const TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.w900,
                       color: Colors.deepOrangeAccent,
@@ -1552,9 +1558,11 @@ class BusinessBanner extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
-                    'Compare features, price',
-                    style: TextStyle(
+                  Text(
+                    'compare_features_price'.t(
+                      fallback: 'Compare features, price',
+                    ),
+                    style: const TextStyle(
                       fontSize: 13,
                       color: Colors.white,
                       fontWeight: FontWeight.w600,
@@ -1579,9 +1587,9 @@ class BusinessBanner extends StatelessWidget {
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      child: const Text(
-                        'Explore Now',
-                        style: TextStyle(
+                      child: Text(
+                        'explore_now'.t(fallback: 'Explore Now'),
+                        style: const TextStyle(
                           color: Color(0xFF2D2F3A),
                           fontWeight: FontWeight.w900,
                           fontSize: 14,
@@ -1722,38 +1730,28 @@ class CustomBottomNavBar extends StatelessWidget {
                                     ),
                                   ),
                                   const SizedBox(height: 16),
-                                  const Text(
-                                    'Login Required',
-                                    style: TextStyle(
+                                  Text(
+                                    'login_required'.t(
+                                      fallback: 'Login Required',
+                                    ),
+                                    style: const TextStyle(
                                       fontSize: 20,
                                       fontWeight: FontWeight.w900,
                                       color: Color(0xFF2D2F3A),
                                     ),
                                   ),
                                   const SizedBox(height: 8),
-                                  RichText(
+                                  Text(
+                                    'you_need_to_be_logged_in_to_post_an_ad'.t(
+                                      fallback:
+                                          'You need to be logged in to post an Ad.',
+                                    ),
                                     textAlign: TextAlign.center,
-                                    text: TextSpan(
-                                      style: TextStyle(
-                                        fontSize: 14,
-                                        color: Colors.grey.shade600,
-                                        fontWeight: FontWeight.w500,
-                                        height: 1.4,
-                                      ),
-                                      children: const [
-                                        TextSpan(
-                                          text:
-                                              'You need to be logged in to post an ',
-                                        ),
-                                        TextSpan(
-                                          text: 'Ad',
-                                          style: TextStyle(
-                                            fontWeight: FontWeight.w900,
-                                            color: Colors.orange,
-                                          ),
-                                        ),
-                                        TextSpan(text: '.'),
-                                      ],
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: Colors.grey.shade600,
+                                      fontWeight: FontWeight.w500,
+                                      height: 1.4,
                                     ),
                                   ),
                                   const SizedBox(height: 24),
@@ -1782,10 +1780,10 @@ class CustomBottomNavBar extends StatelessWidget {
                                           end: Alignment.centerRight,
                                         ),
                                       ),
-                                      child: const Center(
+                                      child: Center(
                                         child: Text(
-                                          'Login Now',
-                                          style: TextStyle(
+                                          'login_now'.t(fallback: 'Login Now'),
+                                          style: const TextStyle(
                                             color: Colors.white,
                                             fontSize: 16,
                                             fontWeight: FontWeight.w700,
@@ -1798,7 +1796,7 @@ class CustomBottomNavBar extends StatelessWidget {
                                   GestureDetector(
                                     onTap: () => Navigator.pop(context),
                                     child: Text(
-                                      'Maybe Later',
+                                      'maybe_later'.t(fallback: 'Maybe Later'),
                                       style: TextStyle(
                                         fontSize: 14,
                                         fontWeight: FontWeight.w600,
@@ -1860,7 +1858,7 @@ class CustomBottomNavBar extends StatelessWidget {
           ),
           const SizedBox(height: 4),
           Text(
-            label,
+            label.toLowerCase().t(fallback: label),
             style: TextStyle(
               color: isSelected
                   ? const Color(0xFF3D3935)

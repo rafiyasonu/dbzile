@@ -11,6 +11,7 @@ import '../../../location/presentation/pages/location_selection_page.dart';
 import '../../../profile/presentation/pages/wishlist.dart';
 import 'search_page.dart';
 import 'compare_page.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 class CarListPage extends StatefulWidget {
   final String? categoryId;
@@ -149,14 +150,14 @@ class _CarListPageState extends State<CarListPage> {
         });
       } else {
         setState(() {
-          _errorMessage = response?['message'] ?? 'Failed to load car list';
+          _errorMessage = response?['message'] ?? 'failed_to_load_car_list'.t(fallback: 'Failed to load car list');
           _isLoading = false;
           _isLoadingMore = false;
         });
       }
     } catch (e) {
       setState(() {
-        _errorMessage = 'Network error: $e';
+        _errorMessage = 'network_error'.t(fallback: 'Network error:') + ' $e';
         _isLoading = false;
         _isLoadingMore = false;
       });
@@ -447,7 +448,7 @@ class _CarListPageState extends State<CarListPage> {
                                   style: ElevatedButton.styleFrom(
                                     backgroundColor: const Color(0xFFFF3B3B),
                                   ),
-                                  child: const Text('Retry'),
+                                  child: Text('retry'.t(fallback: 'Retry')),
                                 ),
                               ],
                             ),
@@ -457,11 +458,11 @@ class _CarListPageState extends State<CarListPage> {
                       if (!_isLoading &&
                           _carList.isEmpty &&
                           _errorMessage == null)
-                        const SliverFillRemaining(
+                        SliverFillRemaining(
                           child: Center(
                             child: Text(
-                              'No Ads available',
-                              style: TextStyle(
+                              'no_ads_available'.t(fallback: 'No Ads available'),
+                              style: const TextStyle(
                                 fontSize: 16,
                                 color: Colors.grey,
                                 fontWeight: FontWeight.w500,
@@ -505,7 +506,7 @@ class _CarListPageState extends State<CarListPage> {
                                   ),
                                   child: Center(
                                     child: Text(
-                                      'No more cars to load',
+                                      'no_more_cars_to_load'.t(fallback: 'No more cars to load'),
                                       style: TextStyle(
                                         color: Colors.grey.shade500,
                                         fontSize: 14,
@@ -594,9 +595,9 @@ class _CarListPageState extends State<CarListPage> {
             onTap: () {
               if (_selectedCars.length != 2) {
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
+                  SnackBar(
                     backgroundColor: Colors.red,
-                    content: Text('Please select 2 cars to compare'),
+                    content: Text('please_select_2_cars_to_compare'.t(fallback: 'Please select 2 cars to compare')),
                   ),
                 );
                 return;
@@ -621,9 +622,9 @@ class _CarListPageState extends State<CarListPage> {
                   end: Alignment.centerRight,
                 ),
               ),
-              child: const Text(
-                'Compare Now',
-                style: TextStyle(
+              child: Text(
+                'compare_now'.t(fallback: 'Compare Now'),
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 12,
                   fontWeight: FontWeight.w800,
@@ -768,8 +769,8 @@ class _CarListCardState extends State<CarListCard> {
           SnackBar(
             content: Text(
               newFavoriteState
-                  ? 'Added to favorites'
-                  : 'Removed from favorites',
+                  ? 'added_to_favorites'.t(fallback: 'Added to favorites')
+                  : 'removed_from_favorites'.t(fallback: 'Removed from favorites'),
             ),
             duration: const Duration(seconds: 2),
             backgroundColor: Colors.green,
@@ -779,7 +780,7 @@ class _CarListCardState extends State<CarListCard> {
         print("✅ Favorite toggled successfully - New state: $_isFavorite");
       } else {
         // Handle error
-        final errorMsg = response?['message'] ?? 'Failed to update favorite';
+        final errorMsg = response?['message'] ?? 'failed_to_update_favorite'.t(fallback: 'Failed to update favorite');
         print("❌ Failed to toggle favorite: $errorMsg");
 
         ScaffoldMessenger.of(context).showSnackBar(
@@ -794,7 +795,7 @@ class _CarListCardState extends State<CarListCard> {
       print("❌ Network error: $e");
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Network error: $e'),
+          content: Text('network_error'.t(fallback: 'Network error:') + ' $e'),
           duration: const Duration(seconds: 2),
           backgroundColor: Colors.red,
         ),
@@ -813,14 +814,14 @@ class _CarListCardState extends State<CarListCard> {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: const Text('Login Required'),
-          content: const Text('Please login to add cars to your favorites.'),
+          title: Text('login_required'.t(fallback: 'Login Required')),
+          content: Text('please_login_to_add_favorites'.t(fallback: 'Please login to add cars to your favorites.')),
           actions: [
             TextButton(
               onPressed: () {
                 Navigator.of(context).pop();
               },
-              child: const Text('Cancel'),
+              child: Text('cancel'.t(fallback: 'Cancel')),
             ),
             TextButton(
               onPressed: () {
@@ -828,7 +829,7 @@ class _CarListCardState extends State<CarListCard> {
                 // Navigate to login page
                 // Navigator.pushNamed(context, '/login');
               },
-              child: const Text('Login'),
+              child: Text('login'.t(fallback: 'Login')),
             ),
           ],
         );
@@ -1023,9 +1024,9 @@ class _CarListCardState extends State<CarListCard> {
                         color: const Color(0xFFFF3B3B),
                         borderRadius: BorderRadius.circular(4),
                       ),
-                      child: const Text(
-                        'Featured',
-                        style: TextStyle(
+                      child: Text(
+                        'featured'.t(fallback: 'Featured'),
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 10,
                           fontWeight: FontWeight.w700,
@@ -1175,9 +1176,9 @@ class _CarListCardState extends State<CarListCard> {
                                   : null,
                             ),
                             const SizedBox(width: 6),
-                            const Text(
-                              'Compare',
-                              style: TextStyle(
+                            Text(
+                              'compare'.t(fallback: 'Compare'),
+                              style: const TextStyle(
                                 fontSize: 13,
                                 color: Color(0xFF2D2F3A),
                                 fontWeight: FontWeight.w700,
@@ -1230,10 +1231,10 @@ class _CarListCardState extends State<CarListCard> {
                                   end: Alignment.centerRight,
                                 ),
                               ),
-                              child: const Center(
+                              child: Center(
                                 child: Text(
-                                  'Contact Now',
-                                  style: TextStyle(
+                                  'contact_now'.t(fallback: 'Contact Now'),
+                                  style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 14,
                                     fontWeight: FontWeight.w800,
@@ -1271,10 +1272,10 @@ class _CarListCardState extends State<CarListCard> {
                                 borderRadius: BorderRadius.circular(24),
                                 color: const Color(0xFFB3261E),
                               ),
-                              child: const Center(
+                              child: Center(
                                 child: Text(
-                                  'Free Test Drive',
-                                  style: TextStyle(
+                                  'free_test_drive'.t(fallback: 'Free Test Drive'),
+                                  style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 14,
                                     fontWeight: FontWeight.w800,
@@ -1345,8 +1346,8 @@ class _ReportBottomSheetState extends State<ReportBottomSheet> {
   Future<void> _submitReport() async {
     if (_selectedReason == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please select a reason'),
+        SnackBar(
+          content: Text('please_select_a_reason'.t(fallback: 'Please select a reason')),
           backgroundColor: Colors.orange,
         ),
       );
@@ -1355,8 +1356,8 @@ class _ReportBottomSheetState extends State<ReportBottomSheet> {
 
     if (_descriptionController.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please provide a description'),
+        SnackBar(
+          content: Text('please_provide_a_description'.t(fallback: 'Please provide a description')),
           backgroundColor: Colors.orange,
         ),
       );
@@ -1399,8 +1400,8 @@ class _ReportBottomSheetState extends State<ReportBottomSheet> {
       if (response != null && response['status'] == 1) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Report submitted successfully'),
+            SnackBar(
+              content: Text('report_submitted_successfully'.t(fallback: 'Report submitted successfully')),
               backgroundColor: Colors.green,
             ),
           );
@@ -1408,7 +1409,7 @@ class _ReportBottomSheetState extends State<ReportBottomSheet> {
           Navigator.pop(context);
         }
       } else {
-        final errorMsg = response?['message'] ?? 'Failed to submit report';
+        final errorMsg = response?['message'] ?? 'failed_to_submit_report'.t(fallback: 'Failed to submit report');
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -1422,7 +1423,7 @@ class _ReportBottomSheetState extends State<ReportBottomSheet> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Network error: $e'),
+            content: Text('network_error'.t(fallback: 'Network error:') + ' $e'),
             backgroundColor: Colors.red,
           ),
         );
@@ -1463,15 +1464,15 @@ class _ReportBottomSheetState extends State<ReportBottomSheet> {
               ),
 
               /// Header
-              const Padding(
-                padding: EdgeInsets.fromLTRB(20, 18, 20, 18),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
                 child: Row(
                   children: [
-                    Icon(Icons.bug_report_rounded, color: Colors.red, size: 24),
-                    SizedBox(width: 8),
+                    const Icon(Icons.bug_report_rounded, color: Colors.red, size: 24),
+                    const SizedBox(width: 8),
                     Text(
-                      'Report Listing',
-                      style: TextStyle(
+                      'report_listing'.t(fallback: 'Report Listing'),
+                      style: const TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.bold,
                         color: Color(0xFF2D2F3A),
@@ -1518,7 +1519,7 @@ class _ReportBottomSheetState extends State<ReportBottomSheet> {
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(
-                          'ID: ${widget.carId}',
+                          '${'id'.t(fallback: 'ID')}: ${widget.carId}',
                           style: TextStyle(
                             fontSize: 11,
                             color: Colors.grey.shade700,
@@ -1538,9 +1539,9 @@ class _ReportBottomSheetState extends State<ReportBottomSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Reason for reporting',
-                      style: TextStyle(
+                    Text(
+                      'reason_for_reporting'.t(fallback: 'Reason for reporting'),
+                      style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: Color(0xFF2D2F3A),
@@ -1587,7 +1588,7 @@ class _ReportBottomSheetState extends State<ReportBottomSheet> {
                               value: reason,
                               height: 48,
                               child: Text(
-                                reason,
+                                reason.toLowerCase().replaceAll(' ', '_').t(fallback: reason),
                                 style: const TextStyle(
                                   fontSize: 14,
                                   color: Color(0xFF2D2F3A),
@@ -1617,7 +1618,9 @@ class _ReportBottomSheetState extends State<ReportBottomSheet> {
                           children: [
                             Expanded(
                               child: Text(
-                                _selectedReason ?? 'Select a reason',
+                                _selectedReason != null
+                                    ? _selectedReason!.toLowerCase().replaceAll(' ', '_').t(fallback: _selectedReason!)
+                                    : 'select_a_reason'.t(fallback: 'Select a reason'),
                                 style: TextStyle(
                                   fontSize: 14,
                                   color: _selectedReason != null
@@ -1647,9 +1650,9 @@ class _ReportBottomSheetState extends State<ReportBottomSheet> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Description',
-                      style: TextStyle(
+                    Text(
+                      'description'.t(fallback: 'Description'),
+                      style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: Color(0xFF2D2F3A),
@@ -1667,15 +1670,15 @@ class _ReportBottomSheetState extends State<ReportBottomSheet> {
                       child: TextFormField(
                         controller: _descriptionController,
                         maxLines: 5,
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           hintText:
-                              'Please provide detailed information about your concern...',
-                          hintStyle: TextStyle(
+                              'provide_concern_details'.t(fallback: 'Please provide detailed information about your concern...'),
+                          hintStyle: const TextStyle(
                             color: Colors.grey,
                             fontSize: 14,
                           ),
                           border: InputBorder.none,
-                          contentPadding: EdgeInsets.all(14),
+                          contentPadding: const EdgeInsets.all(14),
                         ),
                       ),
                     ),
@@ -1713,9 +1716,9 @@ class _ReportBottomSheetState extends State<ReportBottomSheet> {
                                 color: Colors.white,
                               ),
                             )
-                          : const Text(
-                              'Submit Report',
-                              style: TextStyle(
+                          : Text(
+                              'submit_report'.t(fallback: 'Submit Report'),
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
@@ -1909,7 +1912,7 @@ class FilterBar extends StatelessWidget {
           children: [
             _buildFilterChip(
               context,
-              'Filter',
+              'filter'.t(fallback: 'Filter'),
               Icons.tune,
               hasIcon: true,
               onTap: () async {
@@ -1943,7 +1946,7 @@ class FilterBar extends StatelessWidget {
             const SizedBox(width: 10),
             _buildFilterChip(
               context,
-              'Sort',
+              'sort'.t(fallback: 'Sort'),
               Icons.sort,
               hasIcon: true,
               onTap: () {
@@ -1961,7 +1964,7 @@ class FilterBar extends StatelessWidget {
             const SizedBox(width: 10),
             _buildFilterChip(
               context,
-              'Budget',
+              'budget'.t(fallback: 'Budget'),
               Icons.keyboard_arrow_down,
               onTap: () async {
                 final result = await Navigator.push(
@@ -1994,7 +1997,7 @@ class FilterBar extends StatelessWidget {
             const SizedBox(width: 10),
             _buildFilterChip(
               context,
-              'Brand & Model',
+              'brand_model'.t(fallback: 'Brand & Model'),
               Icons.keyboard_arrow_down,
               onTap: () async {
                 final result = await Navigator.push(
@@ -2057,7 +2060,7 @@ class FilterBar extends StatelessWidget {
         ),
         child: Row(
           children: [
-            if (hasIcon && (label == 'Filter' || label == 'Sort'))
+            if (hasIcon && (label == 'filter'.t(fallback: 'Filter') || label == 'sort'.t(fallback: 'Sort')))
               Container(
                 margin: const EdgeInsets.only(right: 8),
                 padding: const EdgeInsets.all(4),
@@ -2075,7 +2078,7 @@ class FilterBar extends StatelessWidget {
                 color: Color(0xFF2D2F3A),
               ),
             ),
-            if (!hasIcon || (label != 'Filter' && label != 'Sort'))
+            if (!hasIcon || (label != 'filter'.t(fallback: 'Filter') && label != 'sort'.t(fallback: 'Sort')))
               Padding(
                 padding: const EdgeInsets.only(left: 4),
                 child: Icon(icon, color: Colors.grey.shade400, size: 18),
@@ -2108,21 +2111,21 @@ class _SortBottomSheetState extends State<SortBottomSheet> {
   void initState() {
     super.initState();
     if (widget.currentSort == 'p_l2h') {
-      _selectedOption = 'Low to High';
+      _selectedOption = 'low_to_high'.t(fallback: 'Low to High');
     } else if (widget.currentSort == 'p_h2l') {
-      _selectedOption = 'High to Low';
+      _selectedOption = 'high_to_low'.t(fallback: 'High to Low');
     } else if (widget.currentSort == 'km_l2h') {
-      _selectedOption = 'kms_Low to High';
+      _selectedOption = 'kms_low_to_high'.t(fallback: 'kms_Low to High');
     } else if (widget.currentSort == 'km_h2l') {
-      _selectedOption = 'kms_High to Low';
+      _selectedOption = 'kms_high_to_low'.t(fallback: 'kms_High to Low');
     } else if (widget.currentSort == 'yr_n2o') {
-      _selectedOption = 'New to Old';
+      _selectedOption = 'new_to_old'.t(fallback: 'New to Old');
     } else if (widget.currentSort == 'yr_o2n') {
-      _selectedOption = 'Old to New';
+      _selectedOption = 'old_to_new'.t(fallback: 'Old to New');
     } else if (widget.currentSort == 'n2o') {
-      _selectedOption = 'Recently Added';
+      _selectedOption = 'recently_added'.t(fallback: 'Recently Added');
     } else {
-      _selectedOption = 'Best Match';
+      _selectedOption = 'best_match'.t(fallback: 'Best Match');
     }
   }
 
@@ -2141,11 +2144,11 @@ class _SortBottomSheetState extends State<SortBottomSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 20),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
             child: Text(
-              'Sort By',
-              style: TextStyle(
+              'sort_by'.t(fallback: 'Sort By'),
+              style: const TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w900,
                 color: Color(0xFF2D2F3A),
@@ -2153,21 +2156,21 @@ class _SortBottomSheetState extends State<SortBottomSheet> {
             ),
           ),
           const SizedBox(height: 20),
-          _buildSortOption('Best Match', sortKey: 'o2n'),
+          _buildSortOption('best_match'.t(fallback: 'Best Match'), sortKey: 'o2n'),
           _buildDivider(),
-          _buildSortOption('Recently Added', sortKey: 'n2o'),
+          _buildSortOption('recently_added'.t(fallback: 'Recently Added'), sortKey: 'n2o'),
           _buildDivider(),
-          _buildSectionHeader('PRICE'),
-          _buildSortOption('Low to High', sortKey: 'p_l2h'),
-          _buildSortOption('High to Low', sortKey: 'p_h2l'),
+          _buildSectionHeader('price_title'.t(fallback: 'PRICE')),
+          _buildSortOption('low_to_high'.t(fallback: 'Low to High'), sortKey: 'p_l2h'),
+          _buildSortOption('high_to_low'.t(fallback: 'High to Low'), sortKey: 'p_h2l'),
           _buildDivider(),
-          _buildSectionHeader('KMS DRIVEN'),
-          _buildSortOption('Low to High', keyPrefix: 'kms_', sortKey: 'km_l2h'),
-          _buildSortOption('High to Low', keyPrefix: 'kms_', sortKey: 'km_h2l'),
+          _buildSectionHeader('kms_driven_title'.t(fallback: 'KMS DRIVEN')),
+          _buildSortOption('low_to_high'.t(fallback: 'Low to High'), keyPrefix: 'kms_', sortKey: 'km_l2h'),
+          _buildSortOption('high_to_low'.t(fallback: 'High to Low'), keyPrefix: 'kms_', sortKey: 'km_h2l'),
           _buildDivider(),
-          _buildSectionHeader('CARS AGE'),
-          _buildSortOption('New to Old', sortKey: 'yr_n2o'),
-          _buildSortOption('Old to New', sortKey: 'yr_o2n'),
+          _buildSectionHeader('cars_age_title'.t(fallback: 'CARS AGE')),
+          _buildSortOption('new_to_old'.t(fallback: 'New to Old'), sortKey: 'yr_n2o'),
+          _buildSortOption('old_to_new'.t(fallback: 'Old to New'), sortKey: 'yr_o2n'),
         ],
       ),
     );
