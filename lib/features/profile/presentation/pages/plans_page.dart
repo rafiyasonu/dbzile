@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:dbzile/features/profile/presentation/pages/payment_method_page.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 class PlansPage extends StatelessWidget {
   const PlansPage({super.key});
@@ -19,29 +20,29 @@ class PlansPage extends StatelessWidget {
                   children: [
                     _buildPlanCard(
                       context,
-                      title: 'Lite',
-                      billing: 'Monthly',
+                      title: 'lite'.t(fallback: 'Lite'),
+                      billing: 'monthly'.t(fallback: 'Monthly'),
                       price: '649',
                       originalPrice: '899',
                       benefits: [
-                        'Maximum 1000 Massage covertation',
-                        'Maximum 3 Staffs add your account',
-                        'Maximum 3 Staffs add your account',
+                        'max_1000_massage_conversation'.t(fallback: 'Maximum 1000 Massage covertation'),
+                        'max_3_staffs_add_account'.t(fallback: 'Maximum 3 Staffs add your account'),
+                        'max_3_staffs_add_account'.t(fallback: 'Maximum 3 Staffs add your account'),
                       ],
                       color: const Color(0xFFFFF1F1),
                     ),
                     const SizedBox(height: 20),
                     _buildPlanCard(
                       context,
-                      title: 'Economy',
-                      billing: 'Yearly',
+                      title: 'economy'.t(fallback: 'Economy'),
+                      billing: 'yearly'.t(fallback: 'Yearly'),
                       price: '999',
                       originalPrice: '899', // Following mockup exactly as requested
                       isRecommended: true,
                       benefits: [
-                        'Unlimited Massage conversation',
-                        'Maximum 3 Staffs add your account',
-                        'Maximum 3 Staffs add your account',
+                        'unlimited_massage_conversation'.t(fallback: 'Unlimited Massage conversation'),
+                        'max_3_staffs_add_account'.t(fallback: 'Maximum 3 Staffs add your account'),
+                        'max_3_staffs_add_account'.t(fallback: 'Maximum 3 Staffs add your account'),
                       ],
                       color: const Color(0xFFFFF1F1),
                     ),
@@ -77,9 +78,9 @@ class PlansPage extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 15),
-          const Text(
-            'Plans',
-            style: TextStyle(
+          Text(
+            'plans'.t(fallback: 'Plans'),
+            style: const TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w900,
               color: Color(0xFF2D2F3A),
@@ -130,9 +131,9 @@ class PlansPage extends StatelessWidget {
                         color: const Color(0xFFFF5252),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Text(
-                        'RECOMENDED',
-                        style: TextStyle(
+                      child: Text(
+                        'recommended_caps'.t(fallback: 'RECOMENDED'),
+                        style: const TextStyle(
                           color: Colors.white,
                           fontSize: 9,
                           fontWeight: FontWeight.w900,
@@ -176,9 +177,9 @@ class PlansPage extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 15),
-              const Text(
-                'Benefits',
-                style: TextStyle(
+              Text(
+                'benefits'.t(fallback: 'Benefits'),
+                style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
                   color: Color(0xFF2D2F3A),
@@ -223,10 +224,10 @@ class PlansPage extends StatelessWidget {
                       colors: [Color(0xFFFF5252), Color(0xFFFF6B00)],
                     ),
                   ),
-                  child: const Center(
+                  child: Center(
                     child: Text(
-                      'Subscribe Now',
-                      style: TextStyle(
+                      'subscribe_now'.t(fallback: 'Subscribe Now'),
+                      style: const TextStyle(
                         color: Colors.white,
                         fontSize: 15,
                         fontWeight: FontWeight.w900,
@@ -251,9 +252,9 @@ class PlansPage extends StatelessWidget {
                   topRight: Radius.circular(20),
                 ),
               ),
-              child: const Text(
-                '25% Off',
-                style: TextStyle(
+              child: Text(
+                '25_percent_off'.t(fallback: '25% Off'),
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 11,
                   fontWeight: FontWeight.w800,

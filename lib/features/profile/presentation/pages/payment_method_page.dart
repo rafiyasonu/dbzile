@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 class PaymentMethodPage extends StatelessWidget {
   final String amount;
@@ -15,24 +16,24 @@ class PaymentMethodPage extends StatelessWidget {
             children: [
               _buildHeader(context),
               _buildSection(
-                'UPI',
+                'upi'.t(fallback: 'UPI'),
                 [
                   _buildPaymentItem(
-                    'Google Pay',
+                    'google_pay'.t(fallback: 'Google Pay'),
                     'assets/images/google_pay.png',
                   ),
                   _buildPaymentItem(
-                    'Add New UPI ID',
+                    'add_new_upi_id'.t(fallback: 'Add New UPI ID'),
                     'assets/images/new_upi.png',
                     icon: Icons.add_road_outlined, // Placeholder for UPI icon
                   ),
                 ],
               ),
               _buildSection(
-                'Cards',
+                'cards'.t(fallback: 'Cards'),
                 [
                   _buildPaymentItem(
-                    'Add New Card',
+                    'add_new_card'.t(fallback: 'Add New Card'),
                     'assets/images/new_card.png',
                     icon: Icons.credit_card_outlined,
                     onTap: () => _showAddCardBottomSheet(context),
@@ -40,10 +41,10 @@ class PaymentMethodPage extends StatelessWidget {
                 ],
               ),
               _buildSection(
-                'Net banking',
+                'net_banking'.t(fallback: 'Net banking'),
                 [
                   _buildPaymentItem(
-                    'Net Banking',
+                    'net_banking'.t(fallback: 'Net Banking'),
                     'assets/images/net_banking.png',
                     icon: Icons.account_balance_outlined,
                   ),
@@ -80,9 +81,9 @@ class PaymentMethodPage extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'Select Payment Method',
-                style: TextStyle(
+              Text(
+                'select_payment_method'.t(fallback: 'Select Payment Method'),
+                style: const TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.w900,
                   color: Color(0xFF2D2F3A),
@@ -90,7 +91,7 @@ class PaymentMethodPage extends StatelessWidget {
               ),
               const SizedBox(height: 2),
               Text(
-                'Amount to pay: ₹$amount',
+                '${'amount_to_pay'.t(fallback: 'Amount to pay:')} ₹$amount',
                 style: TextStyle(
                   fontSize: 12,
                   color: Colors.grey.shade600,
@@ -209,9 +210,9 @@ class PaymentMethodPage extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              'Add new card',
-              style: TextStyle(
+            Text(
+              'add_new_card'.t(fallback: 'Add new card'),
+              style: const TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w900,
                 color: Color(0xFF2D2F3A),
@@ -227,7 +228,7 @@ class PaymentMethodPage extends StatelessWidget {
               child: TextField(
                 decoration: InputDecoration(
                   icon: Image.asset('assets/images/new_card.png', width: 20),
-                  hintText: 'Card Number',
+                  hintText: 'card_number'.t(fallback: 'Card Number'),
                   border: InputBorder.none,
                   hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 14, fontWeight: FontWeight.w600),
                 ),
@@ -245,7 +246,7 @@ class PaymentMethodPage extends StatelessWidget {
                     ),
                     child: TextField(
                       decoration: InputDecoration(
-                        hintText: 'MM/YY',
+                        hintText: 'mm_yy'.t(fallback: 'MM/YY'),
                         border: InputBorder.none,
                         hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 14, fontWeight: FontWeight.w600),
                       ),
@@ -262,7 +263,7 @@ class PaymentMethodPage extends StatelessWidget {
                     ),
                     child: TextField(
                       decoration: InputDecoration(
-                        hintText: 'CVV',
+                        hintText: 'cvv'.t(fallback: 'CVV'),
                         border: InputBorder.none,
                         hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 14, fontWeight: FontWeight.w600),
                       ),
@@ -290,16 +291,16 @@ class PaymentMethodPage extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Save the card details (except CVV) securely.',
+                        'save_card_details_securely'.t(fallback: 'Save the card details (except CVV) securely.'),
                         style: TextStyle(
                           fontSize: 11,
                           color: Colors.grey.shade600,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const Text(
-                        'Know more',
-                        style: TextStyle(
+                      Text(
+                        'know_more'.t(fallback: 'Know more'),
+                        style: const TextStyle(
                           fontSize: 11,
                           color: Color(0xFFFF5252),
                           fontWeight: FontWeight.w800,
@@ -320,10 +321,10 @@ class PaymentMethodPage extends StatelessWidget {
                   colors: [Color(0xFFFF5252), Color(0xFFFF6B00)],
                 ),
               ),
-              child: const Center(
+              child: Center(
                 child: Text(
-                  'Save & Proceed',
-                  style: TextStyle(
+                  'save_proceed'.t(fallback: 'Save & Proceed'),
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 15,
                     fontWeight: FontWeight.w900,

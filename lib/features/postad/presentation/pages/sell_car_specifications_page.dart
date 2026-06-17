@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:dbzile/features/postad/presentation/pages/sell_car_features_page.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 class SellCarSpecificationsPage extends StatefulWidget {
   final String? categoryKey;
@@ -47,6 +48,23 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
     'Features',
     'Preview',
   ];
+
+  String _getTabTranslation(String tab) {
+    switch (tab) {
+      case 'Car Info':
+        return 'car_info'.t(fallback: 'Car Info');
+      case 'Details':
+        return 'details'.t(fallback: 'Details');
+      case 'Specifications':
+        return 'specifications'.t(fallback: 'Specifications');
+      case 'Features':
+        return 'features'.t(fallback: 'Features');
+      case 'Preview':
+        return 'preview'.t(fallback: 'Preview');
+      default:
+        return tab;
+    }
+  }
 
   bool _isSpecificationField(Map<String, dynamic> field) {
     final label = (field['label']?.toString() ?? '').toLowerCase().replaceAll(
@@ -118,7 +136,6 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
     return direct;
   }
 
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -144,9 +161,9 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
                       const SizedBox(height: 20),
                       _buildTabs(),
                       const SizedBox(height: 20),
-                      const Text(
-                        'Car Specifications',
-                        style: TextStyle(
+                      Text(
+                        'car_specifications'.t(fallback: 'Car Specifications'),
+                        style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w900,
                           color: Color(0xFF2D2F3A),
@@ -154,7 +171,9 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
                       ),
                       const SizedBox(height: 4),
                       Text(
-                        'Enter your car specifications for sell',
+                        'enter_car_specs_sell_desc'.t(
+                          fallback: 'Enter your car specifications for sell',
+                        ),
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w500,
@@ -197,9 +216,9 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
             ),
           ),
           const SizedBox(width: 15),
-          const Text(
-            'Sell Your Car',
-            style: TextStyle(
+          Text(
+            'sell_your_car'.t(fallback: 'Sell Your Car'),
+            style: const TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w900,
               color: Color(0xFF2D2F3A),
@@ -217,16 +236,16 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Step 3 of 5',
+              'step_3_of_5'.t(fallback: 'Step 3 of 5'),
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
                 color: Colors.grey.shade600,
               ),
             ),
-            const Text(
-              'Specifications',
-              style: TextStyle(
+            Text(
+              'specifications'.t(fallback: 'Specifications'),
+              style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
                 color: Color(0xFFFF4B2B),
@@ -283,7 +302,7 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
                   : Border.all(color: Colors.grey.shade200),
             ),
             child: Text(
-              tab,
+              _getTabTranslation(tab),
               style: TextStyle(
                 color: isSelected ? Colors.white : Colors.grey.shade600,
                 fontSize: 12,
@@ -321,12 +340,14 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
     }).toList();
 
     if (specFields.isEmpty) {
-      return const Center(
+      return Center(
         child: Padding(
-          padding: EdgeInsets.symmetric(vertical: 40),
+          padding: const EdgeInsets.symmetric(vertical: 40),
           child: Text(
-            'No specification fields found.',
-            style: TextStyle(color: Colors.grey),
+            'no_spec_fields_found'.t(
+              fallback: 'No specification fields found.',
+            ),
+            style: const TextStyle(color: Colors.grey),
           ),
         ),
       );
@@ -406,9 +427,17 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
               ];
             } else if (lowercaseName.contains('clutch') ||
                 lowercaseLabel.contains('clutch')) {
-              activeValues = const [
-                {'key': 'Manual', 'name': 'Manual', 'value': 'Manual'},
-                {'key': 'Automatic', 'name': 'Automatic', 'value': 'Automatic'},
+              activeValues = [
+                {
+                  'key': 'Manual',
+                  'name': 'manual'.t(fallback: 'Manual'),
+                  'value': 'Manual',
+                },
+                {
+                  'key': 'Automatic',
+                  'name': 'automatic'.t(fallback: 'Automatic'),
+                  'value': 'Automatic',
+                },
               ];
             } else if (lowercaseName.contains('speed') ||
                 lowercaseLabel.contains('speed')) {
@@ -569,7 +598,7 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
               widget.selectedValues[name] = val;
             },
             decoration: InputDecoration(
-              hintText: 'Enter $label',
+              hintText: '${'enter'.t(fallback: 'Enter')} $label',
               hintStyle: TextStyle(
                 color: Colors.grey.shade400,
                 fontSize: 14,
@@ -626,7 +655,7 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
                 child: Row(
                   children: [
                     Text(
-                      'Select $label',
+                      '${'select'.t(fallback: 'Select')} $label',
                       style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w900,
@@ -717,7 +746,9 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          'Options are not available',
+                          'options_not_available'.t(
+                            fallback: 'Options are not available',
+                          ),
                           style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w600,
@@ -726,7 +757,9 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Please try again later',
+                          'please_try_again_later'.t(
+                            fallback: 'Please try again later',
+                          ),
                           style: TextStyle(
                             fontSize: 13,
                             color: Colors.grey.shade500,
@@ -836,7 +869,7 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
                         child: Row(
                           children: [
                             Text(
-                              'Select $label',
+                              '${'select'.t(fallback: 'Select')} $label',
                               style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w900,
@@ -926,7 +959,9 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
                                 ),
                                 const SizedBox(height: 16),
                                 Text(
-                                  'Options are not available',
+                                  'options_not_available'.t(
+                                    fallback: 'Options are not available',
+                                  ),
                                   style: TextStyle(
                                     fontSize: 16,
                                     fontWeight: FontWeight.w600,
@@ -935,7 +970,9 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
                                 ),
                                 const SizedBox(height: 8),
                                 Text(
-                                  'Please try again later',
+                                  'please_try_again_later'.t(
+                                    fallback: 'Please try again later',
+                                  ),
                                   style: TextStyle(
                                     fontSize: 13,
                                     color: Colors.grey.shade500,
@@ -964,7 +1001,9 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
               children: [
                 Expanded(
                   child: Text(
-                    displayText.isEmpty ? 'Select $label' : displayText,
+                    displayText.isEmpty
+                        ? '${'select'.t(fallback: 'Select')} $label'
+                        : displayText,
                     style: TextStyle(
                       color: displayText.isEmpty
                           ? Colors.grey.shade400
@@ -1150,10 +1189,10 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
               end: Alignment.centerRight,
             ),
           ),
-          child: const Center(
+          child: Center(
             child: Text(
-              'Continue',
-              style: TextStyle(
+              'continue_btn'.t(fallback: 'Continue'),
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
@@ -1185,7 +1224,13 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
     final List<Widget> widgets = [
       const SizedBox(height: 20),
       Text(
-        sectionTitle,
+        sectionTitle == 'Engine and Transmission'
+            ? 'engine_and_transmission'.t(fallback: 'Engine and Transmission')
+            : sectionTitle == 'Suspension, Steering and brakes'
+            ? 'suspension_steering_brakes'.t(
+                fallback: 'Suspension, Steering and brakes',
+              )
+            : sectionTitle,
         style: const TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.w900,
@@ -1228,14 +1273,22 @@ class _SellCarSpecificationsPageState extends State<SellCarSpecificationsPage> {
             {'key': '5', 'name': '5', 'value': '5'},
           ];
         } else if (meta.key == 'clutch_type') {
-          activeValues = const [
-            {'key': 'Manual', 'name': 'Manual', 'value': 'Manual'},
-            {'key': 'Automatic', 'name': 'Automatic', 'value': 'Automatic'},
+          activeValues = [
+            {
+              'key': 'Manual',
+              'name': 'manual'.t(fallback: 'Manual'),
+              'value': 'Manual',
+            },
+            {
+              'key': 'Automatic',
+              'name': 'automatic'.t(fallback: 'Automatic'),
+              'value': 'Automatic',
+            },
           ];
         } else if (meta.key == 'turbo_charger' || meta.key == 'super_charge') {
-          activeValues = const [
-            {'key': 'yes', 'name': 'Yes', 'value': 'yes'},
-            {'key': 'no', 'name': 'No', 'value': 'no'},
+          activeValues = [
+            {'key': 'yes', 'name': 'yes'.t(fallback: 'Yes'), 'value': 'yes'},
+            {'key': 'no', 'name': 'no'.t(fallback: 'No'), 'value': 'no'},
           ];
         } else if (meta.key == 'top_speed') {
           activeValues = const [

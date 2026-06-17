@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:dbzile/features/postad/presentation/pages/sell_car_details_page.dart';
+import 'package:dbzile/utils/translation_service.dart';
+
 
 class SellCarPage extends StatefulWidget {
   final String categoryKey;
@@ -37,6 +39,23 @@ class _SellCarPageState extends State<SellCarPage> {
     'Features',
     'Preview',
   ];
+
+  String _getTabTranslation(String tab) {
+    switch (tab) {
+      case 'Car Info':
+        return 'car_info'.t(fallback: 'Car Info');
+      case 'Details':
+        return 'details'.t(fallback: 'Details');
+      case 'Specifications':
+        return 'specifications'.t(fallback: 'Specifications');
+      case 'Features':
+        return 'features'.t(fallback: 'Features');
+      case 'Preview':
+        return 'preview'.t(fallback: 'Preview');
+      default:
+        return tab;
+    }
+  }
 
   @override
   void initState() {
@@ -80,8 +99,8 @@ class _SellCarPageState extends State<SellCarPage> {
       // Ensure a state key is selected before fetching brands
       if (stateKey.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Please select a city before proceeding.'),
+          SnackBar(
+            content: Text('please_select_city_proceed'.t(fallback: 'Please select a city before proceeding.')),
             backgroundColor: Colors.redAccent,
           ),
         );
@@ -163,8 +182,8 @@ class _SellCarPageState extends State<SellCarPage> {
           _savedStateKey ?? prefs.getString('selected_state_key') ?? '';
       if (stateKey.isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Please select a city before proceeding.'),
+          SnackBar(
+            content: Text('please_select_city_proceed'.t(fallback: 'Please select a city before proceeding.')),
             backgroundColor: Colors.redAccent,
           ),
         );
@@ -237,9 +256,9 @@ class _SellCarPageState extends State<SellCarPage> {
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: Row(
                     children: [
-                      const Text(
-                        'Select Brand',
-                        style: TextStyle(
+                      Text(
+                        'select_brand'.t(fallback: 'Select Brand'),
+                        style: const TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w900,
                           color: Color(0xFF2D2F3A),
@@ -272,7 +291,7 @@ class _SellCarPageState extends State<SellCarPage> {
                       : _brands.isEmpty
                       ? Center(
                           child: Text(
-                            'No brands found',
+                            'no_brands_found'.t(fallback: 'No brands found'),
                             style: TextStyle(
                               color: Colors.grey.shade500,
                               fontSize: 14,
@@ -357,12 +376,12 @@ class _SellCarPageState extends State<SellCarPage> {
       // Number Plate feature is not implemented yet
       // Show a message and don't navigate anywhere
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text(
-            'Number plate feature coming soon! Please use Brand & Model selection.',
+            'number_plate_coming_soon'.t(fallback: 'Number plate feature coming soon! Please use Brand & Model selection.'),
           ),
           backgroundColor: Colors.orange,
-          duration: Duration(seconds: 2),
+          duration: const Duration(seconds: 2),
         ),
       );
       return;
@@ -370,8 +389,8 @@ class _SellCarPageState extends State<SellCarPage> {
       // Brand & Model selection validation
       if (_selectedBrandKey == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Please select a car brand'),
+          SnackBar(
+            content: Text('please_select_car_brand'.t(fallback: 'Please select a car brand')),
             backgroundColor: Colors.orange,
           ),
         );
@@ -380,8 +399,8 @@ class _SellCarPageState extends State<SellCarPage> {
 
       if (_selectedModelKey == null) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Please select a car model'),
+          SnackBar(
+            content: Text('please_select_car_model'.t(fallback: 'Please select a car model')),
             backgroundColor: Colors.orange,
           ),
         );
@@ -434,9 +453,9 @@ class _SellCarPageState extends State<SellCarPage> {
                     const SizedBox(height: 20),
                     _buildTabs(),
                     const SizedBox(height: 25),
-                    const Text(
-                      'Which car are you selling?',
-                      style: TextStyle(
+                    Text(
+                      'which_car_are_you_selling'.t(fallback: 'Which car are you selling?'),
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
                         color: Color(0xFF2D2F3A),
@@ -444,7 +463,7 @@ class _SellCarPageState extends State<SellCarPage> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Enter number plate or select brand',
+                      'enter_plate_or_brand_desc'.t(fallback: 'Enter number plate or select brand'),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
@@ -456,8 +475,8 @@ class _SellCarPageState extends State<SellCarPage> {
                     const SizedBox(height: 20),
                     Text(
                       _selectedMethod == 'Number Plate'
-                          ? 'Enter your car plate Number'
-                          : 'Select your car brand',
+                          ? 'enter_plate_number'.t(fallback: 'Enter your car plate Number')
+                          : 'select_car_brand'.t(fallback: 'Select your car brand'),
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
@@ -506,9 +525,9 @@ class _SellCarPageState extends State<SellCarPage> {
             ),
           ),
           const SizedBox(width: 15),
-          const Text(
-            'Sell Your Car',
-            style: TextStyle(
+          Text(
+            'sell_your_car'.t(fallback: 'Sell Your Car'),
+            style: const TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w900,
               color: Color(0xFF2D2F3A),
@@ -588,16 +607,16 @@ class _SellCarPageState extends State<SellCarPage> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Step 1 of 4',
+              'step_1_of_4'.t(fallback: 'Step 1 of 4'),
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
                 color: Colors.grey.shade600,
               ),
             ),
-            const Text(
-              'Car Info',
-              style: TextStyle(
+            Text(
+              'car_info'.t(fallback: 'Car Info'),
+              style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
                 color: Color(0xFFFF4B2B),
@@ -655,14 +674,14 @@ class _SellCarPageState extends State<SellCarPage> {
                     ? null
                     : Border.all(color: Colors.grey.shade200),
               ),
-              child: Text(
-                tab,
-                style: TextStyle(
-                  color: isSelected ? Colors.white : Colors.grey.shade600,
-                  fontSize: 12,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                ),
+            child: Text(
+              _getTabTranslation(tab),
+              style: TextStyle(
+                color: isSelected ? Colors.white : Colors.grey.shade600,
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
               ),
+            ),
             ),
           );
         }).toList(),
@@ -701,7 +720,7 @@ class _SellCarPageState extends State<SellCarPage> {
                 ),
                 child: Center(
                   child: Text(
-                    'Number Plate',
+                    'number_plate'.t(fallback: 'Number Plate'),
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: _selectedMethod == 'Number Plate'
@@ -738,7 +757,7 @@ class _SellCarPageState extends State<SellCarPage> {
                 ),
                 child: Center(
                   child: Text(
-                    'Brand & Model',
+                    'brand_and_model'.t(fallback: 'Brand & Model'),
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: _selectedMethod == 'Brand & Model'
@@ -776,7 +795,7 @@ class _SellCarPageState extends State<SellCarPage> {
               children: [
                 Expanded(
                   child: Text(
-                    _selectedBrandName ?? 'Select Brand',
+                    _selectedBrandName ?? 'select_brand'.t(fallback: 'Select Brand'),
                     style: TextStyle(
                       color: _selectedBrandName == null
                           ? Colors.grey.shade500
@@ -805,8 +824,8 @@ class _SellCarPageState extends State<SellCarPage> {
         // Popular brand label
         Text(
           _showModelList
-              ? 'Popular $_selectedBrandName Models'
-              : 'Popular Brands',
+              ? '${'popular'.t(fallback: 'Popular')} $_selectedBrandName ${'models'.t(fallback: 'Models')}'
+              : 'popular_brands'.t(fallback: 'Popular Brands'),
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w700,
@@ -830,7 +849,7 @@ class _SellCarPageState extends State<SellCarPage> {
               child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: Text(
-                  'No brands available',
+                  'no_brands_available'.t(fallback: 'No brands available'),
                   style: TextStyle(color: Colors.grey.shade500, fontSize: 13),
                 ),
               ),
@@ -938,7 +957,7 @@ class _SellCarPageState extends State<SellCarPage> {
               child: Padding(
                 padding: const EdgeInsets.all(20),
                 child: Text(
-                  'No models available',
+                  'no_models_available'.t(fallback: 'No models available'),
                   style: TextStyle(color: Colors.grey.shade500, fontSize: 13),
                 ),
               ),
@@ -1044,10 +1063,10 @@ class _SellCarPageState extends State<SellCarPage> {
                 bottomLeft: Radius.circular(9),
               ),
             ),
-            child: const Center(
+            child: Center(
               child: Text(
-                'IND',
-                style: TextStyle(
+                'ind'.t(fallback: 'IND'),
+                style: const TextStyle(
                   color: Colors.white,
                   fontWeight: FontWeight.w700,
                   fontSize: 14,
@@ -1060,7 +1079,7 @@ class _SellCarPageState extends State<SellCarPage> {
               padding: const EdgeInsets.symmetric(horizontal: 15),
               child: TextField(
                 decoration: InputDecoration(
-                  hintText: '(e.g. AB 12 XY 1234)',
+                  hintText: 'plate_number_eg'.t(fallback: '(e.g. AB 12 XY 1234)'),
                   hintStyle: TextStyle(
                     color: Colors.grey.shade400,
                     fontSize: 14,
@@ -1132,15 +1151,15 @@ class _SellCarPageState extends State<SellCarPage> {
                     Expanded(
                       child: _buildDetailItem(
                         Icons.person_outline,
-                        'John Doe',
-                        'NAME',
+                        'john_doe'.t(fallback: 'John Doe'),
+                        'name'.t(fallback: 'NAME'),
                       ),
                     ),
                     Expanded(
                       child: _buildDetailItem(
                         Icons.av_timer_outlined,
-                        'WB-21',
-                        'RTO CODE',
+                        'wb_21'.t(fallback: 'WB-21'),
+                        'rto_code'.t(fallback: 'RTO CODE'),
                       ),
                     ),
                   ],
@@ -1151,15 +1170,15 @@ class _SellCarPageState extends State<SellCarPage> {
                     Expanded(
                       child: _buildDetailItem(
                         Icons.verified_outlined,
-                        'Maruti',
-                        'BRAND',
+                        'maruti'.t(fallback: 'Maruti'),
+                        'brand'.t(fallback: 'BRAND'),
                       ),
                     ),
                     Expanded(
                       child: _buildDetailItem(
                         Icons.directions_car_outlined,
-                        'Swift ZXi',
-                        'MODEL',
+                        'swift_zxi'.t(fallback: 'Swift ZXi'),
+                        'model'.t(fallback: 'MODEL'),
                       ),
                     ),
                   ],
@@ -1170,15 +1189,15 @@ class _SellCarPageState extends State<SellCarPage> {
                     Expanded(
                       child: _buildDetailItem(
                         Icons.calendar_today_outlined,
-                        '2022',
-                        'YEAR',
+                        '2022'.t(fallback: '2022'),
+                        'year'.t(fallback: 'YEAR'),
                       ),
                     ),
                     Expanded(
                       child: _buildDetailItem(
                         Icons.local_gas_station_outlined,
-                        'Petrol',
-                        'FUEL TYPE',
+                        'petrol'.t(fallback: 'Petrol'),
+                        'fuel_type'.t(fallback: 'FUEL TYPE'),
                       ),
                     ),
                   ],
@@ -1258,7 +1277,7 @@ class _SellCarPageState extends State<SellCarPage> {
           ),
           child: Center(
             child: Text(
-              'Continue',
+              'continue_btn'.t(fallback: 'Continue'),
               style: TextStyle(
                 color: isContinueEnabled ? Colors.white : Colors.grey.shade600,
                 fontSize: 16,

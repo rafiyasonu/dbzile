@@ -105,14 +105,16 @@ class _ProfilePageState extends State<ProfilePage> {
         aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
         uiSettings: [
           AndroidUiSettings(
-            toolbarTitle: 'Crop Profile Picture',
+            toolbarTitle: 'crop_profile_picture'.t(
+              fallback: 'Crop Profile Picture',
+            ),
             toolbarColor: Colors.deepOrange,
             toolbarWidgetColor: Colors.white,
             initAspectRatio: CropAspectRatioPreset.square,
             lockAspectRatio: true,
           ),
           IOSUiSettings(
-            title: 'Crop Profile Picture',
+            title: 'crop_profile_picture'.t(fallback: 'Crop Profile Picture'),
             aspectRatioLockEnabled: true,
           ),
         ],
@@ -167,13 +169,21 @@ class _ProfilePageState extends State<ProfilePage> {
             onUploadSuccess();
           }
           if (!context.mounted) return;
-          _showTopToast(context, 'Profile picture updated successfully!');
+          _showTopToast(
+            context,
+            'profile_picture_updated'.t(
+              fallback: 'Profile picture updated successfully!',
+            ),
+          );
         }
       } else {
         if (!context.mounted) return;
         _showTopToast(
           context,
-          response?['message'] ?? 'Failed to upload profile picture',
+          response?['message'] ??
+              'failed_to_upload_profile_picture'.t(
+                fallback: 'Failed to upload profile picture',
+              ),
           isError: true,
         );
       }
@@ -181,7 +191,7 @@ class _ProfilePageState extends State<ProfilePage> {
       if (!context.mounted) return;
       _showTopToast(
         context,
-        'Error updating profile picture: $e',
+        '${'error_updating_profile_picture'.t(fallback: 'Error updating profile picture:')} $e',
         isError: true,
       );
     }
@@ -243,12 +253,20 @@ class _ProfilePageState extends State<ProfilePage> {
         if (Navigator.canPop(context)) {
           Navigator.pop(context); // Close bottom sheet
         }
-        _showTopToast(context, 'Profile updated successfully!');
+        _showTopToast(
+          context,
+          'profile_updated_successfully'.t(
+            fallback: 'Profile updated successfully!',
+          ),
+        );
       } else {
         if (!context.mounted) return;
         _showTopToast(
           context,
-          response?['message'] ?? 'Failed to update profile',
+          response?['message'] ??
+              'failed_to_update_profile'.t(
+                fallback: 'Failed to update profile',
+              ),
           isError: true,
         );
       }
@@ -257,7 +275,11 @@ class _ProfilePageState extends State<ProfilePage> {
       if (Navigator.canPop(context)) {
         Navigator.pop(context);
       }
-      _showTopToast(context, 'Error updating profile: $e', isError: true);
+      _showTopToast(
+        context,
+        '${'error_updating_profile'.t(fallback: 'Error updating profile:')} $e',
+        isError: true,
+      );
     }
   }
 
@@ -1171,12 +1193,14 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                         )
                       : _availableLanguages.isEmpty
-                      ? const Center(
+                      ? Center(
                           child: Padding(
-                            padding: EdgeInsets.symmetric(vertical: 30.0),
+                            padding: const EdgeInsets.symmetric(vertical: 30.0),
                             child: Text(
-                              'No languages available',
-                              style: TextStyle(color: Colors.grey),
+                              'no_languages_available'.t(
+                                fallback: 'No languages available',
+                              ),
+                              style: const TextStyle(color: Colors.grey),
                             ),
                           ),
                         )
@@ -1280,8 +1304,8 @@ class _ProfilePageState extends State<ProfilePage> {
                             });
                             Navigator.pop(context); // Close bottom sheet
                             _showTopToast(
-                              context,
-                              'Language updated to $_selectedLanguage!',
+                              this.context,
+                              '${'language_updated_to'.t(fallback: 'Language updated to')} $_selectedLanguage!',
                             );
                           }
                         },
@@ -1330,6 +1354,7 @@ class _ProfilePageState extends State<ProfilePage> {
     bool isError = false,
   }) {
     final overlay = Overlay.of(context);
+    if (overlay == null) return;
     late OverlayEntry overlayEntry;
     final animController = AnimationController(
       vsync: Navigator.of(context),

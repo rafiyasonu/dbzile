@@ -7,6 +7,7 @@ import 'package:geocoding/geocoding.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dbzile/features/location/presentation/pages/location_list_page.dart';
 import 'package:dbzile/core/api_config.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 class LocationSelectionPage extends StatefulWidget {
   const LocationSelectionPage({super.key});
@@ -56,14 +57,14 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
       } else {
         setState(() {
           _popularErrorMessage =
-              response?['message'] ?? 'Failed to load popular cities.';
+              response?['message'] ?? 'failed_to_load_popular_cities'.t(fallback: 'Failed to load popular cities.');
           _isLoadingPopular = false;
         });
       }
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _popularErrorMessage = 'Error: $e';
+        _popularErrorMessage = '${'error'.t(fallback: 'Error')}: $e';
         _isLoadingPopular = false;
       });
     }
@@ -101,7 +102,7 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
       _isSaving = true;
     });
 
-    final stateName = locationData['state_name'] ?? 'Unknown Location';
+    final stateName = locationData['state_name'] ?? 'unknown_location'.t(fallback: 'Unknown Location');
     final stateKey = locationData['state_key'] ?? '';
 
     try {
@@ -122,7 +123,7 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Location set to $stateName!'),
+          content: Text('${'location_set_to'.t(fallback: 'Location set to')} $stateName!'),
           backgroundColor: Colors.green,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
@@ -137,7 +138,7 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
       );
     } catch (e) {
       if (!mounted) return;
-      _showErrorSnackBar('Failed to save location: $e');
+      _showErrorSnackBar('${'failed_to_save_location'.t(fallback: 'Failed to save location:')} $e');
     } finally {
       if (mounted) {
         setState(() {
@@ -185,7 +186,7 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
         permission = await Geolocator.requestPermission();
         if (permission == LocationPermission.denied) {
           if (!mounted) return;
-          _showErrorSnackBar('Location permissions are denied.');
+          _showErrorSnackBar('location_permissions_denied'.t(fallback: 'Location permissions are denied.'));
           return;
         }
       }
@@ -193,7 +194,7 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
       if (permission == LocationPermission.deniedForever) {
         if (!mounted) return;
         _showErrorSnackBar(
-          'Location permissions are permanently denied. Please enable them in settings.',
+          'location_permissions_permanently_denied'.t(fallback: 'Location permissions are permanently denied. Please enable them in settings.'),
         );
         return;
       }
@@ -215,7 +216,7 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
 
         if (!serviceEnabled) {
           if (!mounted) return;
-          _showErrorSnackBar('Location services must be enabled to proceed.');
+          _showErrorSnackBar('location_services_must_be_enabled'.t(fallback: 'Location services must be enabled to proceed.'));
           return;
         }
       }
@@ -226,8 +227,8 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
       );
 
       // 4. Reverse geocode to get locality and city details
-      String localityName = "Unknown Locality";
-      String cityName = "Unknown City";
+      String localityName = 'unknown_locality'.t(fallback: 'Unknown Locality');
+      String cityName = 'unknown_city'.t(fallback: 'Unknown City');
 
       try {
         List<Placemark> placemarks = await placemarkFromCoordinates(
@@ -240,13 +241,13 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
               placemark.subLocality ??
               placemark.locality ??
               placemark.name ??
-              "Unknown Locality";
+              'unknown_locality'.t(fallback: 'Unknown Locality');
           cityName =
               placemark.locality ??
               placemark.subAdministrativeArea ??
-              "Unknown City";
+              'unknown_city'.t(fallback: 'Unknown City');
           if (localityName.trim().isEmpty) {
-            localityName = placemark.name ?? "Unknown Locality";
+            localityName = placemark.name ?? 'unknown_locality'.t(fallback: 'Unknown Locality');
           }
         }
       } catch (e) {
@@ -271,7 +272,7 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
       ScaffoldMessenger.of(context).clearSnackBars();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Location set to $localityName!'),
+          content: Text('${'location_set_to'.t(fallback: 'Location set to')} $localityName!'),
           backgroundColor: Colors.green,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
@@ -289,7 +290,7 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
       );
     } catch (e) {
       if (!mounted) return;
-      _showErrorSnackBar('Location services must be enabled to proceed');
+      _showErrorSnackBar('location_services_must_be_enabled'.t(fallback: 'Location services must be enabled to proceed'));
     } finally {
       if (mounted) {
         setState(() {
@@ -331,9 +332,9 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SizedBox(height: 10),
-                      const Text(
-                        'Please select location',
-                        style: TextStyle(
+                      Text(
+                        'please_select_location'.t(fallback: 'Please select location'),
+                        style: const TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.w900,
                           color: Color(0xFF2D2F3A),
@@ -359,14 +360,14 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
                               ),
                             );
                           },
-                          decoration: const InputDecoration(
-                            hintText: 'Search your city',
-                            hintStyle: TextStyle(
+                          decoration: InputDecoration(
+                            hintText: 'search_your_city'.t(fallback: 'Search your city'),
+                            hintStyle: const TextStyle(
                               color: Colors.grey,
                               fontSize: 16,
                               fontWeight: FontWeight.w600,
                             ),
-                            prefixIcon: Icon(
+                            prefixIcon: const Icon(
                               Icons.search,
                               color: Colors.grey,
                               size: 26,
@@ -414,9 +415,9 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
-          'MATCHING CITIES',
-          style: TextStyle(
+        Text(
+          'matching_cities'.t(fallback: 'MATCHING CITIES'),
+          style: const TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.bold,
             color: Colors.black54,
@@ -425,11 +426,11 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
         ),
         const SizedBox(height: 15),
         if (filteredCities.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 20),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20),
             child: Text(
-              'No cities found',
-              style: TextStyle(color: Colors.grey, fontSize: 16),
+              'no_cities_found'.t(fallback: 'No cities found'),
+              style: const TextStyle(color: Colors.grey, fontSize: 16),
             ),
           )
         else
@@ -482,38 +483,38 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
                   ],
                 ),
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 22),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 22),
                 child: Column(
                   children: [
                     Text(
-                      'Find the perfect car right around the corner',
+                      'find_perfect_car_desc'.t(fallback: 'Find the perfect car right around the corner'),
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.w900,
                         color: Color(0xFF2D2F3A),
                       ),
                     ),
-                    SizedBox(height: 8),
+                    const SizedBox(height: 8),
                     Text.rich(
                       TextSpan(
                         children: [
-                          TextSpan(text: "For best experience, click "),
+                          TextSpan(text: 'for_best_experience_click'.t(fallback: 'For best experience, click ')),
                           TextSpan(
-                            text: "'always allow location'",
-                            style: TextStyle(
+                            text: 'always_allow_location'.t(fallback: "'always allow location'"),
+                            style: const TextStyle(
                               color: Color(0xFF2D2F3A),
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           TextSpan(
-                            text: " on your device. Your data is safe with us",
+                            text: 'on_your_device_safe_data'.t(fallback: ' on your device. Your data is safe with us'),
                           ),
                         ],
                       ),
                       textAlign: TextAlign.center,
-                      style: TextStyle(
+                      style: const TextStyle(
                         fontSize: 12,
                         color: Colors.grey,
                         fontWeight: FontWeight.w500,
@@ -552,19 +553,19 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
                             ),
                           ),
                         )
-                      : const Row(
+                      : Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              'Use your current location',
-                              style: TextStyle(
+                              'use_current_location'.t(fallback: 'Use your current location'),
+                              style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 15,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
-                            SizedBox(width: 10),
-                            Icon(
+                            const SizedBox(width: 10),
+                            const Icon(
                               Icons.arrow_forward_rounded,
                               color: Colors.white,
                               size: 20,
@@ -578,9 +579,9 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
         ),
 
         const SizedBox(height: 30),
-        const Text(
-          'POPULAR CITIES',
-          style: TextStyle(
+        Text(
+          'popular_cities'.t(fallback: 'POPULAR CITIES'),
+          style: const TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.bold,
             color: Colors.black54,
@@ -610,12 +611,12 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
             ),
           )
         else if (_popularLocations.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 20.0),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 20.0),
             child: Center(
               child: Text(
-                'No popular cities are available',
-                style: TextStyle(
+                'no_popular_cities_available'.t(fallback: 'No popular cities are available'),
+                style: const TextStyle(
                   color: Colors.grey,
                   fontSize: 15,
                   fontWeight: FontWeight.w500,
@@ -645,7 +646,7 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
   }
 
   Widget _buildCityItem(BuildContext context, Map<String, dynamic> location) {
-    final stateName = location['state_name'] ?? 'Unknown State';
+    final stateName = location['state_name'] ?? 'unknown_state'.t(fallback: 'Unknown State');
     final thumbUrl = _resolveImageUrl(location['state_thumb_url']);
 
     return GestureDetector(
@@ -731,7 +732,7 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
             ),
             const SizedBox(width: 15),
             Text(
-              name,
+              name.toLowerCase().replaceAll(' ', '_').t(fallback: name),
               style: const TextStyle(
                 fontSize: 15,
                 fontWeight: FontWeight.w600,

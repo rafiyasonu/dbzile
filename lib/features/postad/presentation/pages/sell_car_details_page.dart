@@ -8,6 +8,8 @@ import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dbzile/features/postad/presentation/pages/sell_car_specifications_page.dart';
+import 'package:dbzile/utils/translation_service.dart';
+
 
 class SellCarDetailsPage extends StatefulWidget {
   const SellCarDetailsPage({
@@ -375,6 +377,23 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
     'Preview',
   ];
 
+  String _getTabTranslation(String tab) {
+    switch (tab) {
+      case 'Car Info':
+        return 'car_info'.t(fallback: 'Car Info');
+      case 'Details':
+        return 'details'.t(fallback: 'Details');
+      case 'Specifications':
+        return 'specifications'.t(fallback: 'Specifications');
+      case 'Features':
+        return 'features'.t(fallback: 'Features');
+      case 'Preview':
+        return 'preview'.t(fallback: 'Preview');
+      default:
+        return tab;
+    }
+  }
+
   List<dynamic> _carImages = [];
 
   bool _isUploadImageField(Map<String, dynamic> field) {
@@ -450,7 +469,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(
                 content: Text(
-                  response?['message']?.toString() ?? 'Failed to upload image',
+                  response?['message']?.toString() ?? 'failed_to_upload_image'.t(fallback: 'Failed to upload image'),
                 ),
                 backgroundColor: Colors.red,
               ),
@@ -466,7 +485,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error uploading image: $e'),
+            content: Text('${'error_uploading_image'.t(fallback: 'Error uploading image')}: $e'),
             backgroundColor: Colors.red,
           ),
         );
@@ -494,9 +513,9 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                     const SizedBox(height: 20),
                     _buildTabs(),
                     const SizedBox(height: 20),
-                    const Text(
-                      'Basic Details',
-                      style: TextStyle(
+                    Text(
+                      'basic_details'.t(fallback: 'Basic Details'),
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
                         color: Color(0xFF2D2F3A),
@@ -504,7 +523,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Enter your car details for sell',
+                      'enter_car_details_sell_desc'.t(fallback: 'Enter your car details for sell'),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
@@ -566,9 +585,9 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
             ),
           ),
           const SizedBox(width: 15),
-          const Text(
-            'Sell Your Car',
-            style: TextStyle(
+          Text(
+            'sell_your_car'.t(fallback: 'Sell Your Car'),
+            style: const TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w900,
               color: Color(0xFF2D2F3A),
@@ -586,16 +605,16 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Step 2 of 5',
+              'step_2_of_5'.t(fallback: 'Step 2 of 5'),
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
                 color: Colors.grey.shade600,
               ),
             ),
-            const Text(
-              'Car Info',
-              style: TextStyle(
+            Text(
+              'car_info'.t(fallback: 'Car Info'),
+              style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
                 color: Color(0xFFFF4B2B),
@@ -653,14 +672,14 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                     ? null
                     : Border.all(color: Colors.grey.shade200),
               ),
-              child: Text(
-                tab,
-                style: TextStyle(
-                  color: isSelected ? Colors.white : Colors.grey.shade600,
-                  fontSize: 12,
-                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                ),
+            child: Text(
+              _getTabTranslation(tab),
+              style: TextStyle(
+                color: isSelected ? Colors.white : Colors.grey.shade600,
+                fontSize: 12,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
               ),
+            ),
             ),
           );
         }).toList(),
@@ -1079,7 +1098,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                     _onLocationQueryChanged(val, name);
                   },
                   decoration: InputDecoration(
-                    hintText: 'Search $label',
+                    hintText: '${'search'.t(fallback: 'Search')} $label',
                     hintStyle: TextStyle(
                       color: Colors.grey.shade400,
                       fontSize: 14,
@@ -1225,9 +1244,9 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
     final onlyDigits = value.replaceAll(RegExp(r'[^0-9]'), '');
 
     if (onlyDigits.length < 10) {
-      return 'Number should be 10 digits';
+      return 'number_should_be_10_digits'.t(fallback: 'Number should be 10 digits');
     } else if (onlyDigits.length > 10) {
-      return 'Number should be 10 digits';
+      return 'number_should_be_10_digits'.t(fallback: 'Number should be 10 digits');
     }
 
     return null;
@@ -1299,7 +1318,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                 ? (value) => _validatePhoneNumber(value, name)
                 : null,
             decoration: InputDecoration(
-              hintText: 'Enter $label',
+              hintText: '${'enter'.t(fallback: 'Enter')} $label',
               hintStyle: TextStyle(
                 color: Colors.grey.shade400,
                 fontSize: 14,
@@ -1839,15 +1858,15 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
           const SizedBox(width: 10),
           Expanded(
             child: RichText(
-              text: const TextSpan(
-                style: TextStyle(
+              text: TextSpan(
+                style: const TextStyle(
                   fontSize: 11,
                   color: Color(0xFF3B82F6),
                   fontWeight: FontWeight.w600,
                 ),
                 children: [
-                  TextSpan(text: 'Cars like yours sell for '),
-                  TextSpan(
+                  TextSpan(text: 'cars_like_yours_sell_for'.t(fallback: 'Cars like yours sell for ')),
+                  const TextSpan(
                     text: '₹6.80 - ₹8.00L',
                     style: TextStyle(fontWeight: FontWeight.w900),
                   ),
@@ -1898,8 +1917,8 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                     children: [
                       Text(
                         _isUploadingImage
-                            ? 'Uploading Image...'
-                            : 'Upload Car Image',
+                            ? 'uploading_image'.t(fallback: 'Uploading Image...')
+                            : 'upload_car_image'.t(fallback: 'Upload Car Image'),
                         style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w800,
@@ -1917,18 +1936,18 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                           children: [
                             TextSpan(
                               text: _isUploadingImage
-                                  ? 'Please wait while we upload your image'
-                                  : 'Drag & drop files here or ',
+                                  ? 'please_wait_upload_desc'.t(fallback: 'Please wait while we upload your image')
+                                  : 'drag_drop_files_desc'.t(fallback: 'Drag & drop files here or '),
                             ),
-                            if (!_isUploadingImage) ...const [
+                            if (!_isUploadingImage) ...[
                               TextSpan(
-                                text: 'Click',
-                                style: TextStyle(
+                                text: 'click'.t(fallback: 'Click'),
+                                style: const TextStyle(
                                   fontWeight: FontWeight.w900,
                                   color: Color(0xFF2D2F3A),
                                 ),
                               ),
-                              TextSpan(text: ' to select files'),
+                              TextSpan(text: 'to_select_files'.t(fallback: ' to select files')),
                             ],
                           ],
                         ),
@@ -2044,7 +2063,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
         final onlyDigits = val.toString().replaceAll(RegExp(r'[^0-9]'), '');
         if (onlyDigits.length != 10) {
           setState(() {
-            _errors[name] = 'Number should be 10 digits';
+            _errors[name] = 'number_should_be_10_digits'.t(fallback: 'Number should be 10 digits');
           });
           isValid = false;
         }
@@ -2072,8 +2091,8 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
 
           setState(() {
             _errors[name] = isSelectType
-                ? 'Please select $label'
-                : 'Please enter $label';
+                ? '${'please_select'.t(fallback: 'Please select')} $label'
+                : '${'please_enter'.t(fallback: 'Please enter')} $label';
           });
           isValid = false;
         }
@@ -2089,7 +2108,7 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildLabel('Price*'),
+          _buildLabel('${'price'.t(fallback: 'Price')}*'),
           Container(
             decoration: BoxDecoration(
               color: const Color(0xFFFBFBFB),
@@ -2192,15 +2211,15 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
-                    decoration: const InputDecoration(
-                      hintText: 'Enter Price',
-                      hintStyle: TextStyle(
+                    decoration: InputDecoration(
+                      hintText: 'enter_price'.t(fallback: 'Enter Price'),
+                      hintStyle: const TextStyle(
                         color: Colors.grey,
                         fontSize: 14,
                         fontWeight: FontWeight.w500,
                       ),
                       border: InputBorder.none,
-                      contentPadding: EdgeInsets.symmetric(
+                      contentPadding: const EdgeInsets.symmetric(
                         horizontal: 12,
                         vertical: 12,
                       ),
@@ -2272,10 +2291,10 @@ class _SellCarDetailsPageState extends State<SellCarDetailsPage> {
               end: Alignment.centerRight,
             ),
           ),
-          child: const Center(
+          child: Center(
             child: Text(
-              'Continue',
-              style: TextStyle(
+              'continue_btn'.t(fallback: 'Continue'),
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 16,
                 fontWeight: FontWeight.w700,

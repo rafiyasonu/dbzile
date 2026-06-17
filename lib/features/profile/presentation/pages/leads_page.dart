@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:dbzile/core/api_config.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 class LeadsPage extends StatefulWidget {
   final String? projectId;
@@ -168,9 +169,9 @@ class _LeadsPageState extends State<LeadsPage> {
                     ),
                   ),
                   const SizedBox(width: 20),
-                  const Text(
-                    'Leads',
-                    style: TextStyle(
+                  Text(
+                    'leads'.t(fallback: 'Leads'),
+                    style: const TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w900,
                       color: Color(0xFF2D2F3A),
@@ -188,10 +189,10 @@ class _LeadsPageState extends State<LeadsPage> {
                       child: CircularProgressIndicator(color: Colors.orange),
                     )
                   : _leads.isEmpty
-                  ? const Center(
+                  ? Center(
                       child: Text(
-                        'No leads found',
-                        style: TextStyle(
+                        'no_leads_found'.t(fallback: 'No leads found'),
+                        style: const TextStyle(
                           fontSize: 16,
                           color: Colors.grey,
                           fontWeight: FontWeight.w600,
@@ -303,7 +304,9 @@ class _LeadsPageState extends State<LeadsPage> {
                                       children: [
                                         Text(
                                           lead['project_title']?.toString() ??
-                                              'No Title',
+                                              'no_title'.t(
+                                                fallback: 'No Title',
+                                              ),
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
                                           style: const TextStyle(

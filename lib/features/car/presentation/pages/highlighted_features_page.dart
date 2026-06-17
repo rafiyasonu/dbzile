@@ -424,7 +424,12 @@ class _HighlightedFeaturesPageState extends State<HighlightedFeaturesPage> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        label.toLowerCase().replaceAll(' ', '_').replaceAll('&', 'and').replaceAll(',', '').t(fallback: label),
+                        label
+                            .toLowerCase()
+                            .replaceAll(' ', '_')
+                            .replaceAll('&', 'and')
+                            .replaceAll(',', '')
+                            .t(fallback: label),
                         style: TextStyle(
                           fontSize: 13,
                           color: Colors.grey.shade500,

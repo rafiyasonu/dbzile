@@ -3,6 +3,7 @@ import 'package:dbzile/features/goal/presentation/pages/goal_selection_page.dart
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:dbzile/core/api_config.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 class LocationListPage extends StatefulWidget {
   const LocationListPage({super.key});
@@ -56,14 +57,18 @@ class _LocationListPageState extends State<LocationListPage> {
       } else {
         setState(() {
           _errorMessage =
-              response?['message'] ?? 'Failed to load locations from server.';
+              response?['message'] ??
+              'failed_to_load_locations'.t(
+                fallback: 'Failed to load locations from server.',
+              );
           _isLoading = false;
         });
       }
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _errorMessage = 'An error occurred while fetching locations: $e';
+        _errorMessage =
+            '${'error_fetching_locations'.t(fallback: 'An error occurred while fetching locations:')} $e';
         _isLoading = false;
       });
     }
@@ -116,7 +121,9 @@ class _LocationListPageState extends State<LocationListPage> {
       _isSaving = true;
     });
 
-    final stateName = locationData['state_name'] ?? 'Unknown Location';
+    final stateName =
+        locationData['state_name'] ??
+        'unknown_location'.t(fallback: 'Unknown Location');
 
     try {
       // Save only city locally to SharedPreferences
@@ -135,7 +142,9 @@ class _LocationListPageState extends State<LocationListPage> {
       ScaffoldMessenger.of(context).clearSnackBars();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Location set to $stateName!'),
+          content: Text(
+            '${'location_set_to'.t(fallback: 'Location set to')} $stateName!',
+          ),
           backgroundColor: Colors.green,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
@@ -150,7 +159,9 @@ class _LocationListPageState extends State<LocationListPage> {
       );
     } catch (e) {
       if (!mounted) return;
-      _showErrorSnackBar('Failed to save location: $e');
+      _showErrorSnackBar(
+        '${'failed_to_save_location'.t(fallback: 'Failed to save location:')} $e',
+      );
     } finally {
       if (mounted) {
         setState(() {
@@ -207,9 +218,9 @@ class _LocationListPageState extends State<LocationListPage> {
                             ),
                           ),
                           const SizedBox(width: 15),
-                          const Text(
-                            'Select Location',
-                            style: TextStyle(
+                          Text(
+                            'select_location'.t(fallback: 'Select Location'),
+                            style: const TextStyle(
                               fontSize: 20,
                               fontWeight: FontWeight.w900,
                               color: Color(0xFF2D2F3A),
@@ -254,7 +265,9 @@ class _LocationListPageState extends State<LocationListPage> {
                         fontWeight: FontWeight.w600,
                       ),
                       decoration: InputDecoration(
-                        hintText: 'Search city or state...',
+                        hintText: 'search_city_or_state'.t(
+                          fallback: 'Search city or state...',
+                        ),
                         hintStyle: const TextStyle(
                           color: Colors.grey,
                           fontSize: 16,
@@ -311,17 +324,17 @@ class _LocationListPageState extends State<LocationListPage> {
 
   Widget _buildContent() {
     if (_isLoading) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            CircularProgressIndicator(
+            const CircularProgressIndicator(
               valueColor: AlwaysStoppedAnimation<Color>(Color(0xFFFF4B2B)),
             ),
-            SizedBox(height: 16),
+            const SizedBox(height: 16),
             Text(
-              'Fetching cities...',
-              style: TextStyle(
+              'fetching_cities'.t(fallback: 'Fetching cities...'),
+              style: const TextStyle(
                 color: Colors.grey,
                 fontWeight: FontWeight.w600,
                 fontSize: 15,
@@ -358,7 +371,7 @@ class _LocationListPageState extends State<LocationListPage> {
               ElevatedButton.icon(
                 onPressed: _fetchLocations,
                 icon: const Icon(Icons.refresh_rounded),
-                label: const Text('Try Again'),
+                label: Text('try_again'.t(fallback: 'Try Again')),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF2D2F3A),
                   foregroundColor: Colors.white,
@@ -378,15 +391,21 @@ class _LocationListPageState extends State<LocationListPage> {
     }
 
     if (_filteredLocations.isEmpty) {
-      return const Center(
+      return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.location_off_rounded, color: Colors.grey, size: 60),
-            SizedBox(height: 16),
+            const Icon(
+              Icons.location_off_rounded,
+              color: Colors.grey,
+              size: 60,
+            ),
+            const SizedBox(height: 16),
             Text(
-              'No matching locations found',
-              style: TextStyle(
+              'no_matching_locations_found'.t(
+                fallback: 'No matching locations found',
+              ),
+              style: const TextStyle(
                 color: Colors.grey,
                 fontWeight: FontWeight.w600,
                 fontSize: 16,
@@ -402,7 +421,9 @@ class _LocationListPageState extends State<LocationListPage> {
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       itemBuilder: (context, index) {
         final location = _filteredLocations[index];
-        final stateName = location['state_name'] ?? 'Unknown State';
+        final stateName =
+            location['state_name'] ??
+            'unknown_state'.t(fallback: 'Unknown State');
         final countryCode = location['country_code'] ?? '';
         final thumbUrl = _resolveImageUrl(location['state_thumb_url']);
 

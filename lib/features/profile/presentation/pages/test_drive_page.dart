@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:dbzile/core/api_config.dart';
 import 'package:url_launcher/url_launcher.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 class TestDrivePage extends StatefulWidget {
   const TestDrivePage({super.key});
@@ -221,9 +222,9 @@ class _TestDrivePageState extends State<TestDrivePage> {
                     ),
                   ),
                   const SizedBox(width: 20),
-                  const Text(
-                    'Test Drives',
-                    style: TextStyle(
+                  Text(
+                    'test_drives'.t(fallback: 'Test Drives'),
+                    style: const TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.w900,
                       color: Color(0xFF2D2F3A),
@@ -255,18 +256,18 @@ class _TestDrivePageState extends State<TestDrivePage> {
                                   height:
                                       MediaQuery.of(context).size.height * 0.2,
                                 ),
-                                const Center(
+                                Center(
                                   child: Column(
                                     children: [
-                                      Icon(
+                                      const Icon(
                                         Icons.calendar_today_outlined,
                                         size: 60,
                                         color: Colors.grey,
                                       ),
-                                      SizedBox(height: 16),
+                                      const SizedBox(height: 16),
                                       Text(
-                                        'No test drive requests found',
-                                        style: TextStyle(
+                                        'no_test_drive_requests_found'.t(fallback: 'No test drive requests found'),
+                                        style: const TextStyle(
                                           fontSize: 16,
                                           color: Colors.grey,
                                           fontWeight: FontWeight.w600,
@@ -310,15 +311,15 @@ class _TestDrivePageState extends State<TestDrivePage> {
                                     request['status']?.toString() ?? '0';
                                 String statusText =
                                     request['status_text']?.toString() ??
-                                    'Pending';
+                                    'pending'.t(fallback: 'Pending');
                                 if (statusVal == '-1') {
-                                  statusText = 'Rejected';
+                                  statusText = 'rejected'.t(fallback: 'Rejected');
                                 } else if (statusVal == '1') {
-                                  statusText = 'Completed';
+                                  statusText = 'completed'.t(fallback: 'Completed');
                                 } else if (statusVal == '0') {
-                                  statusText = 'Pending';
+                                  statusText = 'pending'.t(fallback: 'Pending');
                                 }
-                                final statusColor = _getStatusColor(statusText);
+                                final statusColor = _getStatusColor(statusVal == '-1' ? 'rejected' : statusVal == '1' ? 'completed' : 'pending');
 
                                 return Container(
                                   margin: const EdgeInsets.only(bottom: 16),
@@ -384,7 +385,7 @@ class _TestDrivePageState extends State<TestDrivePage> {
                                                 Text(
                                                   request['project_title']
                                                           ?.toString() ??
-                                                      'No Title',
+                                                      'no_title'.t(fallback: 'No Title'),
                                                   maxLines: 2,
                                                   overflow:
                                                       TextOverflow.ellipsis,
@@ -489,19 +490,19 @@ class _TestDrivePageState extends State<TestDrivePage> {
                                               );
                                             },
                                             itemBuilder: (BuildContext context) => [
-                                              const PopupMenuItem<String>(
+                                              PopupMenuItem<String>(
                                                 value: '0',
                                                 child: Row(
                                                   children: [
-                                                    Icon(
+                                                    const Icon(
                                                       Icons.hourglass_empty,
                                                       size: 16,
                                                       color: Color(0xFFFF9800),
                                                     ),
-                                                    SizedBox(width: 8),
+                                                    const SizedBox(width: 8),
                                                     Text(
-                                                      'Pending',
-                                                      style: TextStyle(
+                                                      'pending'.t(fallback: 'Pending'),
+                                                      style: const TextStyle(
                                                         fontSize: 13,
                                                         fontWeight:
                                                             FontWeight.w600,
@@ -513,20 +514,20 @@ class _TestDrivePageState extends State<TestDrivePage> {
                                                   ],
                                                 ),
                                               ),
-                                              const PopupMenuItem<String>(
+                                              PopupMenuItem<String>(
                                                 value: '1',
                                                 child: Row(
                                                   children: [
-                                                    Icon(
+                                                    const Icon(
                                                       Icons
                                                           .check_circle_outline,
                                                       size: 16,
                                                       color: Color(0xFF4CAF50),
                                                     ),
-                                                    SizedBox(width: 8),
+                                                    const SizedBox(width: 8),
                                                     Text(
-                                                      'Completed',
-                                                      style: TextStyle(
+                                                      'completed'.t(fallback: 'Completed'),
+                                                      style: const TextStyle(
                                                         fontSize: 13,
                                                         fontWeight:
                                                             FontWeight.w600,
@@ -538,19 +539,19 @@ class _TestDrivePageState extends State<TestDrivePage> {
                                                   ],
                                                 ),
                                               ),
-                                              const PopupMenuItem<String>(
+                                              PopupMenuItem<String>(
                                                 value: '-1',
                                                 child: Row(
                                                   children: [
-                                                    Icon(
+                                                    const Icon(
                                                       Icons.cancel_outlined,
                                                       size: 16,
                                                       color: Color(0xFFF44336),
                                                     ),
-                                                    SizedBox(width: 8),
+                                                    const SizedBox(width: 8),
                                                     Text(
-                                                      'Rejected',
-                                                      style: TextStyle(
+                                                      'rejected'.t(fallback: 'Rejected'),
+                                                      style: const TextStyle(
                                                         fontSize: 13,
                                                         fontWeight:
                                                             FontWeight.w600,

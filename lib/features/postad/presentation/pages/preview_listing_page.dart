@@ -6,6 +6,8 @@ import 'dart:convert';
 import 'package:dbzile/features/postad/presentation/pages/ad_success_page.dart';
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:dbzile/utils/translation_service.dart';
+
 
 class PreviewListingPage extends StatelessWidget {
   final String? categoryKey;
@@ -189,20 +191,20 @@ class PreviewListingPage extends StatelessWidget {
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-              children: const [
+              children: [
                 Text(
-                  'Preview your listing',
-                  style: TextStyle(
+                  'preview_your_listing'.t(fallback: 'Preview your listing'),
+                  style: const TextStyle(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
                     color: Color(0xFF1A1C2B),
                     letterSpacing: -0.3,
                   ),
                 ),
-                SizedBox(height: 4),
+                const SizedBox(height: 4),
                 Text(
-                  'Looks great! Ready to publish?',
-                  style: TextStyle(
+                  'preview_ready_publish_desc'.t(fallback: 'Looks great! Ready to publish?'),
+                  style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
                     color: Color(0xFF8E8E93),
@@ -333,9 +335,9 @@ class PreviewListingPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Details',
-            style: TextStyle(
+          Text(
+            'details'.t(fallback: 'Details'),
+            style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
               color: Color(0xFF1A1C2B),
@@ -347,7 +349,7 @@ class PreviewListingPage extends StatelessWidget {
               Expanded(
                 child: _buildDetailItem(
                   icon: Icons.speed_outlined,
-                  label: 'KM Driven',
+                  label: 'km_driven'.t(fallback: 'KM Driven'),
                   value:
                       '${_getValue(['km', 'mileage'], defaultValue: '50,000')} km',
                 ),
@@ -355,7 +357,7 @@ class PreviewListingPage extends StatelessWidget {
               Expanded(
                 child: _buildDetailItem(
                   icon: Icons.local_gas_station_outlined,
-                  label: 'Fuel',
+                  label: 'fuel'.t(fallback: 'Fuel'),
                   value: _getValue(['fuel'], defaultValue: 'Petrol'),
                 ),
               ),
@@ -367,14 +369,14 @@ class PreviewListingPage extends StatelessWidget {
               Expanded(
                 child: _buildDetailItem(
                   icon: Icons.person_outline,
-                  label: 'Owner',
+                  label: 'owner'.t(fallback: 'Owner'),
                   value: _getValue(['owner'], defaultValue: '1st Owner'),
                 ),
               ),
               Expanded(
                 child: _buildDetailItem(
                   icon: Icons.settings_outlined,
-                  label: 'Transmission',
+                  label: 'transmission'.t(fallback: 'Transmission'),
                   value: _getValue(['transmission'], defaultValue: 'Manual'),
                 ),
               ),
@@ -571,9 +573,9 @@ class PreviewListingPage extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Key Features',
-            style: TextStyle(
+          Text(
+            'key_features'.t(fallback: 'Key Features'),
+            style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
               color: Color(0xFF1A1C2B),
@@ -648,9 +650,9 @@ class PreviewListingPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Location',
-                  style: TextStyle(
+                Text(
+                  'location'.t(fallback: 'Location'),
+                  style: const TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w500,
                     color: Color(0xFF8E8E93),
@@ -991,8 +993,8 @@ class PreviewListingPage extends StatelessWidget {
                   );
                 } else {
                   final errorMsg = response != null && response is Map
-                      ? (response['message'] ?? 'Failed to publish ad')
-                      : 'Failed to publish ad';
+                      ? (response['message'] ?? 'failed_to_publish_ad'.t(fallback: 'Failed to publish ad'))
+                      : 'failed_to_publish_ad'.t(fallback: 'Failed to publish ad');
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
                       content: Text(errorMsg.toString()),
@@ -1007,7 +1009,7 @@ class PreviewListingPage extends StatelessWidget {
                 }
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('Error publishing ad: $e'),
+                    content: Text('${'error_publishing_ad'.t(fallback: 'Error publishing ad')}: $e'),
                     backgroundColor: Colors.red,
                   ),
                 );
@@ -1021,10 +1023,10 @@ class PreviewListingPage extends StatelessWidget {
                 borderRadius: BorderRadius.circular(30),
                 border: Border.all(color: Colors.grey.shade300, width: 1),
               ),
-              child: const Center(
+              child: Center(
                 child: Text(
-                  'Publish for Free',
-                  style: TextStyle(
+                  'publish_for_free'.t(fallback: 'Publish for Free'),
+                  style: const TextStyle(
                     color: Color(0xFF1A1C2B),
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -1062,10 +1064,10 @@ class PreviewListingPage extends StatelessWidget {
                   ),
                 ],
               ),
-              child: const Center(
+              child: Center(
                 child: Text(
-                  'Boost My Ad - \$499',
-                  style: TextStyle(
+                  'boost_my_ad_499'.t(fallback: 'Boost My Ad - \$499'),
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 16,
                     fontWeight: FontWeight.w700,

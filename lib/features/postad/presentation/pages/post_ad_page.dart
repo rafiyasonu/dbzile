@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:dbzile/features/postad/presentation/pages/sell_car_page.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 class PostAdPage extends StatelessWidget {
   const PostAdPage({super.key});
@@ -35,9 +36,9 @@ class PostAdPage extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 15),
-                    const Text(
-                      'What would you like to do?',
-                      style: TextStyle(
+                    Text(
+                      'what_would_you_like_to_do'.t(fallback: 'What would you like to do?'),
+                      style: const TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w900,
                         color: Color(0xFF2D2F3A),
@@ -50,8 +51,8 @@ class PostAdPage extends StatelessWidget {
                 // Goal Cards
                 _buildGoalCard(
                   context,
-                  title: 'New Car',
-                  description: 'Post your Ad and Sell new cars with Dbzile',
+                  title: 'new_car'.t(fallback: 'New Car'),
+                  description: 'post_new_car_desc'.t(fallback: 'Post your Ad and Sell new cars with Dbzile'),
                   image: 'assets/images/new_car.png',
                   bgColor: const Color(0xFFE9F2FA),
                   titleColor: const Color(0xFF003B73),
@@ -68,9 +69,9 @@ class PostAdPage extends StatelessWidget {
                 const SizedBox(height: 15),
                 _buildGoalCard(
                   context,
-                  title: 'Used Car',
+                  title: 'used_car'.t(fallback: 'Used Car'),
                   description:
-                      'Post your ad & connect with buyers effortlessly',
+                      'post_used_car_desc'.t(fallback: 'Post your ad & connect with buyers effortlessly'),
                   image: 'assets/images/used_car.png',
                   bgColor: const Color(0xFFEDEAD8),
                   titleColor: const Color(0xFF4A4E00),
@@ -87,9 +88,9 @@ class PostAdPage extends StatelessWidget {
                 const SizedBox(height: 15),
                 _buildGoalCard(
                   context,
-                  title: 'Accessories',
+                  title: 'accessories'.t(fallback: 'Accessories'),
                   description:
-                      'Post your ad and sell car accessories with ease',
+                      'post_accessories_desc'.t(fallback: 'Post your ad and sell car accessories with ease'),
                   image: 'assets/images/tierAd.png',
                   bgColor: const Color(0xFFEAF5EA),
                   titleColor: const Color(0xFF1E5F1E),
@@ -106,9 +107,9 @@ class PostAdPage extends StatelessWidget {
                 const SizedBox(height: 15),
                 _buildGoalCard(
                   context,
-                  title: 'Rent A Car',
+                  title: 'rent_a_car'.t(fallback: 'Rent A Car'),
                   description:
-                      'Rent out your vehicle or list your rental business',
+                      'post_rent_car_desc'.t(fallback: 'Rent out your vehicle or list your rental business'),
                   image: 'assets/images/used_car2.png',
                   bgColor: const Color(0xFFF7E9FA),
                   titleColor: const Color(0xFF5A1E5F),
@@ -125,9 +126,9 @@ class PostAdPage extends StatelessWidget {
                 const SizedBox(height: 15),
                 _buildGoalCard(
                   context,
-                  title: 'Heavy Vehicles',
+                  title: 'heavy_vehicles'.t(fallback: 'Heavy Vehicles'),
                   description:
-                      'Post your ad and sell trucks & commercial vehicles',
+                      'post_heavy_vehicles_desc'.t(fallback: 'Post your ad and sell trucks & commercial vehicles'),
                   image: 'assets/images/heavy.png',
                   bgColor: const Color(0xFFFCEFE9),
                   titleColor: const Color(0xFF732E00),

@@ -1,5 +1,6 @@
 import 'package:dbzile/features/profile/presentation/pages/my_ads_page.dart';
 import 'package:flutter/material.dart';
+import 'package:dbzile/utils/translation_service.dart';
 import '../../../profile/presentation/pages/plans_page.dart';
 import '../../../profile/presentation/pages/payment_method_page.dart';
 
@@ -53,9 +54,9 @@ class AdSuccessPage extends StatelessWidget {
                 child: const Icon(Icons.check, color: Colors.white, size: 60),
               ),
               const SizedBox(height: 25),
-              const Text(
-                'Congratulations!',
-                style: TextStyle(
+              Text(
+                'congratulations'.t(fallback: 'Congratulations!'),
+                style: const TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.w900,
                   color: Color(0xFF4CAF50),
@@ -63,7 +64,7 @@ class AdSuccessPage extends StatelessWidget {
               ),
               const SizedBox(height: 5),
               Text(
-                'Your car is now visible to buyers',
+                'car_visible_buyers'.t(fallback: 'Your car is now visible to buyers'),
                 style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w900,
@@ -88,18 +89,18 @@ class AdSuccessPage extends StatelessWidget {
                 ),
                 child: Column(
                   children: [
-                    const Text(
-                      'Boost your ad to get 5x more views',
-                      style: TextStyle(
+                    Text(
+                      'boost_ad_views_congrats'.t(fallback: 'Boost your ad to get 5x more views'),
+                      style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w900,
                         color: Color(0xFF2D2F3A),
                       ),
                     ),
                     const SizedBox(height: 10),
-                    const Text(
-                      'Your ad is 60% Complete',
-                      style: TextStyle(
+                    Text(
+                      '${'your_ad_is'.t(fallback: 'Your ad is')} 60% ${'complete_caps'.t(fallback: 'Complete')}',
+                      style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w800,
                         color: Color(0xFFFF9800),
@@ -126,7 +127,7 @@ class AdSuccessPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 15),
                     Text(
-                      'Complete it to appear in comparison',
+                      'complete_appear_comparison'.t(fallback: 'Complete it to appear in comparison'),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
@@ -155,10 +156,10 @@ class AdSuccessPage extends StatelessWidget {
                             end: Alignment.centerRight,
                           ),
                         ),
-                        child: const Center(
+                        child: Center(
                           child: Text(
-                            'Boost My Ad - \$499',
-                            style: TextStyle(
+                            '${'boost_my_ad'.t(fallback: 'Boost My Ad')} - \$499',
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 15,
                               fontWeight: FontWeight.w900,
@@ -177,9 +178,9 @@ class AdSuccessPage extends StatelessWidget {
                           ),
                         );
                       },
-                      child: const Text(
-                        'View all Plans',
-                        style: TextStyle(
+                      child: Text(
+                        'view_all_plans'.t(fallback: 'View all Plans'),
+                        style: const TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w800,
                           color: Color(0xFFFF5252),

@@ -8,6 +8,7 @@ import 'package:dbzile/features/postad/presentation/pages/sell_car_details_page.
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:dbzile/features/car/presentation/pages/car_details_page.dart';
 import 'package:flutter/material.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 class MyAdsPage extends StatefulWidget {
   final bool fromAdSuccess;
@@ -69,7 +70,7 @@ class _MyAdsPageState extends State<MyAdsPage> {
       // Check if user is logged in
       if (!_authUser.isLoggedIn) {
         setState(() {
-          errorMessage = 'Please login to view your ads';
+          errorMessage = 'please_login_view_ads'.t(fallback: 'Please login to view your ads');
           isLoading = false;
         });
         return;
@@ -105,13 +106,13 @@ class _MyAdsPageState extends State<MyAdsPage> {
         });
       } else {
         setState(() {
-          errorMessage = response['message'] ?? 'Failed to load ads';
+          errorMessage = response['message'] ?? 'failed_to_load_ads'.t(fallback: 'Failed to load ads');
           isLoading = false;
         });
       }
     } catch (e) {
       setState(() {
-        errorMessage = 'Error: $e';
+        errorMessage = '${'error'.t(fallback: 'Error')}: $e';
         isLoading = false;
       });
     }
@@ -137,26 +138,26 @@ class _MyAdsPageState extends State<MyAdsPage> {
       context: context,
       builder: (ctx) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text(
-          'Delete Ad',
-          style: TextStyle(fontWeight: FontWeight.w800),
+        title: Text(
+          'delete_ad'.t(fallback: 'Delete Ad'),
+          style: const TextStyle(fontWeight: FontWeight.w800),
         ),
-        content: const Text(
-          'Are you sure you want to delete this ad? This action cannot be undone.',
+        content: Text(
+          'delete_ad_confirm_desc'.t(fallback: 'Are you sure you want to delete this ad? This action cannot be undone.'),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: Text(
-              'Cancel',
+              'cancel'.t(fallback: 'Cancel'),
               style: TextStyle(color: Colors.grey.shade600),
             ),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text(
-              'Delete',
-              style: TextStyle(
+            child: Text(
+              'delete'.t(fallback: 'Delete'),
+              style: const TextStyle(
                 color: Color(0xFFFF5252),
                 fontWeight: FontWeight.w800,
               ),
@@ -193,13 +194,13 @@ class _MyAdsPageState extends State<MyAdsPage> {
           _applyFilter();
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Ad deleted successfully'),
+          SnackBar(
+            content: Text('ad_deleted_successfully'.t(fallback: 'Ad deleted successfully')),
             backgroundColor: Colors.green,
           ),
         );
       } else {
-        final msg = response?['message']?.toString() ?? 'Failed to delete ad';
+        final msg = response?['message']?.toString() ?? 'failed_to_delete_ad'.t(fallback: 'Failed to delete ad');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(msg), backgroundColor: Colors.red),
         );
@@ -207,7 +208,7 @@ class _MyAdsPageState extends State<MyAdsPage> {
     } catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+        SnackBar(content: Text('${'error'.t(fallback: 'Error')}: $e'), backgroundColor: Colors.red),
       );
     }
   }
@@ -362,9 +363,9 @@ class _MyAdsPageState extends State<MyAdsPage> {
         children: [
           const Icon(Icons.inbox_outlined, size: 80, color: Colors.grey),
           const SizedBox(height: 16),
-          const Text(
-            'No Ads Found',
-            style: TextStyle(
+          Text(
+            'no_ads_found'.t(fallback: 'No Ads Found'),
+            style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w600,
               color: Colors.grey,
@@ -373,8 +374,8 @@ class _MyAdsPageState extends State<MyAdsPage> {
           const SizedBox(height: 8),
           Text(
             selectedTab == 'All'
-                ? "You haven't posted any ads yet"
-                : "No ${selectedTab.toLowerCase()} ads found",
+                ? 'no_ads_posted_yet'.t(fallback: "You haven't posted any ads yet")
+                : "${'no'.t(fallback: 'No')} ${selectedTab.toLowerCase().t(fallback: selectedTab)} ${'ads_found_lower'.t(fallback: 'ads found')}",
             style: const TextStyle(fontSize: 14, color: Colors.grey),
           ),
         ],
@@ -390,7 +391,7 @@ class _MyAdsPageState extends State<MyAdsPage> {
           const Icon(Icons.error_outline, size: 64, color: Colors.grey),
           const SizedBox(height: 16),
           Text(
-            errorMessage ?? 'Something went wrong',
+            errorMessage ?? 'something_went_wrong'.t(fallback: 'Something went wrong'),
             style: const TextStyle(fontSize: 16, color: Colors.grey),
             textAlign: TextAlign.center,
           ),
@@ -404,7 +405,7 @@ class _MyAdsPageState extends State<MyAdsPage> {
                 borderRadius: BorderRadius.circular(25),
               ),
             ),
-            child: const Text('Retry'),
+            child: Text('retry'.t(fallback: 'Retry')),
           ),
         ],
       ),
@@ -445,9 +446,9 @@ class _MyAdsPageState extends State<MyAdsPage> {
             ),
           ),
           const SizedBox(width: 15),
-          const Text(
-            'My Ads',
-            style: TextStyle(
+          Text(
+            'my_ads'.t(fallback: 'My Ads'),
+            style: const TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w900,
               color: Color(0xFF2D2F3A),
@@ -461,7 +462,7 @@ class _MyAdsPageState extends State<MyAdsPage> {
               borderRadius: BorderRadius.circular(15),
             ),
             child: Text(
-              'Total: $totalAds',
+              '${'total'.t(fallback: 'Total')}: $totalAds',
               style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
@@ -505,7 +506,9 @@ class _MyAdsPageState extends State<MyAdsPage> {
               ),
               child: Center(
                 child: Text(
-                  tabs[index],
+                  index == 0 
+                      ? 'all'.t(fallback: 'All') 
+                      : '${tabKey.toLowerCase().t(fallback: tabKey)} (${_getTabCount(tabKey)})',
                   style: TextStyle(
                     color: isSelected ? Colors.white : const Color(0xFF2D2F3A),
                     fontSize: 12,
@@ -534,9 +537,9 @@ class _MyAdsPageState extends State<MyAdsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Boost your ad, get more buyers!',
-                  style: TextStyle(
+                Text(
+                  'boost_banner_title'.t(fallback: 'Boost your ad, get more buyers!'),
+                  style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w900,
                     color: Color(0xFF2D2F3A),
@@ -544,7 +547,7 @@ class _MyAdsPageState extends State<MyAdsPage> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'Boosted ads get up to 5x more views.',
+                  'boost_banner_desc'.t(fallback: 'Boosted ads get up to 5x more views.'),
                   style: TextStyle(
                     fontSize: 11,
                     color: Colors.grey.shade600,
@@ -569,9 +572,9 @@ class _MyAdsPageState extends State<MyAdsPage> {
                 ),
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: const Text(
-                'Boost ads',
-                style: TextStyle(
+              child: Text(
+                'boost_ads'.t(fallback: 'Boost ads'),
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 11,
                   fontWeight: FontWeight.w800,
@@ -593,12 +596,12 @@ class _MyAdsPageState extends State<MyAdsPage> {
 
     String headerText = '';
     if (isExpired) {
-      headerText = 'Your ad has been expired';
+      headerText = 'ad_expired_header'.t(fallback: 'Your ad has been expired');
     } else if (status == 'Pending') {
-      headerText = 'Your ad is pending review';
+      headerText = 'ad_pending_header'.t(fallback: 'Your ad is pending review');
     } else {
       headerText =
-          'FROM: ${_formatDate(postedDate)} TO ${_formatDate(expiredDate)}';
+          '${'from'.t(fallback: 'FROM')}: ${_formatDate(postedDate)} ${'to'.t(fallback: 'TO')} ${_formatDate(expiredDate)}';
     }
 
     // Parse listing fields for car details
@@ -622,7 +625,7 @@ class _MyAdsPageState extends State<MyAdsPage> {
       if (km != null &&
           km['component_value'] != null &&
           km['component_value'].toString().isNotEmpty) {
-        details.add('${km['component_value']} Kms');
+        details.add('${km['component_value']} ${'kms'.t(fallback: 'Kms')}');
       }
       if (trans != null &&
           trans['component_value'] != null &&
@@ -706,7 +709,7 @@ class _MyAdsPageState extends State<MyAdsPage> {
                       borderRadius: BorderRadius.circular(6),
                     ),
                     child: Text(
-                      status,
+                      status.toLowerCase().t(fallback: status),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 10,
@@ -808,7 +811,7 @@ class _MyAdsPageState extends State<MyAdsPage> {
                                 ),
                                 const SizedBox(width: 4),
                                 Text(
-                                  '${ad['no_of_contact'] ?? 0} inquiries',
+                                  '${ad['no_of_contact'] ?? 0} ${'inquiries'.t(fallback: 'inquiries')}',
                                   style: const TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
@@ -846,10 +849,10 @@ class _MyAdsPageState extends State<MyAdsPage> {
                                 color: const Color(0xFFFF5252),
                               ),
                             ),
-                            child: const Center(
+                            child: Center(
                               child: Text(
-                                'Edit',
-                                style: TextStyle(
+                                'edit'.t(fallback: 'Edit'),
+                                style: const TextStyle(
                                   color: Color(0xFFFF5252),
                                   fontSize: 12,
                                   fontWeight: FontWeight.w900,
@@ -872,10 +875,10 @@ class _MyAdsPageState extends State<MyAdsPage> {
                                 colors: [Color(0xFFFF5252), Color(0xFFFF6B00)],
                               ),
                             ),
-                            child: const Center(
+                            child: Center(
                               child: Text(
-                                'Delete',
-                                style: TextStyle(
+                                'delete'.t(fallback: 'Delete'),
+                                style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w900,
@@ -972,10 +975,10 @@ class _MyAdsPageState extends State<MyAdsPage> {
               colors: [Color(0xFFFF5252), Color(0xFFFF6B00)],
             ),
           ),
-          child: const Center(
+          child: Center(
             child: Text(
-              'Post New Ad',
-              style: TextStyle(
+              'post_new_ad'.t(fallback: 'Post New Ad'),
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 16,
                 fontWeight: FontWeight.w900,

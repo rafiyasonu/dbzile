@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:dbzile/features/chat/presentation/pages/chat_details_page.dart';
 import 'package:dbzile/features/car/presentation/pages/car_details_page.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 class NotificationModel {
   final String id;
@@ -40,7 +41,7 @@ class NotificationModel {
 
   factory NotificationModel.fromJson(Map<String, dynamic> json) {
     final notificationMessage = json['notification_message'] ?? '';
-    final senderName = json['sender_name'] ?? 'System';
+    final senderName = json['sender_name'] ?? 'system'.t(fallback: 'System');
     final messageText = json['message_text'] ?? '';
     final isReadVal = int.tryParse(json['is_read']?.toString() ?? '') == 1;
 
@@ -80,14 +81,14 @@ class NotificationModel {
     String description = '';
 
     if (notificationMessage.toString().contains('NEW_MESSAGE')) {
-      title = 'New Message';
+      title = 'new_message'.t(fallback: 'New Message');
       description = '$senderName: $messageText';
     } else if (notificationMessage.toString().contains('NEW_CONTACT')) {
-      title = 'New Inquiry';
+      title = 'new_inquiry'.t(fallback: 'New Inquiry');
       description = '$senderName: $messageText';
     } else {
-      title = messageText.isNotEmpty ? messageText : 'Notification';
-      description = 'Notification from $senderName';
+      title = messageText.isNotEmpty ? messageText : 'notification'.t(fallback: 'Notification');
+      description = '${'notification_from'.t(fallback: 'Notification from')} $senderName';
     }
 
     return NotificationModel(
@@ -166,7 +167,7 @@ class _NotificationPageState extends State<NotificationPage> {
     try {
       if (!_authUser.isLoggedIn) {
         setState(() {
-          _errorMessage = 'Please login to view notifications';
+          _errorMessage = 'please_login_view_notifications'.t(fallback: 'Please login to view notifications');
           _isLoading = false;
         });
         return;
@@ -204,14 +205,14 @@ class _NotificationPageState extends State<NotificationPage> {
       } else {
         setState(() {
           _errorMessage =
-              response?['message'] ?? 'Failed to load notifications';
+              response?['message'] ?? 'failed_to_load_notifications'.t(fallback: 'Failed to load notifications');
           _isLoading = false;
           _isLoadingMore = false;
         });
       }
     } catch (e) {
       setState(() {
-        _errorMessage = 'Error: $e';
+        _errorMessage = '${'error'.t(fallback: 'Error')}: $e';
         _isLoading = false;
         _isLoadingMore = false;
       });
@@ -252,8 +253,8 @@ class _NotificationPageState extends State<NotificationPage> {
           }
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('All notifications marked as read'),
+          SnackBar(
+            content: Text('all_notifications_marked_as_read'.t(fallback: 'All notifications marked as read')),
             backgroundColor: Colors.green,
             behavior: SnackBarBehavior.floating,
           ),
@@ -303,11 +304,11 @@ class _NotificationPageState extends State<NotificationPage> {
     final difference = now.difference(dt);
 
     if (difference.inMinutes < 60) {
-      return '${difference.inMinutes}m ago';
+      return '${difference.inMinutes}${'m_ago'.t(fallback: 'm ago')}';
     } else if (difference.inHours < 24) {
-      return '${difference.inHours}h ago';
+      return '${difference.inHours}${'h_ago'.t(fallback: 'h ago')}';
     } else {
-      return '${difference.inDays}d ago';
+      return '${difference.inDays}${'d_ago'.t(fallback: 'd ago')}';
     }
   }
 
@@ -337,9 +338,9 @@ class _NotificationPageState extends State<NotificationPage> {
             ),
           ),
         ),
-        title: const Text(
-          'Notifications',
-          style: TextStyle(
+        title: Text(
+          'notifications'.t(fallback: 'Notifications'),
+          style: const TextStyle(
             color: Color(0xFF2D2F3A),
             fontWeight: FontWeight.w900,
             fontSize: 20,
@@ -352,7 +353,7 @@ class _NotificationPageState extends State<NotificationPage> {
                 Icons.done_all_rounded,
                 color: Color(0xFFFF4B2B),
               ),
-              tooltip: 'Mark all as read',
+              tooltip: 'mark_all_as_read'.t(fallback: 'Mark all as read'),
               onPressed: _markAllAsRead,
             ),
         ],
@@ -441,9 +442,9 @@ class _NotificationPageState extends State<NotificationPage> {
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFFFF4B2B),
                             ),
-                            child: const Text(
-                              'Retry',
-                              style: TextStyle(color: Colors.white),
+                            child: Text(
+                              'retry'.t(fallback: 'Retry'),
+                              style: const TextStyle(color: Colors.white),
                             ),
                           ),
                         ],
@@ -640,17 +641,17 @@ class _NotificationPageState extends State<NotificationPage> {
                                 });
                                 _markSingleAsRead(notification.id);
                               },
-                              child: const Row(
+                              child: Row(
                                 children: [
-                                  Icon(
+                                  const Icon(
                                     Icons.check_circle_outline_rounded,
                                     size: 14,
                                     color: Color(0xFFFF4B2B),
                                   ),
-                                  SizedBox(width: 4),
+                                  const SizedBox(width: 4),
                                   Text(
-                                    'Mark as read',
-                                    style: TextStyle(
+                                    'mark_as_read'.t(fallback: 'Mark as read'),
+                                    style: const TextStyle(
                                       color: Color(0xFFFF4B2B),
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
@@ -699,9 +700,9 @@ class _NotificationPageState extends State<NotificationPage> {
               ),
             ),
             const SizedBox(height: 24),
-            const Text(
-              'No Notifications Yet',
-              style: TextStyle(
+            Text(
+              'no_notifications_yet'.t(fallback: 'No Notifications Yet'),
+              style: const TextStyle(
                 fontSize: 20,
                 fontWeight: FontWeight.w900,
                 color: Color(0xFF2D2F3A),
@@ -709,7 +710,7 @@ class _NotificationPageState extends State<NotificationPage> {
             ),
             const SizedBox(height: 10),
             Text(
-              'We will let you know when something exciting or important happens!',
+              'no_notifications_desc'.t(fallback: 'We will let you know when something exciting or important happens!'),
               textAlign: TextAlign.center,
               style: TextStyle(
                 color: Colors.grey.shade500,

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:dbzile/features/postad/presentation/pages/all_car_details.dart';
+import 'package:dbzile/utils/translation_service.dart';
+
 
 class SellCarFeaturesPage extends StatefulWidget {
   final String? categoryKey;
@@ -44,6 +46,23 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
     'Preview',
   ];
 
+  String _getTabTranslation(String tab) {
+    switch (tab) {
+      case 'Car Info':
+        return 'car_info'.t(fallback: 'Car Info');
+      case 'Details':
+        return 'details'.t(fallback: 'Details');
+      case 'Specifications':
+        return 'specifications'.t(fallback: 'Specifications');
+      case 'Features':
+        return 'features'.t(fallback: 'Features');
+      case 'Preview':
+        return 'preview'.t(fallback: 'Preview');
+      default:
+        return tab;
+    }
+  }
+
   bool _isFeaturesField(Map<String, dynamic> field) {
     final label = (field['label']?.toString() ?? '').toLowerCase().replaceAll(
       RegExp(r'[^a-z0-9]'),
@@ -81,9 +100,9 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
                     const SizedBox(height: 20),
                     _buildTabs(),
                     const SizedBox(height: 20),
-                    const Text(
-                      'Car Features',
-                      style: TextStyle(
+                    Text(
+                      'car_features'.t(fallback: 'Car Features'),
+                      style: const TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w900,
                         color: Color(0xFF2D2F3A),
@@ -91,7 +110,7 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Enter your car features for sell',
+                      'enter_car_features_sell_desc'.t(fallback: 'Enter your car features for sell'),
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w500,
@@ -133,9 +152,9 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
             ),
           ),
           const SizedBox(width: 15),
-          const Text(
-            'Sell Your Car',
-            style: TextStyle(
+          Text(
+            'sell_your_car'.t(fallback: 'Sell Your Car'),
+            style: const TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w900,
               color: Color(0xFF2D2F3A),
@@ -153,16 +172,16 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(
-              'Step 4 of 5',
+              'step_4_of_5'.t(fallback: 'Step 4 of 5'),
               style: TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
                 color: Colors.grey.shade600,
               ),
             ),
-            const Text(
-              'Features',
-              style: TextStyle(
+            Text(
+              'features'.t(fallback: 'Features'),
+              style: const TextStyle(
                 fontSize: 12,
                 fontWeight: FontWeight.w800,
                 color: Color(0xFFFF4B2B),
@@ -219,7 +238,7 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
                   : Border.all(color: Colors.grey.shade200),
             ),
             child: Text(
-              tab,
+              _getTabTranslation(tab),
               style: TextStyle(
                 color: isSelected ? Colors.white : Colors.grey.shade600,
                 fontSize: 12,
@@ -257,12 +276,12 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
     }).toList();
 
     if (featuresFields.isEmpty) {
-      return const Center(
+      return Center(
         child: Padding(
-          padding: EdgeInsets.symmetric(vertical: 40),
+          padding: const EdgeInsets.symmetric(vertical: 40),
           child: Text(
-            'No feature fields found.',
-            style: TextStyle(color: Colors.grey),
+            'no_feature_fields_found'.t(fallback: 'No feature fields found.'),
+            style: const TextStyle(color: Colors.grey),
           ),
         ),
       );
@@ -409,9 +428,9 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
 
         // --- Static Others Section ---
         const SizedBox(height: 20),
-        const Text(
-          'Others',
-          style: TextStyle(
+        Text(
+          'others'.t(fallback: 'Others'),
+          style: const TextStyle(
             fontSize: 16,
             fontWeight: FontWeight.w900,
             color: Color(0xFF2D2F3A),
@@ -433,12 +452,12 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
           }
           return [
             _buildDynamicRadioField(
-              label: 'Insurance',
+              label: 'insurance'.t(fallback: 'Insurance'),
               name: insName,
               isRequired: false,
-              values: const [
-                {'key': 'yes', 'name': 'Yes', 'value': 'yes'},
-                {'key': 'no', 'name': 'No', 'value': 'no'},
+              values: [
+                {'key': 'yes', 'name': 'yes'.t(fallback: 'Yes'), 'value': 'yes'},
+                {'key': 'no', 'name': 'no'.t(fallback: 'No'), 'value': 'no'},
               ],
             ),
           ];
@@ -458,15 +477,15 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
           }
           return [
             _buildDynamicRadioField(
-              label: 'Warranty',
+              label: 'warranty'.t(fallback: 'Warranty'),
               name: wName,
               isRequired: false,
-              values: const [
-                {'key': 'yes', 'name': 'Yes', 'value': 'yes'},
-                {'key': 'no', 'name': 'No', 'value': 'no'},
+              values: [
+                {'key': 'yes', 'name': 'yes'.t(fallback: 'Yes'), 'value': 'yes'},
+                {'key': 'no', 'name': 'no'.t(fallback: 'No'), 'value': 'no'},
                 {
                   'key': 'does_not_apply',
-                  'name': 'Does not apply',
+                  'name': 'does_not_apply_label'.t(fallback: 'Does not apply'),
                   'value': 'does_not_apply',
                 },
               ],
@@ -487,7 +506,7 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
               widget.selectedValues[mName] = v;
             }
           }
-          return [_buildYearPickerField(label: 'Model Year', name: mName)];
+          return [_buildYearPickerField(label: 'model_year'.t(fallback: 'Model Year'), name: mName)];
         }(),
         const SizedBox(height: 15),
 
@@ -504,7 +523,7 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
           }
           return [
             _buildDynamicTextField(
-              label: 'RTO',
+              label: 'rto'.t(fallback: 'RTO'),
               name: rName,
               initialValue:
                   widget.selectedValues[rName]?.toString() ??
@@ -525,7 +544,11 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
     final List<Widget> widgets = [
       const SizedBox(height: 20),
       Text(
-        sectionTitle,
+        sectionTitle == 'Exterior'
+            ? 'exterior'.t(fallback: 'Exterior')
+            : sectionTitle == 'Interior'
+                ? 'interior'.t(fallback: 'Interior')
+                : sectionTitle,
         style: const TextStyle(
           fontSize: 16,
           fontWeight: FontWeight.w900,
@@ -672,7 +695,7 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
               children: [
                 Expanded(
                   child: Text(
-                    currentValue.isEmpty ? 'Select $label' : currentValue,
+                    currentValue.isEmpty ? '${'select'.t(fallback: 'Select')} $label' : currentValue,
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: currentValue.isEmpty
@@ -887,7 +910,7 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
               children: [
                 Expanded(
                   child: Text(
-                    currentKey.isEmpty ? 'Select $label' : displayValue,
+                    currentKey.isEmpty ? '${'select'.t(fallback: 'Select')} $label' : displayValue,
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: currentKey.isEmpty
@@ -1063,7 +1086,7 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
               widget.selectedValues[name] = val;
             },
             decoration: InputDecoration(
-              hintText: 'Enter $label',
+              hintText: '${'enter'.t(fallback: 'Enter')} $label',
               hintStyle: TextStyle(
                 color: Colors.grey.shade400,
                 fontSize: 14,
@@ -1144,7 +1167,7 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
             child: DropdownButtonFormField<String>(
               value: selectVal,
               hint: Text(
-                'Select $label',
+                '${'select'.t(fallback: 'Select')} $label',
                 style: TextStyle(
                   color: Colors.grey.shade400,
                   fontSize: 14,
@@ -1375,7 +1398,7 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
       if (isRequired) {
         if (val == null || val.toString().trim().isEmpty) {
           setState(() {
-            _errors[name] = 'Please enter $label';
+            _errors[name] = '${'please_enter'.t(fallback: 'Please enter')} $label';
           });
           isValid = false;
         }
@@ -1428,10 +1451,10 @@ class _SellCarFeaturesPageState extends State<SellCarFeaturesPage> {
               end: Alignment.centerRight,
             ),
           ),
-          child: const Center(
+          child: Center(
             child: Text(
-              'Continue',
-              style: TextStyle(
+              'continue_btn'.t(fallback: 'Continue'),
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 16,
                 fontWeight: FontWeight.w700,

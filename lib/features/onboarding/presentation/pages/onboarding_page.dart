@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:dbzile/features/auth/presentation/pages/login_page.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 class OnboardingPage extends StatefulWidget {
   const OnboardingPage({super.key});
@@ -16,7 +17,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
   final List<Map<String, dynamic>> _onboardingData = [
     {
       'title': 'Buy & Sell Cars Effortlessly',
-      'description': 'Discover new & used cars or list your own in just a few taps',
+      'description':
+          'Discover new & used cars or list your own in just a few taps',
       'image': 'assets/images/onboarding1.png',
       'bgColor': const Color(0xFFF9E8E8),
       'blobColor': const Color(0xFFF3D5D5),
@@ -24,11 +26,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
         {'label': 'Verified\nListings'},
         {'label': 'Best\nPrices'},
         {'label': 'Easy\nProcess'},
-      ]
+      ],
     },
     {
       'title': 'Explore More Than Just Cars',
-      'description': 'Shop car accessories & browse heavy vehicles all in one place',
+      'description':
+          'Shop car accessories & browse heavy vehicles all in one place',
       'image': 'assets/images/onboarding2.png',
       'bgColor': const Color(0xFFE8F1F9),
       'blobColor': const Color(0xFFD5E6F3),
@@ -36,11 +39,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
         {'label': 'Verified\nListings'},
         {'label': 'Trucks & Commercial\nVehicles'},
         {'label': 'Wide\nVariety'},
-      ]
+      ],
     },
     {
       'title': 'Compare & Choose Smartly',
-      'description': 'Compare cars side-by-side and pick the perfect one for you',
+      'description':
+          'Compare cars side-by-side and pick the perfect one for you',
       'image': 'assets/images/onboarding3.png',
       'bgColor': const Color(0xFFF9F4E8),
       'blobColor': const Color(0xFFF3EED5),
@@ -48,7 +52,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
         {'label': 'Verified\nListings'},
         {'label': 'Trucks & Commercial\nVehicles'},
         {'label': 'Wide\nVariety'},
-      ]
+      ],
     },
   ];
 
@@ -67,7 +71,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
           Positioned(
             top: -50,
             right: -80,
-            child: _buildBlob(350, currentData['blobColor'] ?? const Color(0xFFF3D5D5)),
+            child: _buildBlob(
+              350,
+              currentData['blobColor'] ?? const Color(0xFFF3D5D5),
+            ),
           ),
           Positioned(
             top: 250,
@@ -77,7 +84,12 @@ class _OnboardingPageState extends State<OnboardingPage> {
           Positioned(
             bottom: -100,
             right: -100,
-            child: _buildBlob(300, (currentData['blobColor'] ?? const Color(0xFFF3D5D5)).withOpacity(0.6)),
+            child: _buildBlob(
+              300,
+              (currentData['blobColor'] ?? const Color(0xFFF3D5D5)).withOpacity(
+                0.6,
+              ),
+            ),
           ),
 
           // Main Page Content
@@ -90,11 +102,17 @@ class _OnboardingPageState extends State<OnboardingPage> {
             },
             itemCount: _onboardingData.length,
             itemBuilder: (context, index) {
+              final data = _onboardingData[index];
+              final String rawTitle = data['title']!;
+              final String rawDesc = data['description']!;
+              final titleKey = 'onboarding_title_${index + 1}';
+              final descKey = 'onboarding_desc_${index + 1}';
+
               return OnboardingContent(
-                title: _onboardingData[index]['title']!,
-                description: _onboardingData[index]['description']!,
-                image: _onboardingData[index]['image']!,
-                features: _onboardingData[index]['features'],
+                title: titleKey.t(fallback: rawTitle),
+                description: descKey.t(fallback: rawDesc),
+                image: data['image']!,
+                features: data['features'],
               );
             },
           ),
@@ -106,10 +124,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
             right: 15,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _buildLogo(),
-                _buildSkipButton(),
-              ],
+              children: [_buildLogo(), _buildSkipButton()],
             ),
           ),
 
@@ -120,10 +135,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
             right: 30,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                _buildDots(),
-                _buildActionButton(),
-              ],
+              children: [_buildDots(), _buildActionButton()],
             ),
           ),
         ],
@@ -183,9 +195,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
           color: Colors.white.withOpacity(0.5),
           borderRadius: BorderRadius.circular(6),
         ),
-        child: const Text(
-          'Skip',
-          style: TextStyle(
+        child: Text(
+          'skip'.t(fallback: 'Skip'),
+          style: const TextStyle(
             color: Color(0xFF2D2F3A),
             fontWeight: FontWeight.w600,
             fontSize: 14,
@@ -206,9 +218,9 @@ class _OnboardingPageState extends State<OnboardingPage> {
           width: 8,
           decoration: BoxDecoration(
             shape: BoxShape.circle,
-            color: _currentPage == index 
-              ? const Color(0xFFFF4B2B) 
-              : const Color(0xFFFF4B2B).withOpacity(0.15),
+            color: _currentPage == index
+                ? const Color(0xFFFF4B2B)
+                : const Color(0xFFFF4B2B).withOpacity(0.15),
           ),
         ),
       ),
@@ -217,7 +229,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   Widget _buildActionButton() {
     bool isLastPage = _currentPage == _onboardingData.length - 1;
-    
+
     return GestureDetector(
       onTap: () {
         if (isLastPage) {
@@ -253,23 +265,31 @@ class _OnboardingPageState extends State<OnboardingPage> {
             padding: const EdgeInsets.symmetric(horizontal: 10),
             child: FittedBox(
               fit: BoxFit.scaleDown,
-              child: isLastPage 
-                ? const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        'Get Started',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
+              child: isLastPage
+                  ? Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'get_started'.t(fallback: 'Get Started'),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
-                      SizedBox(width: 8),
-                      Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 24),
-                    ],
-                  )
-                : const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 28),
+                        const SizedBox(width: 8),
+                        const Icon(
+                          Icons.arrow_forward_rounded,
+                          color: Colors.white,
+                          size: 24,
+                        ),
+                      ],
+                    )
+                  : const Icon(
+                      Icons.arrow_forward_rounded,
+                      color: Colors.white,
+                      size: 28,
+                    ),
             ),
           ),
         ),
@@ -285,7 +305,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
     Navigator.pushReplacement(
       context,
       PageRouteBuilder(
-        pageBuilder: (context, animation, secondaryAnimation) => const LoginPage(),
+        pageBuilder: (context, animation, secondaryAnimation) =>
+            const LoginPage(),
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
           return FadeTransition(opacity: animation, child: child);
         },
@@ -323,14 +344,17 @@ class OnboardingContent extends StatelessWidget {
             child: Image.asset(
               image,
               fit: BoxFit.fill,
-              errorBuilder: (context, error, stackTrace) => 
-                const Icon(Icons.directions_car, size: 100, color: Colors.grey),
+              errorBuilder: (context, error, stackTrace) => const Icon(
+                Icons.directions_car,
+                size: 100,
+                color: Colors.grey,
+              ),
             ),
           ),
         ),
-        
+
         const SizedBox(height: 15),
-        
+
         // Text Content
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 15),
@@ -359,11 +383,13 @@ class OnboardingContent extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: 35),
-              
+
               // Features Row
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
-                children: features.map((feature) => _buildFeatureItem(feature['label'])).toList(),
+                children: features
+                    .map((feature) => _buildFeatureItem(feature['label']))
+                    .toList(),
               ),
             ],
           ),
@@ -385,12 +411,21 @@ class OnboardingContent extends StatelessWidget {
               border: Border.all(color: Colors.white.withOpacity(0.2)),
             ),
             child: const Center(
-              child: Icon(Icons.check_circle_outline_rounded, color: Colors.black54, size: 22),
+              child: Icon(
+                Icons.check_circle_outline_rounded,
+                color: Colors.black54,
+                size: 22,
+              ),
             ),
           ),
           const SizedBox(height: 10),
           Text(
-            label,
+            label
+                .toLowerCase()
+                .replaceAll('\n', '_')
+                .replaceAll(' ', '_')
+                .replaceAll('&', 'and')
+                .t(fallback: label),
             textAlign: TextAlign.center,
             maxLines: 2,
             overflow: TextOverflow.visible,

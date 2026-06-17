@@ -1,6 +1,7 @@
 import 'package:dbzile/features/car/presentation/pages/car_details_page.dart';
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:flutter/material.dart';
+import 'package:dbzile/utils/translation_service.dart';
 
 class WishlistPage extends StatefulWidget {
   const WishlistPage({super.key});
@@ -48,13 +49,13 @@ class _WishlistPageState extends State<WishlistPage> {
         });
       } else {
         setState(() {
-          _errorMessage = response['message'] ?? "Failed to load wishlist";
+          _errorMessage = response['message'] ?? 'failed_to_load_wishlist'.t(fallback: 'Failed to load wishlist');
           _isLoading = false;
         });
       }
     } catch (e) {
       setState(() {
-        _errorMessage = "Error loading wishlist: $e";
+        _errorMessage = '${'error_loading_wishlist'.t(fallback: 'Error loading wishlist:')} $e';
         _isLoading = false;
       });
     }
@@ -81,16 +82,16 @@ class _WishlistPageState extends State<WishlistPage> {
         });
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text("Removed from wishlist")));
+        ).showSnackBar(SnackBar(content: Text('removed_from_wishlist'.t(fallback: 'Removed from wishlist'))));
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(response['message'] ?? "Failed to remove")),
+          SnackBar(content: Text(response['message'] ?? 'failed_to_remove'.t(fallback: 'Failed to remove'))),
         );
       }
     } catch (e) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text("Error removing item: $e")));
+      ).showSnackBar(SnackBar(content: Text('${'error_removing_item'.t(fallback: 'Error removing item:')} $e')));
     }
   }
 
@@ -138,7 +139,7 @@ class _WishlistPageState extends State<WishlistPage> {
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
-              child: const Text("Retry"),
+              child: Text('retry'.t(fallback: 'Retry')),
             ),
           ],
         ),
@@ -153,7 +154,7 @@ class _WishlistPageState extends State<WishlistPage> {
             Icon(Icons.favorite_border, size: 64, color: Colors.grey.shade400),
             const SizedBox(height: 16),
             Text(
-              "Your wishlist is empty",
+              'wishlist_empty'.t(fallback: 'Your wishlist is empty'),
               style: TextStyle(
                 fontSize: 18,
                 fontWeight: FontWeight.w600,
@@ -162,7 +163,7 @@ class _WishlistPageState extends State<WishlistPage> {
             ),
             const SizedBox(height: 8),
             Text(
-              "Add items to your wishlist to see them here",
+              'wishlist_empty_desc'.t(fallback: 'Add items to your wishlist to see them here'),
               style: TextStyle(fontSize: 14, color: Colors.grey.shade500),
             ),
           ],
@@ -207,9 +208,9 @@ class _WishlistPageState extends State<WishlistPage> {
             ),
           ),
           const SizedBox(width: 15),
-          const Text(
-            'Wishlist',
-            style: TextStyle(
+          Text(
+            'wishlist'.t(fallback: 'Wishlist'),
+            style: const TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w900,
               color: Color(0xFF2D2F3A),
@@ -218,7 +219,7 @@ class _WishlistPageState extends State<WishlistPage> {
           const Spacer(),
           if (_wishlistItems.isNotEmpty)
             Text(
-              '${_wishlistItems.length} items',
+              '${_wishlistItems.length} ${'items'.t(fallback: 'items')}',
               style: TextStyle(
                 fontSize: 13,
                 color: Colors.grey.shade500,
@@ -237,10 +238,10 @@ class _WishlistPageState extends State<WishlistPage> {
         : null;
 
     // Extract car details from title and other fields
-    final String title = item['project_title'] ?? 'Unknown Car';
-    final String category = item['category_name'] ?? 'Used Car';
-    final String location = item['state_name'] ?? 'Unknown Location';
-    final String postedAgo = item['posted_ago'] ?? 'Recently';
+    final String title = item['project_title'] ?? 'unknown_car'.t(fallback: 'Unknown Car');
+    final String category = item['category_name'] ?? 'used_car'.t(fallback: 'Used Car');
+    final String location = item['state_name'] ?? 'unknown_location'.t(fallback: 'Unknown Location');
+    final String postedAgo = item['posted_ago'] ?? 'recently'.t(fallback: 'Recently');
 
     return GestureDetector(
       onTap: () {

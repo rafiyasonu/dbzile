@@ -18,8 +18,33 @@ void main() async {
   runApp(const MyApp());
 }
 
-class MyApp extends StatelessWidget {
+class MyApp extends StatefulWidget {
   const MyApp({super.key});
+
+  @override
+  State<MyApp> createState() => _MyAppState();
+}
+
+class _MyAppState extends State<MyApp> {
+  @override
+  void initState() {
+    super.initState();
+    TranslationService().languageNotifier.addListener(_onLanguageChanged);
+  }
+
+  @override
+  void dispose() {
+    TranslationService().languageNotifier.removeListener(_onLanguageChanged);
+    super.dispose();
+  }
+
+  void _onLanguageChanged() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) {
+        _rebuildAllElements(context as Element);
+      }
+    });
+  }
 
   void _rebuildAllElements(Element element) {
     try {
@@ -35,12 +60,6 @@ class MyApp extends StatelessWidget {
     return ValueListenableBuilder<String>(
       valueListenable: TranslationService().languageNotifier,
       builder: (context, langCode, child) {
-        // Force a recursive rebuild of the entire element tree on the next frame
-        // to update all static translations instantly without restarting the app state
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          _rebuildAllElements(context as Element);
-        });
-
         return MaterialApp(
           title: 'Dbzile',
           debugShowCheckedModeBanner: false,
