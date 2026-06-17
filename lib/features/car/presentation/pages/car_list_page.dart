@@ -541,10 +541,10 @@ class _CarListPageState extends State<CarListPage> {
           ),
           if (_selectedCars.isNotEmpty)
             Positioned(
-              bottom: 0,
+              bottom: MediaQuery.of(context).padding.bottom + 2,
               left: 0,
               right: 0,
-              child: _buildCompareBottomBar(),
+              child: Center(child: _buildCompareBottomBar()),
             ),
         ],
       ),
@@ -552,100 +552,162 @@ class _CarListPageState extends State<CarListPage> {
   }
 
   Widget _buildCompareBottomBar() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Colors.grey.shade200, width: 1)),
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 25),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: _selectedCars
-                  .map(
-                    (car) => Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Row(
-                        children: [
-                          GestureDetector(
-                            onTap: () => _toggleCompare(car, false),
-                            child: const Icon(
-                              Icons.close,
-                              size: 14,
-                              color: Color(0xFF2D2F3A),
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              car['title'] ?? '',
-                              style: const TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFF2D2F3A),
-                              ),
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                  .toList(),
-            ),
-          ),
-          GestureDetector(
-            onTap: () {
-              if (_selectedCars.length != 2) {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  SnackBar(
-                    backgroundColor: Colors.red,
-                    content: Text(
-                      'please_select_2_cars_to_compare'.t(
-                        fallback: 'Please select 2 cars to compare',
-                      ),
-                    ),
-                  ),
-                );
-                return;
-              }
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => ComparePage(
-                    car1: _selectedCars[0],
-                    car2: _selectedCars[1],
-                  ),
+    return GestureDetector(
+      onTap: () {
+        if (_selectedCars.length != 2) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              backgroundColor: Colors.red,
+              content: Text(
+                'please_select_2_cars_to_compare'.t(
+                  fallback: 'Please select 2 cars to compare',
                 ),
-              );
-            },
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              ),
+            ),
+          );
+          return;
+        }
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) =>
+                ComparePage(car1: _selectedCars[0], car2: _selectedCars[1]),
+          ),
+        );
+      },
+      child: Container(
+        height: 62,
+        width: 240,
+        decoration: BoxDecoration(
+          color: const Color(0xFFFF5D00),
+          borderRadius: BorderRadius.circular(38),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.18),
+              blurRadius: 24,
+              offset: const Offset(0, 10),
+            ),
+          ],
+        ),
+        padding: const EdgeInsets.only(left: 24, right: 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'view_compare'.t(fallback: 'View Compare'),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 0.15,
+                    ),
+                  ),
+                  const SizedBox(height: 0),
+                  Text(
+                    _selectedCars.length == 1
+                        ? '1_car'.t(fallback: '1 Car')
+                        : '${_selectedCars.length} ${'cars'.t(fallback: 'Cars')}',
+                    style: TextStyle(
+                      color: Colors.white.withOpacity(0.85),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w400,
+                      letterSpacing: 0.1,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Container(
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(8),
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFFF3B3B), Color(0xFFFF6B00)],
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                ),
+                color: Colors.white.withOpacity(0.15),
+                shape: BoxShape.circle,
               ),
-              child: Text(
-                'compare_now'.t(fallback: 'Compare Now'),
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
+              child: Center(
+                child: CustomPaint(
+                  size: const Size(20, 20),
+                  painter: ChevronRightPainter(),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
+}
+
+class CompareIconPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.5
+      ..strokeCap = StrokeCap.round;
+
+    // Center capsule
+    final centerRect = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: Offset(size.width / 2, size.height / 2),
+        width: 7,
+        height: 15,
+      ),
+      const Radius.circular(3.5),
+    );
+    canvas.drawRRect(centerRect, paint);
+
+    // Left arc: starts at top-left, curves inwards towards center, ends at bottom-left
+    final leftPath = Path()
+      ..moveTo(size.width / 2 - 9, size.height / 2 - 7)
+      ..quadraticBezierTo(
+        size.width / 2 - 5,
+        size.height / 2,
+        size.width / 2 - 9,
+        size.height / 2 + 7,
+      );
+    canvas.drawPath(leftPath, paint);
+
+    // Right arc: starts at top-right, curves inwards towards center, ends at bottom-right
+    final rightPath = Path()
+      ..moveTo(size.width / 2 + 9, size.height / 2 - 7)
+      ..quadraticBezierTo(
+        size.width / 2 + 5,
+        size.height / 2,
+        size.width / 2 + 9,
+        size.height / 2 + 7,
+      );
+    canvas.drawPath(rightPath, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class ChevronRightPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = Colors.white
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.0
+      ..strokeCap = StrokeCap.round;
+
+    final path = Path()
+      ..moveTo(size.width * 0.38, size.height * 0.28)
+      ..lineTo(size.width * 0.62, size.height * 0.5)
+      ..lineTo(size.width * 0.38, size.height * 0.72);
+
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
 class CarListCard extends StatefulWidget {
@@ -1170,41 +1232,44 @@ class _CarListCardState extends State<CarListCard> {
                         onTap: () {
                           widget.onCompareChanged(!widget.isSelected);
                         },
-                        child: Row(
-                          children: [
-                            Container(
-                              width: 18,
-                              height: 18,
-                              decoration: BoxDecoration(
-                                color: widget.isSelected
-                                    ? Colors.red
-                                    : Colors.transparent,
-                                borderRadius: BorderRadius.circular(4),
-                                border: Border.all(
-                                  color: widget.isSelected
-                                      ? Colors.red
-                                      : Colors.grey.shade300,
-                                  width: 1.5,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFF0F0),
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 18,
+                                height: 18,
+                                decoration: const BoxDecoration(
+                                  color: Colors.deepOrange,
+                                  shape: BoxShape.circle,
+                                ),
+                                child: Center(
+                                  child: Icon(
+                                    widget.isSelected ? Icons.check : Icons.add,
+                                    color: Colors.white,
+                                    size: 11,
+                                  ),
                                 ),
                               ),
-                              child: widget.isSelected
-                                  ? const Icon(
-                                      Icons.check,
-                                      color: Colors.white,
-                                      size: 14,
-                                    )
-                                  : null,
-                            ),
-                            const SizedBox(width: 6),
-                            Text(
-                              'compare'.t(fallback: 'Compare'),
-                              style: const TextStyle(
-                                fontSize: 13,
-                                color: Color(0xFF2D2F3A),
-                                fontWeight: FontWeight.w700,
+                              const SizedBox(width: 6),
+                              Text(
+                                'compare'.t(fallback: 'Compare'),
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: Color(0xFF333333),
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -1839,20 +1904,13 @@ class _ListHeaderState extends State<ListHeader> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              GestureDetector(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                      builder: (context) => const LocationSelectionPage(),
-                    ),
-                  ).then((_) {
-                    _loadLocation();
-                  });
-                },
-                child: Row(
-                  children: [
-                    Container(
+              Row(
+                children: [
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.pop(context);
+                    },
+                    child: Container(
                       padding: const EdgeInsets.all(7),
                       decoration: BoxDecoration(
                         color: Colors.white.withOpacity(0.2),
@@ -1871,18 +1929,34 @@ class _ListHeaderState extends State<ListHeader> {
                         size: 20,
                       ),
                     ),
-                    const SizedBox(width: 8),
-                    Text(
-                      _selectedLocation,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w900,
-                      ),
+                  ),
+                  const SizedBox(width: 8),
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const LocationSelectionPage(fromSettings: true),
+                        ),
+                      ).then((_) {
+                        _loadLocation();
+                      });
+                    },
+                    child: Row(
+                      children: [
+                        Text(
+                          _selectedLocation,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        const Icon(Icons.arrow_drop_down, color: Colors.white),
+                      ],
                     ),
-                    const Icon(Icons.arrow_drop_down, color: Colors.white),
-                  ],
-                ),
+                  ),
+                ],
               ),
               Row(
                 children: [

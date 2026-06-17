@@ -122,7 +122,7 @@ class _HomeHeaderState extends State<HomeHeader> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => const LocationSelectionPage(),
+                      builder: (context) => const LocationSelectionPage(fromSettings: true),
                     ),
                   ).then((_) {
                     _loadLocation();

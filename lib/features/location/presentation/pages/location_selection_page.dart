@@ -11,7 +11,12 @@ import 'package:dbzile/utils/translation_service.dart';
 
 class LocationSelectionPage extends StatefulWidget {
   final bool fromOtp;
-  const LocationSelectionPage({super.key, this.fromOtp = false});
+  final bool fromSettings;
+  const LocationSelectionPage({
+    super.key,
+    this.fromOtp = false,
+    this.fromSettings = false,
+  });
 
   @override
   State<LocationSelectionPage> createState() => _LocationSelectionPageState();
@@ -140,10 +145,14 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
         ),
       );
 
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const GoalSelectionPage()),
-      );
+      if (widget.fromSettings) {
+        Navigator.pop(context);
+      } else {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const GoalSelectionPage()),
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       _showErrorSnackBar(
@@ -308,11 +317,15 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
 
       if (!mounted) return;
 
-      // Navigate to the goal selection page
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const GoalSelectionPage()),
-      );
+      if (widget.fromSettings) {
+        Navigator.pop(context);
+      } else {
+        // Navigate to the goal selection page
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const GoalSelectionPage()),
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       _showErrorSnackBar(
@@ -389,9 +402,17 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => const LocationListPage(),
+                                builder: (context) => LocationListPage(
+                                  fromSettings: widget.fromSettings,
+                                ),
                               ),
-                            );
+                            ).then((value) {
+                              if (value == true && widget.fromSettings) {
+                                if (mounted) {
+                                  Navigator.pop(context);
+                                }
+                              }
+                            });
                           },
                           decoration: InputDecoration(
                             hintText: 'search_your_city'.t(

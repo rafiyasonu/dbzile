@@ -6,7 +6,8 @@ import 'package:dbzile/core/api_config.dart';
 import 'package:dbzile/utils/translation_service.dart';
 
 class LocationListPage extends StatefulWidget {
-  const LocationListPage({super.key});
+  final bool fromSettings;
+  const LocationListPage({super.key, this.fromSettings = false});
 
   @override
   State<LocationListPage> createState() => _LocationListPageState();
@@ -153,10 +154,14 @@ class _LocationListPageState extends State<LocationListPage> {
         ),
       );
 
-      Navigator.push(
-        context,
-        MaterialPageRoute(builder: (context) => const GoalSelectionPage()),
-      );
+      if (widget.fromSettings) {
+        Navigator.pop(context, true);
+      } else {
+        Navigator.push(
+          context,
+          MaterialPageRoute(builder: (context) => const GoalSelectionPage()),
+        );
+      }
     } catch (e) {
       if (!mounted) return;
       _showErrorSnackBar(
