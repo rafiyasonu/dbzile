@@ -287,13 +287,17 @@ class _HomeHeaderState extends State<HomeHeader> {
       case 'Used Car':
         key = 'used-car';
         break;
+      case 'Heavy':
       case 'Heavy Vehicles':
         key = 'heavy-vehicles';
         break;
+      case 'Accessories':
       case 'Car Accessories':
         key = 'car-accessories';
         break;
       case 'Rent a Car':
+      case 'Rent A Car':
+      case 'rent-a-car':
         key = 'rent-a-car';
         break;
       default:

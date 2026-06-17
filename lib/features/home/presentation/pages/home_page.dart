@@ -4,6 +4,7 @@ import 'package:dbzile/features/postad/presentation/pages/post_ad_page.dart';
 import 'package:dbzile/features/home/presentation/pages/car_expert_page.dart';
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:dbzile/utils/translation_service.dart';
+import 'package:dbzile/features/chat/presentation/pages/chat_list_page.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -450,6 +451,14 @@ class _HomePageState extends State<HomePage> {
                             title: 'ask_on_chat'.t(fallback: 'Ask on Chat'),
                             image: 'assets/images/help1.png',
                             bgColor: const Color(0xFFEEF2FF),
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => const ChatListPage(),
+                                ),
+                              );
+                            },
                           ),
                           const SizedBox(width: 15),
                           HelpCard(
