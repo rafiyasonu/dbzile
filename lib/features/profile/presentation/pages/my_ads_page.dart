@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'package:dbzile/core/api_config.dart';
 
 import 'package:dbzile/features/home/presentation/pages/home_page.dart';
 import 'package:dbzile/features/postad/presentation/pages/post_ad_page.dart';
 import 'package:dbzile/features/profile/presentation/pages/plans_page.dart';
 import 'package:dbzile/features/profile/presentation/pages/profile_page.dart';
+import 'package:dbzile/features/profile/presentation/pages/featured_packages_page.dart';
 import 'package:dbzile/features/postad/presentation/pages/sell_car_details_page.dart';
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:dbzile/features/car/presentation/pages/car_details_page.dart';
@@ -70,7 +72,9 @@ class _MyAdsPageState extends State<MyAdsPage> {
       // Check if user is logged in
       if (!_authUser.isLoggedIn) {
         setState(() {
-          errorMessage = 'please_login_view_ads'.t(fallback: 'Please login to view your ads');
+          errorMessage = 'please_login_view_ads'.t(
+            fallback: 'Please login to view your ads',
+          );
           isLoading = false;
         });
         return;
@@ -106,7 +110,9 @@ class _MyAdsPageState extends State<MyAdsPage> {
         });
       } else {
         setState(() {
-          errorMessage = response['message'] ?? 'failed_to_load_ads'.t(fallback: 'Failed to load ads');
+          errorMessage =
+              response['message'] ??
+              'failed_to_load_ads'.t(fallback: 'Failed to load ads');
           isLoading = false;
         });
       }
@@ -143,7 +149,10 @@ class _MyAdsPageState extends State<MyAdsPage> {
           style: const TextStyle(fontWeight: FontWeight.w800),
         ),
         content: Text(
-          'delete_ad_confirm_desc'.t(fallback: 'Are you sure you want to delete this ad? This action cannot be undone.'),
+          'delete_ad_confirm_desc'.t(
+            fallback:
+                'Are you sure you want to delete this ad? This action cannot be undone.',
+          ),
         ),
         actions: [
           TextButton(
@@ -195,12 +204,16 @@ class _MyAdsPageState extends State<MyAdsPage> {
         });
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('ad_deleted_successfully'.t(fallback: 'Ad deleted successfully')),
+            content: Text(
+              'ad_deleted_successfully'.t(fallback: 'Ad deleted successfully'),
+            ),
             backgroundColor: Colors.green,
           ),
         );
       } else {
-        final msg = response?['message']?.toString() ?? 'failed_to_delete_ad'.t(fallback: 'Failed to delete ad');
+        final msg =
+            response?['message']?.toString() ??
+            'failed_to_delete_ad'.t(fallback: 'Failed to delete ad');
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(msg), backgroundColor: Colors.red),
         );
@@ -208,7 +221,10 @@ class _MyAdsPageState extends State<MyAdsPage> {
     } catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${'error'.t(fallback: 'Error')}: $e'), backgroundColor: Colors.red),
+        SnackBar(
+          content: Text('${'error'.t(fallback: 'Error')}: $e'),
+          backgroundColor: Colors.red,
+        ),
       );
     }
   }
@@ -223,6 +239,28 @@ class _MyAdsPageState extends State<MyAdsPage> {
       }).toList();
     }
     setState(() {});
+  }
+
+  String _resolveImageUrl(String? url) {
+    if (url == null) return '';
+    if (url.contains('localhost')) {
+      final String siteBase = ApiConfig.baseUrl.replaceAll('/app/', '/');
+      if (url.startsWith('https://localhost/car-classified-static/')) {
+        return url.replaceAll(
+          'https://localhost/car-classified-static/',
+          siteBase,
+        );
+      } else if (url.startsWith('http://localhost/car-classified-static/')) {
+        return url.replaceAll(
+          'http://localhost/car-classified-static/',
+          siteBase,
+        );
+      } else {
+        final uri = Uri.parse(ApiConfig.baseUrl);
+        return url.replaceAll('localhost', uri.host);
+      }
+    }
+    return url;
   }
 
   void _onTabSelected(String tab) {
@@ -374,7 +412,9 @@ class _MyAdsPageState extends State<MyAdsPage> {
           const SizedBox(height: 8),
           Text(
             selectedTab == 'All'
-                ? 'no_ads_posted_yet'.t(fallback: "You haven't posted any ads yet")
+                ? 'no_ads_posted_yet'.t(
+                    fallback: "You haven't posted any ads yet",
+                  )
                 : "${'no'.t(fallback: 'No')} ${selectedTab.toLowerCase().t(fallback: selectedTab)} ${'ads_found_lower'.t(fallback: 'ads found')}",
             style: const TextStyle(fontSize: 14, color: Colors.grey),
           ),
@@ -391,7 +431,8 @@ class _MyAdsPageState extends State<MyAdsPage> {
           const Icon(Icons.error_outline, size: 64, color: Colors.grey),
           const SizedBox(height: 16),
           Text(
-            errorMessage ?? 'something_went_wrong'.t(fallback: 'Something went wrong'),
+            errorMessage ??
+                'something_went_wrong'.t(fallback: 'Something went wrong'),
             style: const TextStyle(fontSize: 16, color: Colors.grey),
             textAlign: TextAlign.center,
           ),
@@ -506,8 +547,8 @@ class _MyAdsPageState extends State<MyAdsPage> {
               ),
               child: Center(
                 child: Text(
-                  index == 0 
-                      ? 'all'.t(fallback: 'All') 
+                  index == 0
+                      ? 'all'.t(fallback: 'All')
                       : '${tabKey.toLowerCase().t(fallback: tabKey)} (${_getTabCount(tabKey)})',
                   style: TextStyle(
                     color: isSelected ? Colors.white : const Color(0xFF2D2F3A),
@@ -538,7 +579,9 @@ class _MyAdsPageState extends State<MyAdsPage> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'boost_banner_title'.t(fallback: 'Boost your ad, get more buyers!'),
+                  'boost_banner_title'.t(
+                    fallback: 'Boost your ad, get more buyers!',
+                  ),
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w900,
@@ -547,7 +590,9 @@ class _MyAdsPageState extends State<MyAdsPage> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'boost_banner_desc'.t(fallback: 'Boosted ads get up to 5x more views.'),
+                  'boost_banner_desc'.t(
+                    fallback: 'Boosted ads get up to 5x more views.',
+                  ),
                   style: TextStyle(
                     fontSize: 11,
                     color: Colors.grey.shade600,
@@ -644,7 +689,7 @@ class _MyAdsPageState extends State<MyAdsPage> {
     }
 
     // Get image URL
-    String imageUrl = ad['project_image'] ?? '';
+    String imageUrl = _resolveImageUrl(ad['project_image']);
     bool hasValidImage =
         imageUrl.isNotEmpty &&
         !imageUrl.contains('/default/noimage.jpg') &&
@@ -828,66 +873,115 @@ class _MyAdsPageState extends State<MyAdsPage> {
                   const SizedBox(height: 15),
                   Row(
                     children: [
-                      // ── Edit button (outlined, like Mark as Sold) ────────────
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => SellCarDetailsPage(
-                                  adId: ad['project_id'].toString(),
-                                ),
-                              ),
-                            );
-                          },
-                          child: Container(
-                            height: 42,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(25),
-                              border: Border.all(
-                                color: const Color(0xFFFF5252),
+                      // Edit button (circular icon with soft background)
+                      GestureDetector(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => SellCarDetailsPage(
+                                adId: ad['project_id'].toString(),
                               ),
                             ),
-                            child: Center(
-                              child: Text(
-                                'edit'.t(fallback: 'Edit'),
-                                style: const TextStyle(
-                                  color: Color(0xFFFF5252),
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w900,
+                          );
+                        },
+                        child: Container(
+                          width: 42,
+                          height: 42,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Color(0xFFF3F4F6), // Soft premium grey
+                          ),
+                          child: const Icon(
+                            Icons.edit_outlined,
+                            color: Color(0xFF4B5563), // Slate grey icon
+                            size: 18,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      // Delete button (circular icon with soft red background)
+                      GestureDetector(
+                        onTap: () => _deleteAd(context, ad),
+                        child: Container(
+                          width: 42,
+                          height: 42,
+                          decoration: const BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Color(0xFFFEE2E2), // Soft premium red
+                          ),
+                          child: const Icon(
+                            Icons.delete_outline_rounded,
+                            color: Color(0xFFEF4444), // Vibrant red icon
+                            size: 18,
+                          ),
+                        ),
+                      ),
+                      if (ad['is_featured'] != 1 &&
+                          ad['is_featured'] != '1') ...[
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => FeaturedPackagesPage(
+                                    projectId: ad['project_id'].toString(),
+                                    projectImage: ad['project_image'],
+                                  ),
+                                ),
+                              );
+                            },
+                            child: Container(
+                              height: 42,
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(25),
+                                gradient: const LinearGradient(
+                                  colors: [
+                                    Color(0xFFFF5252),
+                                    Color(0xFFFF7A00),
+                                  ],
+                                  begin: Alignment.centerLeft,
+                                  end: Alignment.centerRight,
+                                ),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: const Color(
+                                      0xFFFF5252,
+                                    ).withOpacity(0.2),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
+                              ),
+                              child: Center(
+                                child: Row(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    const Icon(
+                                      Icons.star_rounded,
+                                      color: Colors.white,
+                                      size: 18,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Text(
+                                      'make_featured'.t(
+                                        fallback: 'Make Featured',
+                                      ),
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 12),
-                      // ── Delete button (gradient, like Sale Faster Now) ────────
-                      Expanded(
-                        child: GestureDetector(
-                          onTap: () => _deleteAd(context, ad),
-                          child: Container(
-                            height: 42,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(25),
-                              gradient: const LinearGradient(
-                                colors: [Color(0xFFFF5252), Color(0xFFFF6B00)],
-                              ),
-                            ),
-                            child: Center(
-                              child: Text(
-                                'delete'.t(fallback: 'Delete'),
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w900,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+                      ],
                     ],
                   ),
 
