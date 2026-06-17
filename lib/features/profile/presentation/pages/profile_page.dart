@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:dbzile/features/profile/presentation/pages/my_ads_page.dart';
 import 'package:dbzile/features/profile/presentation/pages/wishlist.dart';
-import 'package:dbzile/features/profile/presentation/pages/plans_page.dart';
 import 'package:dbzile/features/profile/presentation/pages/leads_page.dart';
 import 'package:dbzile/features/profile/presentation/pages/test_drive_page.dart';
 import 'package:dbzile/features/notification/presentation/pages/notification_page.dart';
@@ -324,19 +323,19 @@ class _ProfilePageState extends State<ProfilePage> {
                       _buildSectionTitle('Account'),
                       const SizedBox(height: 10),
                       _buildListSection([
-                        {'icon': Icons.history, 'title': 'My Activity'},
-                        {
-                          'icon': Icons.layers_outlined,
-                          'title': 'Plans',
-                          'onTap': () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => const PlansPage(),
-                              ),
-                            );
-                          },
-                        },
+                        // {'icon': Icons.history, 'title': 'My Activity'},
+                        // {
+                        //   'icon': Icons.layers_outlined,
+                        //   'title': 'Plans',
+                        //   'onTap': () {
+                        //     Navigator.push(
+                        //       context,
+                        //       MaterialPageRoute(
+                        //         builder: (context) => const PlansPage(),
+                        //       ),
+                        //     );
+                        //   },
+                        // },
                         {
                           'icon': Icons.notifications_none,
                           'title': 'Notification',

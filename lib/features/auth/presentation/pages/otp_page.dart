@@ -404,10 +404,10 @@ class _OtpPageState extends State<OtpPage> {
             context,
             MaterialPageRoute(
               builder: (context) => isSignup
-                  ? const LocationSelectionPage()
+                  ? const LocationSelectionPage(fromOtp: true)
                   : (hasCity && hasState)
                   ? const HomePage()
-                  : const LocationSelectionPage(),
+                  : const LocationSelectionPage(fromOtp: true),
             ),
           );
         } else {

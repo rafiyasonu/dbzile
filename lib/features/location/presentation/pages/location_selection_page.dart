@@ -10,7 +10,8 @@ import 'package:dbzile/core/api_config.dart';
 import 'package:dbzile/utils/translation_service.dart';
 
 class LocationSelectionPage extends StatefulWidget {
-  const LocationSelectionPage({super.key});
+  final bool fromOtp;
+  const LocationSelectionPage({super.key, this.fromOtp = false});
 
   @override
   State<LocationSelectionPage> createState() => _LocationSelectionPageState();
@@ -57,7 +58,10 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
       } else {
         setState(() {
           _popularErrorMessage =
-              response?['message'] ?? 'failed_to_load_popular_cities'.t(fallback: 'Failed to load popular cities.');
+              response?['message'] ??
+              'failed_to_load_popular_cities'.t(
+                fallback: 'Failed to load popular cities.',
+              );
           _isLoadingPopular = false;
         });
       }
@@ -102,7 +106,9 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
       _isSaving = true;
     });
 
-    final stateName = locationData['state_name'] ?? 'unknown_location'.t(fallback: 'Unknown Location');
+    final stateName =
+        locationData['state_name'] ??
+        'unknown_location'.t(fallback: 'Unknown Location');
     final stateKey = locationData['state_key'] ?? '';
 
     try {
@@ -123,7 +129,9 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${'location_set_to'.t(fallback: 'Location set to')} $stateName!'),
+          content: Text(
+            '${'location_set_to'.t(fallback: 'Location set to')} $stateName!',
+          ),
           backgroundColor: Colors.green,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
@@ -138,7 +146,9 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
       );
     } catch (e) {
       if (!mounted) return;
-      _showErrorSnackBar('${'failed_to_save_location'.t(fallback: 'Failed to save location:')} $e');
+      _showErrorSnackBar(
+        '${'failed_to_save_location'.t(fallback: 'Failed to save location:')} $e',
+      );
     } finally {
       if (mounted) {
         setState(() {
@@ -186,7 +196,11 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
         permission = await Geolocator.requestPermission();
         if (permission == LocationPermission.denied) {
           if (!mounted) return;
-          _showErrorSnackBar('location_permissions_denied'.t(fallback: 'Location permissions are denied.'));
+          _showErrorSnackBar(
+            'location_permissions_denied'.t(
+              fallback: 'Location permissions are denied.',
+            ),
+          );
           return;
         }
       }
@@ -194,7 +208,10 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
       if (permission == LocationPermission.deniedForever) {
         if (!mounted) return;
         _showErrorSnackBar(
-          'location_permissions_permanently_denied'.t(fallback: 'Location permissions are permanently denied. Please enable them in settings.'),
+          'location_permissions_permanently_denied'.t(
+            fallback:
+                'Location permissions are permanently denied. Please enable them in settings.',
+          ),
         );
         return;
       }
@@ -216,7 +233,11 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
 
         if (!serviceEnabled) {
           if (!mounted) return;
-          _showErrorSnackBar('location_services_must_be_enabled'.t(fallback: 'Location services must be enabled to proceed.'));
+          _showErrorSnackBar(
+            'location_services_must_be_enabled'.t(
+              fallback: 'Location services must be enabled to proceed.',
+            ),
+          );
           return;
         }
       }
@@ -247,7 +268,9 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
               placemark.subAdministrativeArea ??
               'unknown_city'.t(fallback: 'Unknown City');
           if (localityName.trim().isEmpty) {
-            localityName = placemark.name ?? 'unknown_locality'.t(fallback: 'Unknown Locality');
+            localityName =
+                placemark.name ??
+                'unknown_locality'.t(fallback: 'Unknown Locality');
           }
         }
       } catch (e) {
@@ -272,7 +295,9 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
       ScaffoldMessenger.of(context).clearSnackBars();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('${'location_set_to'.t(fallback: 'Location set to')} $localityName!'),
+          content: Text(
+            '${'location_set_to'.t(fallback: 'Location set to')} $localityName!',
+          ),
           backgroundColor: Colors.green,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
@@ -290,7 +315,11 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
       );
     } catch (e) {
       if (!mounted) return;
-      _showErrorSnackBar('location_services_must_be_enabled'.t(fallback: 'Location services must be enabled to proceed'));
+      _showErrorSnackBar(
+        'location_services_must_be_enabled'.t(
+          fallback: 'Location services must be enabled to proceed',
+        ),
+      );
     } finally {
       if (mounted) {
         setState(() {
@@ -315,10 +344,12 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
   @override
   Widget build(BuildContext context) {
     return PopScope(
-      canPop: false,
+      canPop: !widget.fromOtp,
       onPopInvoked: (didPop) {
         if (didPop) return;
-        SystemNavigator.pop();
+        if (widget.fromOtp) {
+          SystemNavigator.pop();
+        }
       },
       child: Scaffold(
         backgroundColor: Colors.white,
@@ -333,7 +364,9 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
                     children: [
                       const SizedBox(height: 10),
                       Text(
-                        'please_select_location'.t(fallback: 'Please select location'),
+                        'please_select_location'.t(
+                          fallback: 'Please select location',
+                        ),
                         style: const TextStyle(
                           fontSize: 24,
                           fontWeight: FontWeight.w900,
@@ -361,7 +394,9 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
                             );
                           },
                           decoration: InputDecoration(
-                            hintText: 'search_your_city'.t(fallback: 'Search your city'),
+                            hintText: 'search_your_city'.t(
+                              fallback: 'Search your city',
+                            ),
                             hintStyle: const TextStyle(
                               color: Colors.grey,
                               fontSize: 16,
@@ -488,7 +523,10 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
                 child: Column(
                   children: [
                     Text(
-                      'find_perfect_car_desc'.t(fallback: 'Find the perfect car right around the corner'),
+                      'find_perfect_car_desc'.t(
+                        fallback:
+                            'Find the perfect car right around the corner',
+                      ),
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 19,
@@ -500,16 +538,25 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
                     Text.rich(
                       TextSpan(
                         children: [
-                          TextSpan(text: 'for_best_experience_click'.t(fallback: 'For best experience, click ')),
                           TextSpan(
-                            text: 'always_allow_location'.t(fallback: "'always allow location'"),
+                            text: 'for_best_experience_click'.t(
+                              fallback: 'For best experience, click ',
+                            ),
+                          ),
+                          TextSpan(
+                            text: 'always_allow_location'.t(
+                              fallback: "'always allow location'",
+                            ),
                             style: const TextStyle(
                               color: Color(0xFF2D2F3A),
                               fontWeight: FontWeight.bold,
                             ),
                           ),
                           TextSpan(
-                            text: 'on_your_device_safe_data'.t(fallback: ' on your device. Your data is safe with us'),
+                            text: 'on_your_device_safe_data'.t(
+                              fallback:
+                                  ' on your device. Your data is safe with us',
+                            ),
                           ),
                         ],
                       ),
@@ -557,7 +604,9 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              'use_current_location'.t(fallback: 'Use your current location'),
+                              'use_current_location'.t(
+                                fallback: 'Use your current location',
+                              ),
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontSize: 15,
@@ -615,7 +664,9 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
             padding: const EdgeInsets.symmetric(vertical: 20.0),
             child: Center(
               child: Text(
-                'no_popular_cities_available'.t(fallback: 'No popular cities are available'),
+                'no_popular_cities_available'.t(
+                  fallback: 'No popular cities are available',
+                ),
                 style: const TextStyle(
                   color: Colors.grey,
                   fontSize: 15,
@@ -646,7 +697,8 @@ class _LocationSelectionPageState extends State<LocationSelectionPage> {
   }
 
   Widget _buildCityItem(BuildContext context, Map<String, dynamic> location) {
-    final stateName = location['state_name'] ?? 'unknown_state'.t(fallback: 'Unknown State');
+    final stateName =
+        location['state_name'] ?? 'unknown_state'.t(fallback: 'Unknown State');
     final thumbUrl = _resolveImageUrl(location['state_thumb_url']);
 
     return GestureDetector(
