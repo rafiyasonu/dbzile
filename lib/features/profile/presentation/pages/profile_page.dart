@@ -16,6 +16,7 @@ import 'package:image_cropper/image_cropper.dart';
 
 import 'package:dbzile/utils/translation_service.dart';
 import 'package:dbzile/utils/auth_user.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -73,6 +74,15 @@ class _ProfilePageState extends State<ProfilePage> {
           TranslationService().currentLanguageCode,
         );
       });
+    }
+  }
+
+  Future<void> _launchURL(String urlString) async {
+    final Uri url = Uri.parse(urlString);
+    try {
+      await launchUrl(url, mode: LaunchMode.externalApplication);
+    } catch (e) {
+      debugPrint("Could not launch $urlString: $e");
     }
   }
 
@@ -355,13 +365,31 @@ class _ProfilePageState extends State<ProfilePage> {
                         {
                           'icon': Icons.business_outlined,
                           'title': 'Become our Partner',
+                          'onTap': () => _launchURL(
+                            'https://car.bestclassifiedscript.com/partner',
+                          ),
                         },
-                        {'icon': Icons.info_outline, 'title': 'About Us'},
+                        {
+                          'icon': Icons.info_outline,
+                          'title': 'About Us',
+                          'onTap': () => _launchURL(
+                            'https://car.bestclassifiedscript.com/about-us',
+                          ),
+                        },
                         {
                           'icon': Icons.shield_outlined,
                           'title': 'Privacy & Security',
+                          'onTap': () => _launchURL(
+                            'https://car.bestclassifiedscript.com/privacy-policy',
+                          ),
                         },
-                        {'icon': Icons.help_outline, 'title': 'Help & Support'},
+                        {
+                          'icon': Icons.help_outline,
+                          'title': 'Help & Support',
+                          'onTap': () => _launchURL(
+                            'https://car.bestclassifiedscript.com/help',
+                          ),
+                        },
                       ]),
                       const SizedBox(height: 50),
                     ],

@@ -1219,42 +1219,47 @@ class HelpCard extends StatelessWidget {
   final String title;
   final String image;
   final Color bgColor;
+  final VoidCallback? onTap;
 
   const HelpCard({
     super.key,
     required this.title,
     required this.image,
     required this.bgColor,
+    this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
     return Expanded(
-      child: Container(
-        height: 110,
-        decoration: BoxDecoration(
-          color: bgColor,
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Stack(
-          children: [
-            Padding(
-              padding: const EdgeInsets.all(15),
-              child: Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w900,
-                  color: Color(0xFF2D2F3A),
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          height: 110,
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Stack(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(15),
+                child: Text(
+                  title,
+                  style: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w900,
+                    color: Color(0xFF2D2F3A),
+                  ),
                 ),
               ),
-            ),
-            Positioned(
-              right: 0,
-              bottom: 0,
-              child: Image.asset(image, height: 68, fit: BoxFit.contain),
-            ),
-          ],
+              Positioned(
+                right: 0,
+                bottom: 0,
+                child: Image.asset(image, height: 68, fit: BoxFit.contain),
+              ),
+            ],
+          ),
         ),
       ),
     );

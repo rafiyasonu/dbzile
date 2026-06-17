@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:dbzile/features/home/presentation/widgets/home_widgets.dart';
 import 'package:dbzile/features/postad/presentation/pages/post_ad_page.dart';
+import 'package:dbzile/features/home/presentation/pages/car_expert_page.dart';
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:dbzile/utils/translation_service.dart';
 
@@ -457,6 +458,14 @@ class _HomePageState extends State<HomePage> {
                             ),
                             image: 'assets/images/help2.png',
                             bgColor: const Color(0xFFEEF2FF),
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => const CarExpertPage(),
+                                ),
+                              );
+                            },
                           ),
                         ],
                       ),
