@@ -86,12 +86,31 @@ class _FeaturedPackagesPageState extends State<FeaturedPackagesPage> {
 
   String _resolveImageUrl(String? url) {
     if (url == null || url.isEmpty) return '';
-    if (url.contains('localhost')) {
-      try {
-        final rawUri = Uri.parse(url);
-        final String siteBase = ApiConfig.baseUrl.replaceAll('/app/', '/');
-        final Uri baseParsed = Uri.parse(siteBase);
-        return rawUri
+    try {
+      final uri = Uri.parse(url);
+      final String siteBase = ApiConfig.baseUrl.replaceAll('/app/', '/');
+      final Uri baseParsed = Uri.parse(siteBase);
+
+      if (uri.host == 'localhost' || uri.host == '127.0.0.1') {
+        String path = uri.path;
+        if (baseParsed.path.isNotEmpty &&
+            baseParsed.path != '/' &&
+            !path.startsWith(baseParsed.path)) {
+          final String baseDir = baseParsed.path.endsWith('/')
+              ? baseParsed.path
+              : '${baseParsed.path}/';
+          final String subPath = path.startsWith('/')
+              ? path.substring(1)
+              : path;
+          path = '$baseDir$subPath';
+        }
+
+        String? query = uri.hasQuery ? uri.query : null;
+        if (query != null && query.contains('localhost')) {
+          query = query.replaceAll('localhost', baseParsed.host);
+        }
+
+        return uri
             .replace(
               scheme: baseParsed.scheme,
               host: baseParsed.host,
@@ -101,16 +120,23 @@ class _FeaturedPackagesPageState extends State<FeaturedPackagesPage> {
                       baseParsed.port == 0)
                   ? null
                   : baseParsed.port,
+              path: path,
+              query: query,
             )
             .toString();
-      } catch (e) {
-        final String siteBase = ApiConfig.baseUrl.replaceAll('/app/', '/');
-        return url
-            .replaceAll('https://localhost/car-classified-static/', siteBase)
-            .replaceAll('http://localhost/car-classified-static/', siteBase)
-            .replaceAll('localhost', Uri.parse(ApiConfig.baseUrl).host);
       }
+
+      if (url.contains('localhost')) {
+        return url.replaceAll('localhost', baseParsed.host);
+      }
+    } catch (e) {
+      final String siteBase = ApiConfig.baseUrl.replaceAll('/app/', '/');
+      return url
+          .replaceAll('https://localhost/car-classified-static/', siteBase)
+          .replaceAll('http://localhost/car-classified-static/', siteBase)
+          .replaceAll('localhost', Uri.parse(ApiConfig.baseUrl).host);
     }
+
     if (!url.startsWith('http://') && !url.startsWith('https://')) {
       final String siteBase = ApiConfig.baseUrl.replaceAll('/app/', '/');
       if (url.startsWith('/')) {
@@ -122,8 +148,7 @@ class _FeaturedPackagesPageState extends State<FeaturedPackagesPage> {
   }
 
   Future<void> _proceedToPayment() async {
-    if (_selectedPackageId == null ||
-        _selectedPaymentKey == null) {
+    if (_selectedPackageId == null || _selectedPaymentKey == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -182,7 +207,9 @@ class _FeaturedPackagesPageState extends State<FeaturedPackagesPage> {
       } else {
         final errorMsg =
             response?['message'] ??
-            'failed_to_process_payment'.t(fallback: 'Failed to process payment');
+            'failed_to_process_payment'.t(
+              fallback: 'Failed to process payment',
+            );
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
