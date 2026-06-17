@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:dbzile/core/session/session.dart';
 import 'features/splash/presentation/pages/splash_page.dart';
@@ -63,6 +64,19 @@ class _MyAppState extends State<MyApp> {
         return MaterialApp(
           title: 'Dbzile',
           debugShowCheckedModeBanner: false,
+          locale: Locale(langCode),
+          supportedLocales: const [
+            Locale('en'),
+            Locale('ar'),
+            Locale('hi'),
+            Locale('es'),
+            Locale('fr'),
+          ],
+          localizationsDelegates: const [
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
           theme: ThemeData(
             colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
             useMaterial3: true,
