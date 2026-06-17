@@ -583,12 +583,14 @@ class SectionHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(15, 25, 15, 15),
       child: Row(
         children: [
-          Text(
-            title.t(fallback: title),
-            style: const TextStyle(
-              fontSize: 17,
-              fontWeight: FontWeight.w900,
-              color: Color(0xFF2D2F3A),
+          Expanded(
+            child: Text(
+              title.t(fallback: title),
+              style: const TextStyle(
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+                color: Color(0xFF2D2F3A),
+              ),
             ),
           ),
           if (badge != null) ...[
@@ -1491,7 +1493,6 @@ class BusinessBanner extends StatelessWidget {
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.symmetric(horizontal: 15),
-      height: 180,
       decoration: BoxDecoration(
         gradient: const LinearGradient(
           colors: [Color(0xFF111111), Color(0xFF333333)],
