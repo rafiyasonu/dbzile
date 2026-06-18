@@ -11,6 +11,8 @@ import 'contact_seller_page.dart';
 import 'car_list_page.dart';
 import 'package:dbzile/utils/translation_service.dart';
 
+import 'package:dbzile/features/home/presentation/widgets/home_widgets.dart';
+
 class CarDetailsPage extends StatefulWidget {
   final String adId;
   const CarDetailsPage({super.key, this.adId = '616'});
@@ -31,6 +33,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
   bool _isFavorite = false;
   bool _isFavoriteLoading = false;
   final AuthUser _authUser = AuthUser();
+  List<dynamic> _recommendedAds = [];
 
   bool get _isCurrentAdOwner {
     if (!_authUser.isLoggedIn ||
@@ -60,14 +63,32 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
       final memberData = await _authUser.getMemberData();
       final memberId = memberData?['member_id']?.toString() ?? '1';
 
-      final response = await _authUser.callApi(
-        method: 'GET',
-        api: 'get_ads_details/',
-        data: {'ads_id': widget.adId, 'member_id': memberId},
-        requireAuth: false,
-      );
+      final results = await Future.wait([
+        _authUser.callApi(
+          method: 'GET',
+          api: 'get_ads_details/',
+          data: {'ads_id': widget.adId, 'member_id': memberId},
+          requireAuth: false,
+        ),
+        _authUser.callApi(
+          method: 'GET',
+          api: 'home/',
+          extraQuery: _authUser.isLoggedIn ? {'member_id': memberId} : {},
+          requireAuth: _authUser.isLoggedIn,
+        ),
+      ]);
+
+      final response = results[0];
+      final homeResponse = results[1];
 
       if (response != null && response['status'] == 1) {
+        List<dynamic> recommended = [];
+        if (homeResponse != null &&
+            homeResponse['status'] == 1 &&
+            homeResponse['data'] != null) {
+          recommended = homeResponse['data']['recommended_ads'] ?? [];
+        }
+
         setState(() {
           _projectData = response['data']?['projectData'];
           _carDetails = response['data']?['car_details'];
@@ -87,6 +108,7 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
           }
           _adsShareUrl = shareUrl.isNotEmpty ? shareUrl : null;
           _isFavorite = response['data']?['is_favorite'] ?? false;
+          _recommendedAds = recommended;
           _isLoading = false;
         });
       } else {
@@ -1860,6 +1882,10 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
   }
 
   Widget _buildRecommendedSection() {
+    if (_recommendedAds.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
     return Padding(
       padding: const EdgeInsets.all(15),
       child: Column(
@@ -1877,117 +1903,64 @@ class _CarDetailsPageState extends State<CarDetailsPage> {
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: Row(
-              children: [
-                _buildSmallCarCard(
-                  '2014 Renault Duster',
-                  'RXL PETROL',
-                  '₹12.09',
-                  'assets/images/recommended_car1.png',
-                ),
-                const SizedBox(width: 15),
-                _buildSmallCarCard(
-                  '2014 Renault Duster',
-                  'RXL PETROL',
-                  '₹12.09',
-                  'assets/images/recommended_car2.png',
-                ),
-              ],
+              children: _recommendedAds.map((ad) {
+                final String id = ad['project_id']?.toString() ?? '';
+                final String title = ad['project_title']?.toString() ?? '';
+                final String priceVal = ad['price']?.toString() ?? '0.00';
+                final String currency =
+                    ad['price_currency']?.toString() ?? 'AED';
+                final String year = ad['reg_yr']?.toString() ?? '';
+                final String brand =
+                    (ad['category_subchild_name'] ?? ad['category_name'] ?? '')
+                        .toString();
+                final String model = (ad['category_sub_subchild_name'] ?? '')
+                    .toString();
+                final String variant =
+                    (ad['category_sub_sub_subchild_name'] ?? '').toString();
+                final String mileage = ad['kilo_drvn'] != null
+                    ? '${ad['kilo_drvn'].toString()} km'
+                    : '';
+
+                String fuel = '';
+                String transmission = '';
+                if (ad['highlight_fields_data'] is List) {
+                  for (var field in ad['highlight_fields_data']) {
+                    if (field['name'] == 'Fuel Type') {
+                      fuel = field['value']?.toString() ?? '';
+                    } else if (field['name'] == 'Transmission Type') {
+                      transmission = field['value']?.toString() ?? '';
+                    }
+                  }
+                }
+
+                final String? imageUrl =
+                    (ad['images'] is List && (ad['images'] as List).isNotEmpty)
+                    ? (ad['images'] as List).first?.toString()
+                    : null;
+
+                final bool isFavorite =
+                    ad['is_favorite'] == true ||
+                    ad['is_favorite'] == 1 ||
+                    ad['is_favorite'] == '1';
+
+                return RecommendedCarCard(
+                  adId: id,
+                  imageUrl: imageUrl,
+                  year: year,
+                  brand: brand,
+                  model: model,
+                  variant: title,
+                  mileage: mileage,
+                  fuel: fuel,
+                  transmission: transmission,
+                  price: priceVal,
+                  currency: currency,
+                  isFavorite: isFavorite,
+                );
+              }).toList(),
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildSmallCarCard(
-    String title,
-    String subtitle,
-    String price,
-    String image,
-  ) {
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const CarDetailsPage()),
-        );
-      },
-      child: Container(
-        width: 190,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: Colors.grey.shade200),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Stack(
-              children: [
-                ClipRRect(
-                  borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(12),
-                  ),
-                  child: Image.asset(
-                    image,
-                    height: 100,
-                    width: 180,
-                    fit: BoxFit.cover,
-                  ),
-                ),
-                const Positioned(
-                  top: 8,
-                  right: 8,
-                  child: Icon(
-                    Icons.favorite_border,
-                    color: Colors.red,
-                    size: 20,
-                  ),
-                ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.all(10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      fontSize: 10,
-                      color: Colors.grey,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      _buildTag('48,000 km'),
-                      const SizedBox(width: 4),
-                      _buildTag('Petrol'),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    price,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }

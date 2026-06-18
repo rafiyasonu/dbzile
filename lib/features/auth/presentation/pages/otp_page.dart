@@ -400,7 +400,7 @@ class _OtpPageState extends State<OtpPage> {
           final hasState =
               locationPrefs.getString('selected_state_key')?.isNotEmpty ??
               false;
-          Navigator.pushReplacement(
+          Navigator.pushAndRemoveUntil(
             context,
             MaterialPageRoute(
               builder: (context) => isSignup
@@ -409,6 +409,7 @@ class _OtpPageState extends State<OtpPage> {
                   ? const HomePage()
                   : const LocationSelectionPage(fromOtp: true),
             ),
+            (route) => false,
           );
         } else {
           ScaffoldMessenger.of(context).showSnackBar(

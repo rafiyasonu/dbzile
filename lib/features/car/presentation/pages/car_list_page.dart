@@ -1936,7 +1936,8 @@ class _ListHeaderState extends State<ListHeader> {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => const LocationSelectionPage(fromSettings: true),
+                          builder: (context) =>
+                              const LocationSelectionPage(fromSettings: true),
                         ),
                       ).then((_) {
                         _loadLocation();

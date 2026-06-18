@@ -25,10 +25,20 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> _fetchHomeData() async {
     try {
-      final response = await AuthUser().callApi(
+      final auth = AuthUser();
+      final memberData = await auth.getMemberData();
+      final memberId = memberData?['member_id']?.toString();
+      
+      Map<String, dynamic> extraQuery = {};
+      if (memberId != null) {
+        extraQuery['member_id'] = memberId;
+      }
+
+      final response = await auth.callApi(
         method: 'GET',
         api: 'home/',
-        requireAuth: false,
+        extraQuery: extraQuery,
+        requireAuth: auth.isLoggedIn,
       );
       final responseStr = "Response: $response";
       final pattern = RegExp('.{1,800}');
@@ -391,6 +401,11 @@ class _HomePageState extends State<HomePage> {
                                       ? (ad['images'] as List).first?.toString()
                                       : null;
 
+                                  final bool isFavorite =
+                                      ad['is_favorite'] == true ||
+                                      ad['is_favorite'] == 1 ||
+                                      ad['is_favorite'] == '1';
+
                                   return RecommendedCarCard(
                                     adId: id,
                                     imageUrl: imageUrl,
@@ -403,6 +418,7 @@ class _HomePageState extends State<HomePage> {
                                     transmission: transmission,
                                     price: priceVal,
                                     currency: currency,
+                                    isFavorite: isFavorite,
                                   );
                                 }).toList(),
                                 const SizedBox(width: 15),

@@ -122,7 +122,8 @@ class _HomeHeaderState extends State<HomeHeader> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (context) => const LocationSelectionPage(fromSettings: true),
+                      builder: (context) =>
+                          const LocationSelectionPage(fromSettings: true),
                     ),
                   ).then((_) {
                     _loadLocation();
@@ -883,7 +884,7 @@ class UsedCarDealCard extends StatelessWidget {
   }
 }
 
-class RecommendedCarCard extends StatelessWidget {
+class RecommendedCarCard extends StatefulWidget {
   final String? image;
   final String? imageUrl;
   final String year;
@@ -896,6 +897,8 @@ class RecommendedCarCard extends StatelessWidget {
   final String price;
   final String? currency;
   final String? adId;
+  final bool isFavorite;
+  final Function(String, bool)? onFavoriteToggled;
 
   const RecommendedCarCard({
     super.key,
@@ -911,17 +914,174 @@ class RecommendedCarCard extends StatelessWidget {
     required this.price,
     this.currency,
     this.adId,
+    this.isFavorite = false,
+    this.onFavoriteToggled,
   });
 
   @override
+  State<RecommendedCarCard> createState() => _RecommendedCarCardState();
+}
+
+class _RecommendedCarCardState extends State<RecommendedCarCard> {
+  final AuthUser _authUser = AuthUser();
+  bool _isFavorite = false;
+  bool _isFavoriteLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _isFavorite = widget.isFavorite;
+  }
+
+  @override
+  void didUpdateWidget(RecommendedCarCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isFavorite != oldWidget.isFavorite) {
+      _isFavorite = widget.isFavorite;
+    }
+  }
+
+  Future<void> _toggleFavorite() async {
+    if (_isFavoriteLoading) return;
+
+    if (!_authUser.isLoggedIn) {
+      _showLoginRequiredDialog();
+      return;
+    }
+
+    setState(() {
+      _isFavoriteLoading = true;
+    });
+
+    try {
+      final memberData = await _authUser.getMemberData();
+      final memberId = memberData?['member_id']?.toString() ?? '';
+
+      final requestData = {
+        "project_id": widget.adId.toString(),
+        "cmd": _isFavorite ? "remove" : "add",
+        "action_type": "favorite",
+      };
+
+      Map<String, dynamic> extraQuery = {};
+      if (memberId.isNotEmpty) {
+        extraQuery['member_id'] = memberId;
+      }
+
+      final response = await _authUser.callApi(
+        method: "POST",
+        api: "add_remove_fav_search/",
+        data: requestData,
+        extraQuery: extraQuery,
+        requireAuth: true,
+      );
+
+      if (response != null && response['status'] == 1) {
+        final newFavoriteState = !_isFavorite;
+
+        setState(() {
+          _isFavorite = newFavoriteState;
+        });
+
+        if (widget.onFavoriteToggled != null && widget.adId != null) {
+          widget.onFavoriteToggled!(widget.adId!, newFavoriteState);
+        }
+
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                newFavoriteState
+                    ? 'added_to_favorites'.t(fallback: 'Added to favorites')
+                    : 'removed_from_favorites'.t(
+                        fallback: 'Removed from favorites',
+                      ),
+              ),
+              duration: const Duration(seconds: 2),
+              backgroundColor: Colors.green,
+            ),
+          );
+        }
+      } else {
+        final errorMsg =
+            response?['message'] ??
+            'failed_to_update_favorite'.t(
+              fallback: 'Failed to update favorite',
+            );
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(errorMsg),
+              duration: const Duration(seconds: 2),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'network_error'.t(fallback: 'Network error:') + ' $e',
+            ),
+            duration: const Duration(seconds: 2),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isFavoriteLoading = false;
+        });
+      }
+    }
+  }
+
+  void _showLoginRequiredDialog() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text('login_required'.t(fallback: 'Login Required')),
+          content: Text(
+            'please_login_to_add_favorites'.t(
+              fallback: 'Please login to add cars to your favorites.',
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+              },
+              child: Text('cancel'.t(fallback: 'Cancel')),
+            ),
+            TextButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (context) => const LoginPage()),
+                );
+              },
+              child: Text('login'.t(fallback: 'Login')),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final resolvedUrl = resolveImageUrl(imageUrl);
+    final resolvedUrl = resolveImageUrl(widget.imageUrl);
     return GestureDetector(
       onTap: () {
         Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (context) => CarDetailsPage(adId: adId ?? '616'),
+            builder: (context) => CarDetailsPage(adId: widget.adId ?? '616'),
           ),
         );
       },
@@ -957,14 +1117,15 @@ class RecommendedCarCard extends StatelessWidget {
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) =>
                               Image.asset(
-                                image ?? 'assets/images/recommended_car1.png',
+                                widget.image ??
+                                    'assets/images/recommended_car1.png',
                                 height: 140,
                                 width: double.infinity,
                                 fit: BoxFit.cover,
                               ),
                         )
                       : Image.asset(
-                          image ?? 'assets/images/recommended_car1.png',
+                          widget.image ?? 'assets/images/recommended_car1.png',
                           height: 140,
                           width: double.infinity,
                           fit: BoxFit.cover,
@@ -973,16 +1134,32 @@ class RecommendedCarCard extends StatelessWidget {
                 Positioned(
                   top: 12,
                   right: 12,
-                  child: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: const BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.favorite_border,
-                      color: Color(0xFFFF5252),
-                      size: 18,
+                  child: GestureDetector(
+                    onTap: _toggleFavorite,
+                    child: Container(
+                      padding: const EdgeInsets.all(8),
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      child: _isFavoriteLoading
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  Color(0xFFFF5252),
+                                ),
+                              ),
+                            )
+                          : Icon(
+                              _isFavorite
+                                  ? Icons.favorite
+                                  : Icons.favorite_border,
+                              color: const Color(0xFFFF5252),
+                              size: 18,
+                            ),
                     ),
                   ),
                 ),
@@ -993,21 +1170,11 @@ class RecommendedCarCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Text(
-                  //   '$year $brand $model'.trim(),
-                  //   maxLines: 1,
-                  //   overflow: TextOverflow.ellipsis,
-                  //   style: const TextStyle(
-                  //     fontSize: 14,
-                  //     fontWeight: FontWeight.w800,
-                  //     color: Color(0xFF2D2F3A),
-                  //   ),
-                  // ),
                   Text(
-                    variant,
+                    widget.variant,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
+                    style: const TextStyle(
                       fontSize: 15,
                       color: Colors.black87,
                       fontWeight: FontWeight.w900,
@@ -1016,19 +1183,19 @@ class RecommendedCarCard extends StatelessWidget {
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      if (fuel.isNotEmpty) ...[
-                        _buildTag(fuel),
+                      if (widget.fuel.isNotEmpty) ...[
+                        _buildTag(widget.fuel),
                         const SizedBox(width: 6),
                       ],
-                      if (transmission.isNotEmpty)
-                        Flexible(child: _buildTag(transmission)),
+                      if (widget.transmission.isNotEmpty)
+                        Flexible(child: _buildTag(widget.transmission)),
                     ],
                   ),
                   const SizedBox(height: 12),
                   Row(
                     children: [
-                      if (mileage.isNotEmpty) ...[
-                        _buildTag(mileage),
+                      if (widget.mileage.isNotEmpty) ...[
+                        _buildTag(widget.mileage),
                         const SizedBox(width: 6),
                       ],
                       Expanded(
@@ -1042,11 +1209,12 @@ class RecommendedCarCard extends StatelessWidget {
                               color: Color(0xFF2D2F3A),
                             ),
                             children: [
-                              TextSpan(text: price),
-                              if (currency != null && currency!.isNotEmpty) ...[
+                              TextSpan(text: widget.price),
+                              if (widget.currency != null &&
+                                  widget.currency!.isNotEmpty) ...[
                                 const TextSpan(text: ' '),
                                 TextSpan(
-                                  text: currency,
+                                  text: widget.currency,
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w500,
