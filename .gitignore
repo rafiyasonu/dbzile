@@ -45,3 +45,4 @@ app.*.map.json
 /android/app/release
 .metadata
 analysis_output.txt
+android/java_pid6520.hprof
