@@ -36,6 +36,13 @@ class _ProfilePageState extends State<ProfilePage> {
   bool _isLoadingLanguages = false;
   bool _isApplyingLanguage = false;
 
+  int _myAdsCount = 0;
+  int _activeAdsCount = 0;
+  int _leadsCount = 0;
+  int _testDriveCount = 0;
+  int _wishlistCount = 0;
+  bool _fetchingOverviewCounts = true;
+
   String _getLanguageName(String code) {
     const Map<String, String> names = {
       'en': 'English',
@@ -55,6 +62,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
     TranslationService().languageNotifier.addListener(_onLanguageChanged);
     _loadProfileData();
+    _fetchOverviewCounts();
   }
 
   @override
@@ -96,6 +104,131 @@ class _ProfilePageState extends State<ProfilePage> {
           _phoneController.text = data['member_mobile']?.toString() ?? '';
         }
       });
+    }
+  }
+
+  Future<void> _fetchOverviewCounts() async {
+    if (!_authUser.isLoggedIn) return;
+
+    setState(() {
+      _fetchingOverviewCounts = true;
+    });
+
+    try {
+      final memberData = await _authUser.getMemberData();
+      final memberId = memberData?['member_id']?.toString() ?? '1';
+
+      final results = await Future.wait([
+        _authUser.callApi(
+          method: 'GET',
+          api: 'my_ads',
+          extraQuery: {'member_id': memberId, 'page': '1'},
+          requireAuth: true,
+        ),
+        _authUser.callApi(
+          method: 'POST',
+          api: 'get_lead_list',
+          extraQuery: {'member_id': memberId, 'page': '1'},
+          requireAuth: true,
+        ),
+        _authUser.callApi(
+          method: 'GET',
+          api: 'get_test_drive_list',
+          extraQuery: {'member_id': memberId, 'page': '1'},
+          requireAuth: true,
+        ),
+        _authUser.callApi(
+          method: 'GET',
+          api: 'my_favorites',
+          extraQuery: {'member_id': memberId},
+          requireAuth: true,
+        ),
+      ]);
+
+      int myAds = 0;
+      int activeAds = 0;
+      int leads = 0;
+      int testDrives = 0;
+      int wishlist = 0;
+
+      // Parse My Ads
+      final adsRes = results[0];
+      if (adsRes != null && adsRes['status'] == 1 && adsRes['data'] != null) {
+        myAds =
+            int.tryParse(adsRes['data']['total_ads']?.toString() ?? '0') ?? 0;
+        final List<dynamic> adsList = adsRes['data']['all_projects'] ?? [];
+        activeAds = adsList
+            .where((ad) => ad['project_status']?.toString() == '1')
+            .length;
+      }
+
+      // Parse Leads
+      final leadsRes = results[1];
+      if (leadsRes != null &&
+          leadsRes['status'] == 1 &&
+          leadsRes['data'] != null) {
+        final List<dynamic> allLeads = leadsRes['data']['all_lead'] ?? [];
+        leads = allLeads.length;
+        final dynamic totalLeads =
+            leadsRes['data']['total_leads'] ??
+            leadsRes['data']['total_rows'] ??
+            leadsRes['data']['total_records'];
+        if (totalLeads != null) {
+          leads = int.tryParse(totalLeads.toString()) ?? leads;
+        } else {
+          final totalPages =
+              int.tryParse(leadsRes['data']['total_page']?.toString() ?? '1') ??
+              1;
+          if (totalPages > 1) {
+            leads = allLeads.length * totalPages;
+          }
+        }
+      }
+
+      // Parse Test Drives
+      final tdRes = results[2];
+      if (tdRes != null &&
+          tdRes['status']?.toString() == '1' &&
+          tdRes['data'] != null) {
+        final List<dynamic> allTd = tdRes['data']['all_test_drive'] ?? [];
+        testDrives = allTd.length;
+        final dynamic totalTd =
+            tdRes['data']['total_test_drive'] ?? tdRes['data']['total_rows'];
+        if (totalTd != null) {
+          testDrives = int.tryParse(totalTd.toString()) ?? testDrives;
+        } else {
+          final totalPages =
+              int.tryParse(tdRes['data']['total_page']?.toString() ?? '1') ?? 1;
+          if (totalPages > 1) {
+            testDrives = allTd.length * totalPages;
+          }
+        }
+      }
+
+      // Parse Wishlist
+      final favRes = results[3];
+      if (favRes != null && favRes['status'] == 1 && favRes['data'] != null) {
+        wishlist =
+            int.tryParse(favRes['data']['total_ads']?.toString() ?? '0') ?? 0;
+      }
+
+      if (mounted) {
+        setState(() {
+          _myAdsCount = myAds;
+          _activeAdsCount = activeAds;
+          _leadsCount = leads;
+          _testDriveCount = testDrives;
+          _wishlistCount = wishlist;
+        });
+      }
+    } catch (e) {
+      debugPrint("Error loading overview counts: $e");
+    } finally {
+      if (mounted) {
+        setState(() {
+          _fetchingOverviewCounts = false;
+        });
+      }
     }
   }
 
@@ -734,50 +867,60 @@ class _ProfilePageState extends State<ProfilePage> {
         children: [
           _buildOverviewCard(
             Icons.list_alt_outlined,
-            'My Ads',
-            '12',
-            'Active 8',
-            onTap: () {
-              Navigator.push(
+            'my_ads'.t(fallback: 'My Ads'),
+            _myAdsCount.toString(),
+            _fetchingOverviewCounts
+                ? 'active'.t(fallback: 'Active')
+                : '${'active'.t(fallback: 'Active')} $_activeAdsCount',
+            isLoading: _fetchingOverviewCounts,
+            onTap: () async {
+              await Navigator.push(
                 context,
                 MaterialPageRoute(builder: (context) => const MyAdsPage()),
               );
+              _fetchOverviewCounts();
             },
           ),
           _buildOverviewCard(
             Icons.people_outline,
-            'Leads',
-            '24',
-            'New 5',
-            onTap: () {
-              Navigator.push(
+            'leads'.t(fallback: 'Leads'),
+            _leadsCount.toString(),
+            'total_leads'.t(fallback: 'Total Leads'),
+            isLoading: _fetchingOverviewCounts,
+            onTap: () async {
+              await Navigator.push(
                 context,
                 MaterialPageRoute(builder: (context) => const LeadsPage()),
               );
+              _fetchOverviewCounts();
             },
           ),
           _buildOverviewCard(
             Icons.visibility_outlined,
-            'Test Drive',
-            '30',
-            'This Month',
-            onTap: () {
-              Navigator.push(
+            'test_drive'.t(fallback: 'Test Drive'),
+            _testDriveCount.toString(),
+            'requests'.t(fallback: 'Requests'),
+            isLoading: _fetchingOverviewCounts,
+            onTap: () async {
+              await Navigator.push(
                 context,
                 MaterialPageRoute(builder: (context) => const TestDrivePage()),
               );
+              _fetchOverviewCounts();
             },
           ),
           _buildOverviewCard(
             Icons.favorite_border,
-            'Wishlist',
-            '15',
-            'Cars',
-            onTap: () {
-              Navigator.push(
+            'wishlist'.t(fallback: 'Wishlist'),
+            _wishlistCount.toString(),
+            'cars'.t(fallback: 'Cars'),
+            isLoading: _fetchingOverviewCounts,
+            onTap: () async {
+              await Navigator.push(
                 context,
                 MaterialPageRoute(builder: (context) => const WishlistPage()),
               );
+              _fetchOverviewCounts();
             },
           ),
         ],
@@ -790,6 +933,7 @@ class _ProfilePageState extends State<ProfilePage> {
     String title,
     String count,
     String subtitle, {
+    bool isLoading = false,
     VoidCallback? onTap,
   }) {
     return GestureDetector(
@@ -831,14 +975,28 @@ class _ProfilePageState extends State<ProfilePage> {
                       fontWeight: FontWeight.w600,
                     ),
                   ),
-                  Text(
-                    count,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w900,
-                      color: Color(0xFF2D2F3A),
-                    ),
-                  ),
+                  isLoading
+                      ? const Padding(
+                          padding: EdgeInsets.symmetric(vertical: 2.0),
+                          child: SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              valueColor: AlwaysStoppedAnimation<Color>(
+                                Color(0xFFFF5252),
+                              ),
+                            ),
+                          ),
+                        )
+                      : Text(
+                          count,
+                          style: const TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w900,
+                            color: Color(0xFF2D2F3A),
+                          ),
+                        ),
                   Text(
                     _resolveOverviewSubtitle(subtitle),
                     style: TextStyle(

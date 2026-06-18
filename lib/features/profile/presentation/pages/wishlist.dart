@@ -1,3 +1,4 @@
+import 'package:dbzile/core/api_config.dart';
 import 'package:dbzile/features/car/presentation/pages/car_details_page.dart';
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:flutter/material.dart';
@@ -49,13 +50,16 @@ class _WishlistPageState extends State<WishlistPage> {
         });
       } else {
         setState(() {
-          _errorMessage = response['message'] ?? 'failed_to_load_wishlist'.t(fallback: 'Failed to load wishlist');
+          _errorMessage =
+              response['message'] ??
+              'failed_to_load_wishlist'.t(fallback: 'Failed to load wishlist');
           _isLoading = false;
         });
       }
     } catch (e) {
       setState(() {
-        _errorMessage = '${'error_loading_wishlist'.t(fallback: 'Error loading wishlist:')} $e';
+        _errorMessage =
+            '${'error_loading_wishlist'.t(fallback: 'Error loading wishlist:')} $e';
         _isLoading = false;
       });
     }
@@ -80,19 +84,54 @@ class _WishlistPageState extends State<WishlistPage> {
         setState(() {
           _wishlistItems.removeWhere((item) => item['project_id'] == projectId);
         });
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text('removed_from_wishlist'.t(fallback: 'Removed from wishlist'))));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'removed_from_wishlist'.t(fallback: 'Removed from wishlist'),
+            ),
+          ),
+        );
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(response['message'] ?? 'failed_to_remove'.t(fallback: 'Failed to remove'))),
+          SnackBar(
+            content: Text(
+              response['message'] ??
+                  'failed_to_remove'.t(fallback: 'Failed to remove'),
+            ),
+          ),
         );
       }
     } catch (e) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('${'error_removing_item'.t(fallback: 'Error removing item:')} $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            '${'error_removing_item'.t(fallback: 'Error removing item:')} $e',
+          ),
+        ),
+      );
     }
+  }
+
+  String _resolveImageUrl(String? url) {
+    if (url == null) return '';
+    if (url.contains('localhost')) {
+      final String siteBase = ApiConfig.baseUrl.replaceAll('/app/', '/');
+      if (url.startsWith('https://localhost/car-classified-static/')) {
+        return url.replaceAll(
+          'https://localhost/car-classified-static/',
+          siteBase,
+        );
+      } else if (url.startsWith('http://localhost/car-classified-static/')) {
+        return url.replaceAll(
+          'http://localhost/car-classified-static/',
+          siteBase,
+        );
+      } else {
+        final uri = Uri.parse(ApiConfig.baseUrl);
+        return url.replaceAll('localhost', uri.host);
+      }
+    }
+    return url;
   }
 
   @override
@@ -163,7 +202,9 @@ class _WishlistPageState extends State<WishlistPage> {
             ),
             const SizedBox(height: 8),
             Text(
-              'wishlist_empty_desc'.t(fallback: 'Add items to your wishlist to see them here'),
+              'wishlist_empty_desc'.t(
+                fallback: 'Add items to your wishlist to see them here',
+              ),
               style: TextStyle(fontSize: 14, color: Colors.grey.shade500),
             ),
           ],
@@ -232,22 +273,33 @@ class _WishlistPageState extends State<WishlistPage> {
   }
 
   Widget _buildWishlistItem(dynamic item) {
-    // Extract image URL - you may need to adjust the base URL
-    final imageUrl = item['project_file'] != null
-        ? "https://stranger-bristle-reference.ngrok-free.dev/uploads/${item['project_file']}"
-        : null;
+    // Extract image URL
+    final String? projectImage = item['project_image']?.toString();
+    final String? imageUrl = (projectImage != null && projectImage.isNotEmpty)
+        ? _resolveImageUrl(projectImage)
+        : (item['project_file'] != null
+              ? "${ApiConfig.baseUrl.replaceAll('/app/', '/')}userupload/projects-files/${item['project_file']}"
+              : null);
 
     // Extract car details from title and other fields
-    final String title = item['project_title'] ?? 'unknown_car'.t(fallback: 'Unknown Car');
-    final String category = item['category_name'] ?? 'used_car'.t(fallback: 'Used Car');
-    final String location = item['state_name'] ?? 'unknown_location'.t(fallback: 'Unknown Location');
-    final String postedAgo = item['posted_ago'] ?? 'recently'.t(fallback: 'Recently');
+    final String title =
+        item['project_title'] ?? 'unknown_car'.t(fallback: 'Unknown Car');
+    final String category =
+        item['category_name'] ?? 'used_car'.t(fallback: 'Used Car');
+    final String location =
+        item['state_name'] ??
+        'unknown_location'.t(fallback: 'Unknown Location');
+    final String postedAgo =
+        item['posted_ago'] ?? 'recently'.t(fallback: 'Recently');
 
     return GestureDetector(
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => CarDetailsPage(adId: item['project_id'].toString())),
+          MaterialPageRoute(
+            builder: (context) =>
+                CarDetailsPage(adId: item['project_id'].toString()),
+          ),
         );
       },
       child: Container(

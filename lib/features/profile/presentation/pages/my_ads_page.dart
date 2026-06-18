@@ -744,23 +744,59 @@ class _MyAdsPageState extends State<MyAdsPage> {
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: statusColor,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      status.toLowerCase().t(fallback: status),
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w800,
+                  Row(
+                    children: [
+                      if (ad['is_featured'] == 1 ||
+                          ad['is_featured'] == '1') ...[
+                        Container(
+                          margin: const EdgeInsets.only(right: 6),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFD700),
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.star_rounded,
+                                color: Color(0xFF2D2F3A),
+                                size: 12,
+                              ),
+                              // const SizedBox(width: 2),
+                              // Text(
+                              //   'featured'.t(fallback: 'Featured'),
+                              //   style: const TextStyle(
+                              //     color: Color(0xFF2D2F3A),
+                              //     fontSize: 10,
+                              //     fontWeight: FontWeight.w900,
+                              //   ),
+                              // ),
+                            ],
+                          ),
+                        ),
+                      ],
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: statusColor,
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: Text(
+                          status.toLowerCase().t(fallback: status),
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ],
               ),
@@ -917,71 +953,91 @@ class _MyAdsPageState extends State<MyAdsPage> {
                           ),
                         ),
                       ),
-                      if (ad['is_featured'] != 1 &&
-                          ad['is_featured'] != '1') ...[
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: GestureDetector(
-                            onTap: () {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => FeaturedPackagesPage(
-                                    projectId: ad['project_id'].toString(),
-                                    projectImage: ad['project_image'],
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Builder(
+                          builder: (context) {
+                            final bool isFeatured =
+                                ad['is_featured'] == 1 ||
+                                ad['is_featured'] == '1';
+                            return GestureDetector(
+                              onTap: isFeatured
+                                  ? null
+                                  : () {
+                                      Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                          builder: (context) =>
+                                              FeaturedPackagesPage(
+                                                projectId: ad['project_id']
+                                                    .toString(),
+                                                projectImage:
+                                                    ad['project_image'],
+                                              ),
+                                        ),
+                                      );
+                                    },
+                              child: Container(
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(25),
+                                  color: isFeatured
+                                      ? Colors.grey.shade300
+                                      : null,
+                                  gradient: isFeatured
+                                      ? null
+                                      : const LinearGradient(
+                                          colors: [
+                                            Color(0xFFFF5252),
+                                            Color(0xFFFF7A00),
+                                          ],
+                                          begin: Alignment.centerLeft,
+                                          end: Alignment.centerRight,
+                                        ),
+                                  boxShadow: isFeatured
+                                      ? null
+                                      : [
+                                          BoxShadow(
+                                            color: const Color(
+                                              0xFFFF5252,
+                                            ).withOpacity(0.2),
+                                            blurRadius: 8,
+                                            offset: const Offset(0, 3),
+                                          ),
+                                        ],
+                                ),
+                                child: Center(
+                                  child: Row(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Icon(
+                                        Icons.star_rounded,
+                                        color: isFeatured
+                                            ? Colors.grey.shade600
+                                            : Colors.white,
+                                        size: 18,
+                                      ),
+                                      const SizedBox(width: 6),
+                                      Text(
+                                        'make_featured'.t(
+                                          fallback: 'Make Featured',
+                                        ),
+                                        style: TextStyle(
+                                          color: isFeatured
+                                              ? Colors.grey.shade600
+                                              : Colors.white,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w900,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                              );
-                            },
-                            child: Container(
-                              height: 42,
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(25),
-                                gradient: const LinearGradient(
-                                  colors: [
-                                    Color(0xFFFF5252),
-                                    Color(0xFFFF7A00),
-                                  ],
-                                  begin: Alignment.centerLeft,
-                                  end: Alignment.centerRight,
-                                ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: const Color(
-                                      0xFFFF5252,
-                                    ).withOpacity(0.2),
-                                    blurRadius: 8,
-                                    offset: const Offset(0, 3),
-                                  ),
-                                ],
                               ),
-                              child: Center(
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    const Icon(
-                                      Icons.star_rounded,
-                                      color: Colors.white,
-                                      size: 18,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      'make_featured'.t(
-                                        fallback: 'Make Featured',
-                                      ),
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w900,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
+                            );
+                          },
                         ),
-                      ],
+                      ),
                     ],
                   ),
 

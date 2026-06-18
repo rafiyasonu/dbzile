@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
 import 'package:dbzile/utils/auth_user.dart';
 import 'package:dbzile/utils/translation_service.dart';
 import 'package:dbzile/core/api_config.dart';
+import 'package:dbzile/features/profile/presentation/pages/payment_webview_page.dart';
 
 class FeaturedPackagesPage extends StatefulWidget {
   final String projectId;
@@ -20,6 +20,7 @@ class FeaturedPackagesPage extends StatefulWidget {
 class _FeaturedPackagesPageState extends State<FeaturedPackagesPage> {
   final AuthUser _authUser = AuthUser();
   bool _isLoading = true;
+  bool _isProcessingPayment = false;
   String? _errorMessage;
 
   List<dynamic> _packages = [];
@@ -163,7 +164,7 @@ class _FeaturedPackagesPageState extends State<FeaturedPackagesPage> {
     }
 
     setState(() {
-      _isLoading = true;
+      _isProcessingPayment = true;
     });
 
     try {
@@ -182,29 +183,37 @@ class _FeaturedPackagesPageState extends State<FeaturedPackagesPage> {
         requireAuth: true,
       );
 
-      setState(() {
-        _isLoading = false;
-      });
-
       if (response != null &&
           response['status']?.toString() == '1' &&
           response['redirect'] != null) {
         String finalUrl = _resolveImageUrl(response['redirect'].toString());
-        final uri = Uri.parse(finalUrl);
 
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'redirecting_to_payment'.t(
-                fallback: 'Redirecting to payment gateway...',
-              ),
-            ),
-            backgroundColor: Colors.orange,
+        // ScaffoldMessenger.of(context).showSnackBar(
+        //   SnackBar(
+        //     content: Text(
+        //       'redirecting_to_payment'.t(
+        //         fallback: 'Redirecting to payment gateway...',
+        //       ),
+        //     ),
+        //     backgroundColor: Colors.orange,
+        //   ),
+        // );
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (context) => PaymentWebViewPage(initialUrl: finalUrl),
           ),
         );
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
+        if (mounted) {
+          setState(() {
+            _isProcessingPayment = false;
+          });
+        }
       } else {
+        setState(() {
+          _isProcessingPayment = false;
+        });
         final errorMsg =
             response?['message'] ??
             'failed_to_process_payment'.t(
@@ -221,7 +230,7 @@ class _FeaturedPackagesPageState extends State<FeaturedPackagesPage> {
       }
     } catch (e) {
       setState(() {
-        _isLoading = false;
+        _isProcessingPayment = false;
       });
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -640,27 +649,39 @@ class _FeaturedPackagesPageState extends State<FeaturedPackagesPage> {
                     ],
                   ),
                   child: GestureDetector(
-                    onTap: _proceedToPayment,
+                    onTap: _isProcessingPayment ? null : _proceedToPayment,
                     child: Container(
                       width: double.infinity,
                       height: 50,
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(30),
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFFFF5252), Color(0xFFFF7A00)],
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
-                        ),
+                        gradient: _isProcessingPayment
+                            ? null
+                            : const LinearGradient(
+                                colors: [Color(0xFFFF5252), Color(0xFFFF7A00)],
+                                begin: Alignment.centerLeft,
+                                end: Alignment.centerRight,
+                              ),
+                        color: _isProcessingPayment ? Colors.grey.shade400 : null,
                       ),
                       child: Center(
-                        child: Text(
-                          'pay_and_activate'.t(fallback: 'Pay & Activate'),
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
+                        child: _isProcessingPayment
+                            ? const SizedBox(
+                                width: 24,
+                                height: 24,
+                                child: CircularProgressIndicator(
+                                  color: Colors.white,
+                                  strokeWidth: 2.5,
+                                ),
+                              )
+                            : Text(
+                                'pay_and_activate'.t(fallback: 'Pay & Activate'),
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
                       ),
                     ),
                   ),
